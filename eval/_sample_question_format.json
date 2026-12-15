@@ -1,0 +1,36 @@
+{
+ "documents": {
+  "caa2021": {
+   "title": "Consolidated Appropriations Act, 2021 (H.R. 133, enrolled bill)",
+   "files": [
+    "documents/caa2021/BILLS-116hr133enr.pdf"
+   ]
+  },
+  "corporations_act": {
+   "title": "Corporations Act 2001 (Cth), Compilation No. 149 (19 September 2026), Volumes 1-7",
+   "files": [
+    "documents/corporations-act/corporations-act-2001-vol1.pdf",
+    "documents/corporations-act/corporations-act-2001-vol2.pdf",
+    "documents/corporations-act/corporations-act-2001-vol3.pdf",
+    "documents/corporations-act/corporations-act-2001-vol4.pdf",
+    "documents/corporations-act/corporations-act-2001-vol5.pdf",
+    "documents/corporations-act/corporations-act-2001-vol6.pdf",
+    "documents/corporations-act/corporations-act-2001-vol7.pdf"
+   ]
+  },
+  "far": {
+   "title": "Federal Acquisition Regulation (48 CFR chapter 1), eCFR as of 2025-01-01",
+   "files": [
+    "documents/far.xml"
+   ]
+  }
+ },
+ "questions": [
+  {
+   "id": "X-opus-override",
+   "doc": "corporations_act",
+   "question": "We're an Australian large proprietary company with a 30 June year end. For the year running 1 July 2026 to 30 June 2027, we expect consolidated revenue of about $140 million, consolidated gross assets of about $90 million at year end, and about 220 full-time-equivalent employees across the group. We are not registered under the National Greenhouse and Energy Reporting Act and don't need to apply. We aren't a managed investment scheme or a super fund. Our CFO has read the Act's reporting thresholds ($50m revenue, $25m assets, 100 employees, any two of three) and says that because we exceed all three, we must prepare a sustainability report (climate statements) with our annual report for the year ending 30 June 2027. Is that right? If not, when does the obligation first apply to us?",
+   "correct": "No, the CFO is wrong. The company does not have to prepare a sustainability report for the year starting 1 July 2026. Section 292A, read alone, seems to require one: the company must prepare a financial report because it is a large proprietary company (s 292(1)(c)), and it meets at least two of the s 292A(3) thresholds ($50m revenue, $25m gross assets, 100 employees, unless regulations set other figures). But the transitional rule in Part 10.77, s 1707B(1), limits when s 292A applies. For a financial year that starts in the 'second transitional period' (1 July 2026 to 30 June 2027, as defined in s 1707), s 292A applies only if s 296B(2), (4) or (5) applies to the entity. Section 296B(2) needs at least two of these: consolidated revenue of $200m or more, consolidated gross assets of $500m or more, and 250 or more employees. Subsection (4) covers NGER-registered entities, or those required to apply for registration. Subsection (5) covers registered schemes, super entities and retail CCIVs with $5bn or more in assets. This company meets none of these: $140m is under $200m, $90m is under $500m, and 220 is under 250. It is not an NGER entity and not a scheme or fund. So s 292A does not apply for FY2026\u201327. Under s 1707B(1)(c), s 292A applies in full only for financial years starting on or after 1 July 2027. The first sustainability report is therefore for the year 1 July 2027 to 30 June 2028, assuming the company still meets two of the three s 292A(3) thresholds and still has to prepare a financial report. The company must still prepare its financial report and directors' report for FY2026\u201327 as a large proprietary company."
+  }
+ ]
+}

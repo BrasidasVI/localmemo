@@ -1,0 +1,7034 @@
+{
+  "doc_id": "corporations_act",
+  "model": "subq-savant-1.4",
+  "slices": 4,
+  "slices_ok": 4,
+  "concepts": [
+    {
+      "label": "I want to start a company and need to know how to register it.",
+      "plain": [
+        "start a company",
+        "register a company",
+        "set up a new business"
+      ],
+      "variants": [
+        "Applying for registration",
+        "Lodging application"
+      ],
+      "acronyms": [],
+      "defined_at": "s 117",
+      "slice": 1
+    },
+    {
+      "label": "What is the number the regulator gives my company when it registers?",
+      "plain": [
+        "company number",
+        "registration number",
+        "the nine digit company ID"
+      ],
+      "variants": [
+        "ACN",
+        "Australian Company Number"
+      ],
+      "acronyms": [
+        {
+          "short": "ACN",
+          "long": "Australian Company Number"
+        }
+      ],
+      "defined_at": "s 118",
+      "slice": 1
+    },
+    {
+      "label": "When does the company actually come into existence?",
+      "plain": [
+        "when is the company born",
+        "from what day does it legally exist"
+      ],
+      "variants": [
+        "Company comes into existence on registration"
+      ],
+      "acronyms": [],
+      "defined_at": "s 119",
+      "slice": 1
+    },
+    {
+      "label": "Which state or territory is my company registered in?",
+      "plain": [
+        "registered address state",
+        "where the company is registered"
+      ],
+      "variants": [
+        "Jurisdiction of registration",
+        "jurisdiction of incorporation"
+      ],
+      "acronyms": [],
+      "defined_at": "s 119A",
+      "slice": 1
+    },
+    {
+      "label": "Who becomes a member or director when the company is registered?",
+      "plain": [
+        "first shareholders",
+        "first directors"
+      ],
+      "variants": [
+        "Members, directors and company secretary of a company"
+      ],
+      "acronyms": [],
+      "defined_at": "s 120",
+      "slice": 1
+    },
+    {
+      "label": "Where does the company keep an official address that people can send notices to?",
+      "plain": [
+        "official address",
+        "head office for legal notices"
+      ],
+      "variants": [
+        "Registered office"
+      ],
+      "acronyms": [],
+      "defined_at": "s 142",
+      "slice": 1
+    },
+    {
+      "label": "Does my company need a physical company seal?",
+      "plain": [
+        "company stamp",
+        "common seal"
+      ],
+      "variants": [
+        "Company may have common seal"
+      ],
+      "acronyms": [],
+      "defined_at": "s 123",
+      "slice": 1
+    },
+    {
+      "label": "What kinds of company can I register?",
+      "plain": [
+        "company structure options",
+        "limited by shares or guarantee"
+      ],
+      "variants": [
+        "Types of companies"
+      ],
+      "acronyms": [],
+      "defined_at": "s 112",
+      "slice": 1
+    },
+    {
+      "label": "What counts as a private (proprietary) company?",
+      "plain": [
+        "private company",
+        "Pty Ltd company"
+      ],
+      "variants": [
+        "Proprietary companies",
+        "proprietary company"
+      ],
+      "acronyms": [],
+      "defined_at": "s 113",
+      "slice": 1
+    },
+    {
+      "label": "Can a company have just one owner?",
+      "plain": [
+        "single shareholder",
+        "one member company"
+      ],
+      "variants": [
+        "Minimum of 1 member"
+      ],
+      "acronyms": [],
+      "defined_at": "s 114",
+      "slice": 1
+    },
+    {
+      "label": "Our club or partnership has more than 20 members - do we have to incorporate?",
+      "plain": [
+        "big partnership",
+        "club with many members"
+      ],
+      "variants": [
+        "Restrictions on size of partnerships and associations"
+      ],
+      "acronyms": [],
+      "defined_at": "s 115",
+      "slice": 1
+    },
+    {
+      "label": "Can a trade union register as a company?",
+      "plain": [
+        "union incorporating"
+      ],
+      "variants": [
+        "Trade unions cannot be registered"
+      ],
+      "acronyms": [],
+      "defined_at": "s 116",
+      "slice": 1
+    },
+    {
+      "label": "What can a company legally do in its own right?",
+      "plain": [
+        "company powers",
+        "can a company own property and sue"
+      ],
+      "variants": [
+        "Legal capacity and powers of a company"
+      ],
+      "acronyms": [],
+      "defined_at": "s 124",
+      "slice": 1
+    },
+    {
+      "label": "Our constitution says the company cannot do something - is the act still valid?",
+      "plain": [
+        "rulebook restriction",
+        "objects clause"
+      ],
+      "variants": [
+        "Constitution may limit powers and set out objects"
+      ],
+      "acronyms": [],
+      "defined_at": "s 125",
+      "slice": 1
+    },
+    {
+      "label": "Can someone sign a contract on the company's behalf?",
+      "plain": [
+        "agent signing for the company",
+        "someone authorised to sign"
+      ],
+      "variants": [
+        "make contracts and execute documents"
+      ],
+      "acronyms": [],
+      "defined_at": "s 126",
+      "slice": 1
+    },
+    {
+      "label": "How do directors sign a document for the company?",
+      "plain": [
+        "two signatures on a contract",
+        "executing a deed"
+      ],
+      "variants": [
+        "Execution of documents (including deeds) by the company itself"
+      ],
+      "acronyms": [],
+      "defined_at": "s 127",
+      "slice": 1
+    },
+    {
+      "label": "If I deal with a company, what am I allowed to assume about its officers and paperwork?",
+      "plain": [
+        "can I trust that the signatory is properly appointed",
+        "assumptions dealing with a company"
+      ],
+      "variants": [
+        "Entitlement to make assumptions",
+        "Assumptions that can be made under section 128"
+      ],
+      "acronyms": [],
+      "defined_at": "s 129",
+      "slice": 1
+    },
+    {
+      "label": "Does the fact something is on the public register mean I am taken to know it?",
+      "plain": [
+        "public register notice",
+        "should I have known from ASIC records"
+      ],
+      "variants": [
+        "does not constitute constructive notice"
+      ],
+      "acronyms": [],
+      "defined_at": "s 130",
+      "slice": 1
+    },
+    {
+      "label": "Someone signed a contract for the company before it was registered - who is liable?",
+      "plain": [
+        "contract signed before incorporation",
+        "promoter signed early"
+      ],
+      "variants": [
+        "Contracts before registration",
+        "pre-registration contract"
+      ],
+      "acronyms": [],
+      "defined_at": "s 131",
+      "slice": 1
+    },
+    {
+      "label": "Do we need our own company rules or do the standard ones in the Act apply?",
+      "plain": [
+        "standard rules",
+        "do we need a constitution"
+      ],
+      "variants": [
+        "Replaceable rules",
+        "replaceable rule"
+      ],
+      "acronyms": [],
+      "defined_at": "s 135",
+      "slice": 1
+    },
+    {
+      "label": "How do we adopt or change the company's own rulebook?",
+      "plain": [
+        "company rulebook",
+        "memorandum and articles"
+      ],
+      "variants": [
+        "Constitution of a company",
+        "special resolution adopting a constitution"
+      ],
+      "acronyms": [],
+      "defined_at": "s 136",
+      "slice": 1
+    },
+    {
+      "label": "Is the constitution legally enforceable like a contract between the company and members?",
+      "plain": [
+        "rulebook as contract",
+        "can I enforce the constitution"
+      ],
+      "variants": [
+        "Effect of constitution and replaceable rules"
+      ],
+      "acronyms": [],
+      "defined_at": "s 140",
+      "slice": 1
+    },
+    {
+      "label": "A shareholder asked for a copy of the constitution - how fast must we send it?",
+      "plain": [
+        "member wants the rulebook",
+        "copy of constitution"
+      ],
+      "variants": [
+        "Company must send copy of constitution to member"
+      ],
+      "acronyms": [],
+      "defined_at": "s 139",
+      "slice": 1
+    },
+    {
+      "label": "Do we have to put our company name at our shop and office?",
+      "plain": [
+        "name on the premises",
+        "signage at the office"
+      ],
+      "variants": [
+        "Company’s name must be displayed at registered office"
+      ],
+      "acronyms": [],
+      "defined_at": "s 144",
+      "slice": 1
+    },
+    {
+      "label": "Our registered office is for a public company - when must it be open?",
+      "plain": [
+        "office hours for the public",
+        "when can people visit"
+      ],
+      "variants": [
+        "Opening hours of registered office of public company"
+      ],
+      "acronyms": [],
+      "defined_at": "s 145",
+      "slice": 1
+    },
+    {
+      "label": "We moved our main office - do we need to tell ASIC?",
+      "plain": [
+        "changed principal place of business",
+        "new main address"
+      ],
+      "variants": [
+        "Change of address of principal place of business"
+      ],
+      "acronyms": [],
+      "defined_at": "s 146",
+      "slice": 1
+    },
+    {
+      "label": "Is our proposed company name allowed to be used?",
+      "plain": [
+        "can we use this name",
+        "is the name taken"
+      ],
+      "variants": [
+        "When a name is available"
+      ],
+      "acronyms": [],
+      "defined_at": "s 147",
+      "slice": 1
+    },
+    {
+      "label": "Does our company name have to end with Pty Ltd or Limited?",
+      "plain": [
+        "name suffix rules",
+        "do we have to put Limited in the name"
+      ],
+      "variants": [
+        "A company’s name",
+        "Proprietary Limited"
+      ],
+      "acronyms": [],
+      "defined_at": "s 148",
+      "slice": 1
+    },
+    {
+      "label": "Can we write Pty Ltd instead of Proprietary Limited?",
+      "plain": [
+        "short form of the name",
+        "abbreviations in the name"
+      ],
+      "variants": [
+        "Acceptable abbreviations",
+        "Pty",
+        "Ltd"
+      ],
+      "acronyms": [],
+      "defined_at": "s 149",
+      "slice": 1
+    },
+    {
+      "label": "Can we hold a company name before we register?",
+      "plain": [
+        "hold a name",
+        "lock in a name early"
+      ],
+      "variants": [
+        "Reserving a name"
+      ],
+      "acronyms": [],
+      "defined_at": "s 152",
+      "slice": 1
+    },
+    {
+      "label": "Our charity wants to leave 'Limited' off its name.",
+      "plain": [
+        "charity company name",
+        "no Limited in the name"
+      ],
+      "variants": [
+        "Exception to requirement",
+        "not required to have the word"
+      ],
+      "acronyms": [],
+      "defined_at": "s 150",
+      "slice": 1
+    },
+    {
+      "label": "What has to appear on our letterhead and invoices?",
+      "plain": [
+        "name on documents",
+        "company details on paperwork"
+      ],
+      "variants": [
+        "Using a name and ACN on documents"
+      ],
+      "acronyms": [],
+      "defined_at": "s 153",
+      "slice": 1
+    },
+    {
+      "label": "Do cash register receipts need the ACN?",
+      "plain": [
+        "receipt requirements",
+        "till docket"
+      ],
+      "variants": [
+        "Exception to requirement to have ACN on receipts"
+      ],
+      "acronyms": [],
+      "defined_at": "s 154",
+      "slice": 1
+    },
+    {
+      "label": "Can my unregistered business use 'Proprietary' in its trading name?",
+      "plain": [
+        "trading name words",
+        "can I call myself Pty"
+      ],
+      "variants": [
+        "Carrying on business using"
+      ],
+      "acronyms": [],
+      "defined_at": "s 156",
+      "slice": 1
+    },
+    {
+      "label": "How do we change the company's name?",
+      "plain": [
+        "rename the company",
+        "new company name"
+      ],
+      "variants": [
+        "Company changing its name"
+      ],
+      "acronyms": [],
+      "defined_at": "s 157",
+      "slice": 1
+    },
+    {
+      "label": "ASIC has told us to change our company name.",
+      "plain": "ignored",
+      "variants": [
+        "ASIC’s power to direct company to change its name"
+      ],
+      "acronyms": [],
+      "defined_at": "s 158",
+      "slice": 1
+    },
+    {
+      "label": "Does changing our name create a new entity or break existing contracts?",
+      "plain": [
+        "does the old name still work",
+        "name change consequences"
+      ],
+      "variants": [
+        "Effect of name change"
+      ],
+      "acronyms": [],
+      "defined_at": "s 161",
+      "slice": 1
+    },
+    {
+      "label": "Can our proprietary company become a public company or a no liability company?",
+      "plain": [
+        "switch company type",
+        "convert to public"
+      ],
+      "variants": [
+        "Changing company type",
+        "Allowed conversions"
+      ],
+      "acronyms": [],
+      "defined_at": "s 162",
+      "slice": 1
+    },
+    {
+      "label": "What do we lodge to change the company type?",
+      "plain": [
+        "paperwork for converting",
+        "application to change type"
+      ],
+      "variants": [
+        "Applying for change of type"
+      ],
+      "acronyms": [],
+      "defined_at": "s 163",
+      "slice": 1
+    },
+    {
+      "label": "ASIC says our proprietary company has breached the shareholder limit.",
+      "plain": [
+        "too many shareholders",
+        "forced to become public"
+      ],
+      "variants": [
+        "ASIC may direct a proprietary company to change"
+      ],
+      "acronyms": [],
+      "defined_at": "s 165",
+      "slice": 1
+    },
+    {
+      "label": "What registers must our company keep?",
+      "plain": [
+        "company records",
+        "books and registers"
+      ],
+      "variants": [
+        "Registers to be maintained"
+      ],
+      "acronyms": [],
+      "defined_at": "s 168",
+      "slice": 1
+    },
+    {
+      "label": "What has to go in the shareholder register?",
+      "plain": [
+        "list of shareholders",
+        "members register"
+      ],
+      "variants": [
+        "Register of members"
+      ],
+      "acronyms": [],
+      "defined_at": "s 169",
+      "slice": 1
+    },
+    {
+      "label": "We granted options over unissued shares - what register do we keep?",
+      "plain": [
+        "option holder list",
+        "employee option record"
+      ],
+      "variants": [
+        "Register of option holders and copies of options documents"
+      ],
+      "acronyms": [],
+      "defined_at": "s 170",
+      "slice": 1
+    },
+    {
+      "label": "We issued debentures - do we need a separate register?",
+      "plain": [
+        "lender register",
+        "debenture holder list"
+      ],
+      "variants": [
+        "Register of debenture holders"
+      ],
+      "acronyms": [],
+      "defined_at": "s 171",
+      "slice": 1
+    },
+    {
+      "label": "Can we keep the share register at our accountant's office?",
+      "plain": [
+        "where registers are stored",
+        "register off-site"
+      ],
+      "variants": [
+        "Location of registers"
+      ],
+      "acronyms": [],
+      "defined_at": "s 172",
+      "slice": 1
+    },
+    {
+      "label": "Someone wants to inspect or get a copy of the member register - what are the rules?",
+      "plain": [
+        "can the public see the share register",
+        "copy of register"
+      ],
+      "variants": [
+        "Right to inspect and get copies"
+      ],
+      "acronyms": [],
+      "defined_at": "s 173",
+      "slice": 1
+    },
+    {
+      "label": "Can I use the member register to send marketing material?",
+      "plain": [
+        "mailing list from the register",
+        "using shareholder addresses"
+      ],
+      "variants": [
+        "Use of information on registers"
+      ],
+      "acronyms": [],
+      "defined_at": "s 177",
+      "slice": 1
+    },
+    {
+      "label": "Can we keep an extra share register overseas?",
+      "plain": [
+        "branch register",
+        "overseas member list"
+      ],
+      "variants": [
+        "Overseas branch registers—companies"
+      ],
+      "acronyms": [],
+      "defined_at": "s 178",
+      "slice": 1
+    },
+    {
+      "label": "We changed our share register - when must we tell ASIC?",
+      "plain": [
+        "notify ASIC of shareholder changes",
+        "update the register online"
+      ],
+      "variants": [
+        "Notice of change to member register",
+        "Notice of change to share structure"
+      ],
+      "acronyms": [],
+      "defined_at": "s 178A",
+      "slice": 1
+    },
+    {
+      "label": "How long do we have to lodge a change to the member register?",
+      "plain": [
+        "deadline for the ASIC notice",
+        "time limit"
+      ],
+      "variants": [
+        "Time within which ASIC must be notified"
+      ],
+      "acronyms": [],
+      "defined_at": "s 178D",
+      "slice": 1
+    },
+    {
+      "label": "How careful must a director be when making decisions?",
+      "plain": [
+        "director negligence",
+        "duty of care"
+      ],
+      "variants": [
+        "Care and diligence—civil obligation only"
+      ],
+      "acronyms": [],
+      "defined_at": "s 180",
+      "slice": 1
+    },
+    {
+      "label": "If a director makes an honest, informed business decision that goes wrong, can they be liable?",
+      "plain": [
+        "honest mistake defence",
+        "business decision defence"
+      ],
+      "variants": [
+        "Business judgment rule",
+        "business judgment"
+      ],
+      "acronyms": [],
+      "defined_at": "s 180",
+      "slice": 1
+    },
+    {
+      "label": "Directors must act honestly and for the right reason.",
+      "plain": [
+        "acting in good faith",
+        "proper purpose"
+      ],
+      "variants": [
+        "Good faith—civil obligations"
+      ],
+      "acronyms": [],
+      "defined_at": "s 181",
+      "slice": 1
+    },
+    {
+      "label": "A manager used their job to get a personal benefit.",
+      "plain": [
+        "abuse of position",
+        "conflict of interest"
+      ],
+      "variants": [
+        "Use of position—civil obligations"
+      ],
+      "acronyms": [],
+      "defined_at": "s 182",
+      "slice": 1
+    },
+    {
+      "label": "Someone who worked for us used information from the job to make a gain.",
+      "plain": [
+        "insider knowledge by an officer",
+        "misuse of company secrets"
+      ],
+      "variants": [
+        "Use of information—civil obligations"
+      ],
+      "acronyms": [],
+      "defined_at": "s 183",
+      "slice": 1
+    },
+    {
+      "label": "When does a breach of duty become a crime rather than just a civil penalty?",
+      "plain": [
+        "criminal breach of duty",
+        "jail for directors"
+      ],
+      "variants": [
+        "dishonest",
+        "reckless"
+      ],
+      "acronyms": [],
+      "defined_at": "s 184",
+      "slice": 1
+    },
+    {
+      "label": "Can a director of a wholly-owned subsidiary act in the parent's interest?",
+      "plain": [
+        "subsidiary director duty",
+        "group interest"
+      ],
+      "variants": [
+        "Directors of wholly-owned subsidiaries"
+      ],
+      "acronyms": [],
+      "defined_at": "s 187",
+      "slice": 1
+    },
+    {
+      "label": "Can the company secretary be personally on the hook if the company misses a lodgement?",
+      "plain": [
+        "secretary liability",
+        "blame for late lodgement"
+      ],
+      "variants": [
+        "corporate responsibility provision"
+      ],
+      "acronyms": [],
+      "defined_at": "s 188",
+      "slice": 1
+    },
+    {
+      "label": "Can a director defend themselves by saying they relied on an accountant's advice?",
+      "plain": [
+        "relied on professionals",
+        "trusted the auditors"
+      ],
+      "variants": [
+        "Reliance on information"
+      ],
+      "acronyms": [],
+      "defined_at": "s 189",
+      "slice": 1
+    },
+    {
+      "label": "Am I responsible if I delegated a power and the delegate got it wrong?",
+      "plain": [
+        "delegation liability",
+        "responsibility for a delegate"
+      ],
+      "variants": [
+        "Responsibility for actions of delegate"
+      ],
+      "acronyms": [],
+      "defined_at": "s 190",
+      "slice": 1
+    },
+    {
+      "label": "A director has a personal stake in a deal - what must they disclose?",
+      "plain": [
+        "conflict of interest",
+        "declare an interest"
+      ],
+      "variants": [
+        "material personal interest"
+      ],
+      "acronyms": [],
+      "defined_at": "s 191",
+      "slice": 1
+    },
+    {
+      "label": "Can a director give a general notice about an interest before it arises?",
+      "plain": [
+        "early conflict notice",
+        "standing declaration"
+      ],
+      "variants": [
+        "standing notice"
+      ],
+      "acronyms": [],
+      "defined_at": "s 192",
+      "slice": 1
+    },
+    {
+      "label": "In a proprietary company, can a director with an interest still vote?",
+      "plain": [
+        "conflicted director voting",
+        "small company conflict"
+      ],
+      "variants": [
+        "Voting and completion of transactions"
+      ],
+      "acronyms": [],
+      "defined_at": "s 194",
+      "slice": 1
+    },
+    {
+      "label": "In a public company, can a conflicted director stay in the room or vote?",
+      "plain": [
+        "public company conflict rule",
+        "director must leave the meeting"
+      ],
+      "variants": [
+        "Restrictions on voting"
+      ],
+      "acronyms": [],
+      "defined_at": "s 195",
+      "slice": 1
+    },
+    {
+      "label": "ASIC can let a conflicted director vote when there are not enough directors.",
+      "plain": "ignored",
+      "variants": [
+        "ASIC power to make declarations and class orders"
+      ],
+      "acronyms": [],
+      "defined_at": "s 196",
+      "slice": 1
+    },
+    {
+      "label": "Our company acts as trustee - can directors be personally liable for its debts?",
+      "plain": [
+        "trustee company debts",
+        "director liability for trust"
+      ],
+      "variants": [
+        "incurred by corporation as trustee"
+      ],
+      "acronyms": [],
+      "defined_at": "s 197",
+      "slice": 1
+    },
+    {
+      "label": "Who runs the company day to day - the board or the members?",
+      "plain": [
+        "board powers",
+        "directors manage the company"
+      ],
+      "variants": [
+        "Powers of directors"
+      ],
+      "acronyms": [],
+      "defined_at": "s 198A",
+      "slice": 1
+    },
+    {
+      "label": "Can the board give one director the top executive job?",
+      "plain": [
+        "CEO appointment",
+        "managing director"
+      ],
+      "variants": [
+        "Managing director"
+      ],
+      "acronyms": [],
+      "defined_at": "s 198C",
+      "slice": 1
+    },
+    {
+      "label": "Can directors hand decision-making to a committee or employee?",
+      "plain": [
+        "delegating authority",
+        "letting others decide"
+      ],
+      "variants": [
+        "Delegation"
+      ],
+      "acronyms": [],
+      "defined_at": "s 198D",
+      "slice": 1
+    },
+    {
+      "label": "I am the only director and only shareholder - can I just run it myself?",
+      "plain": [
+        "one person company",
+        "sole director shareholder"
+      ],
+      "variants": [
+        "Single director/shareholder proprietary companies"
+      ],
+      "acronyms": [],
+      "defined_at": "s 198E",
+      "slice": 1
+    },
+    {
+      "label": "Can a director look at company books for a court case?",
+      "plain": [
+        "access to records",
+        "inspect the files"
+      ],
+      "variants": [
+        "Right of access to company books"
+      ],
+      "acronyms": [],
+      "defined_at": "s 198F",
+      "slice": 1
+    },
+    {
+      "label": "The company is in administration - can directors still act?",
+      "plain": [
+        "directors during administration",
+        "who controls now"
+      ],
+      "variants": [
+        "under external administration"
+      ],
+      "acronyms": [],
+      "defined_at": "s 198G",
+      "slice": 1
+    },
+    {
+      "label": "Can the company cover a director's legal liability or insurance?",
+      "plain": [
+        "indemnity for directors",
+        "D and O cover"
+      ],
+      "variants": [
+        "Indemnification"
+      ],
+      "acronyms": [],
+      "defined_at": "s 199A",
+      "slice": 1
+    },
+    {
+      "label": "Can we pay insurance for a director against fines?",
+      "plain": [
+        "insurance premium for officers",
+        "who pays the policy"
+      ],
+      "variants": [
+        "Insurance premiums"
+      ],
+      "acronyms": [],
+      "defined_at": "s 199B",
+      "slice": 1
+    },
+    {
+      "label": "We are paying a departing executive a big payout - do shareholders have to approve?",
+      "plain": [
+        "golden handshake",
+        "termination payment"
+      ],
+      "variants": [
+        "Retirement benefits generally need membership approval"
+      ],
+      "acronyms": [],
+      "defined_at": "s 200B",
+      "slice": 1
+    },
+    {
+      "label": "What retirement payments do not need shareholder approval?",
+      "plain": [
+        "exempt payouts",
+        "small termination payments"
+      ],
+      "variants": [
+        "Exempt benefits"
+      ],
+      "acronyms": [],
+      "defined_at": "s 200F",
+      "slice": 1
+    },
+    {
+      "label": "If a termination benefit was paid without approval, must it be repaid?",
+      "plain": "ignored",
+      "variants": [
+        "held on trust and repaid"
+      ],
+      "acronyms": [],
+      "defined_at": "s 200J",
+      "slice": 1
+    },
+    {
+      "label": "How many directors must our company have?",
+      "plain": [
+        "minimum board size",
+        "do we need three directors"
+      ],
+      "variants": [
+        "Minimum number of directors"
+      ],
+      "acronyms": [],
+      "defined_at": "s 201A",
+      "slice": 1
+    },
+    {
+      "label": "Can someone under 18, or a banned person, be a director?",
+      "plain": [
+        "who is eligible to be a director",
+        "age limit"
+      ],
+      "variants": [
+        "Who can be a director"
+      ],
+      "acronyms": [],
+      "defined_at": "s 201B",
+      "slice": 1
+    },
+    {
+      "label": "A new director must agree in writing to take the job.",
+      "plain": [
+        "director consent form",
+        "written agreement"
+      ],
+      "variants": [
+        "Consent to act as director"
+      ],
+      "acronyms": [],
+      "defined_at": "s 201D",
+      "slice": 1
+    },
+    {
+      "label": "A director wants to resign - when does it actually take effect?",
+      "plain": [
+        "resignation date",
+        "when am I no longer a director"
+      ],
+      "variants": [
+        "Resignation of directors"
+      ],
+      "acronyms": [],
+      "defined_at": "s 203AA",
+      "slice": 1
+    },
+    {
+      "label": "The last director wants to resign - can they?",
+      "plain": [
+        "no directors left",
+        "resigning as the only director"
+      ],
+      "variants": [
+        "at least one director"
+      ],
+      "acronyms": [],
+      "defined_at": "s 203AB",
+      "slice": 1
+    },
+    {
+      "label": "Can shareholders of a proprietary company sack a director?",
+      "plain": [
+        "remove a director",
+        "vote a director out"
+      ],
+      "variants": [
+        "Removal by members"
+      ],
+      "acronyms": [],
+      "defined_at": "s 203C",
+      "slice": 1
+    },
+    {
+      "label": "How do shareholders of a public company remove a director?",
+      "plain": [
+        "public company removal",
+        "notice to remove a director"
+      ],
+      "variants": [
+        "Resolution for removal of director"
+      ],
+      "acronyms": [],
+      "defined_at": "s 203D",
+      "slice": 1
+    },
+    {
+      "label": "Can the board kick out one of its own directors?",
+      "plain": [
+        "directors removing directors",
+        "board infighting"
+      ],
+      "variants": [
+        "Director cannot be removed by other directors"
+      ],
+      "acronyms": [],
+      "defined_at": "s 203E",
+      "slice": 1
+    },
+    {
+      "label": "Do we need a company secretary?",
+      "plain": [
+        "secretary requirement",
+        "do we need a company sec"
+      ],
+      "variants": [
+        "Minimum number of secretaries"
+      ],
+      "acronyms": [],
+      "defined_at": "s 204A",
+      "slice": 1
+    },
+    {
+      "label": "We appointed a director - how long do we have to tell ASIC?",
+      "plain": [
+        "notify ASIC of director changes",
+        "paperwork after appointment"
+      ],
+      "variants": [
+        "Notice of name and address"
+      ],
+      "acronyms": [],
+      "defined_at": "s 205B",
+      "slice": 1
+    },
+    {
+      "label": "Can a director keep their home address off the public record?",
+      "plain": [
+        "privacy for directors",
+        "alternative address"
+      ],
+      "variants": [
+        "Address for officers"
+      ],
+      "acronyms": [],
+      "defined_at": "s 205D",
+      "slice": 1
+    },
+    {
+      "label": "Can someone who is banned still run a company?",
+      "plain": [
+        "banned director managing",
+        "disqualified person"
+      ],
+      "variants": [
+        "Disqualified person not to manage corporations"
+      ],
+      "acronyms": [],
+      "defined_at": "s 206A",
+      "slice": 1
+    },
+    {
+      "label": "Being bankrupt or convicted of certain offences can automatically ban you from managing companies.",
+      "plain": [
+        "automatic ban",
+        "bankrupt director"
+      ],
+      "variants": [
+        "Automatic disqualification"
+      ],
+      "acronyms": [],
+      "defined_at": "s 206B",
+      "slice": 1
+    },
+    {
+      "label": "ASIC can ban someone who was an officer of two failed companies.",
+      "plain": [
+        "ASIC banning directors",
+        "disqualification by ASIC"
+      ],
+      "variants": [
+        "ASIC’s power of disqualification"
+      ],
+      "acronyms": [],
+      "defined_at": "s 206F",
+      "slice": 1
+    },
+    {
+      "label": "Can executives take out a hedge to protect their unvested share bonus?",
+      "plain": [
+        "hedging bonus",
+        "protecting unvested pay"
+      ],
+      "variants": [
+        "hedging of remuneration"
+      ],
+      "acronyms": [],
+      "defined_at": "s 206J",
+      "slice": 1
+    },
+    {
+      "label": "We hired a consultant to advise on executive pay - who has to approve them?",
+      "plain": [
+        "remuneration consultant",
+        "pay adviser"
+      ],
+      "variants": [
+        "Board to approve remuneration consultants"
+      ],
+      "acronyms": [],
+      "defined_at": "s 206K",
+      "slice": 1
+    },
+    {
+      "label": "The company wants to give a director a loan or a deal - do shareholders have to approve?",
+      "plain": [
+        "related party deal",
+        "director benefit vote"
+      ],
+      "variants": [
+        "Need for member approval for financial benefit"
+      ],
+      "acronyms": [],
+      "defined_at": "s 208",
+      "slice": 1
+    },
+    {
+      "label": "What happens if a public company gives a related party a benefit without approval?",
+      "plain": [
+        "penalty for unapproved deal",
+        "breach of related party rules"
+      ],
+      "variants": [
+        "Consequences of breach"
+      ],
+      "acronyms": [],
+      "defined_at": "s 209",
+      "slice": 1
+    },
+    {
+      "label": "A related party deal on normal commercial terms does not need shareholder approval.",
+      "plain": [
+        "normal commercial terms",
+        "market terms exception"
+      ],
+      "variants": [
+        "Arm’s length terms"
+      ],
+      "acronyms": [],
+      "defined_at": "s 210",
+      "slice": 1
+    },
+    {
+      "label": "Paying an executive a normal salary does not need shareholder approval.",
+      "plain": [
+        "ordinary pay",
+        "reasonable salary exception"
+      ],
+      "variants": [
+        "reasonable remuneration"
+      ],
+      "acronyms": [],
+      "defined_at": "s 211",
+      "slice": 1
+    },
+    {
+      "label": "Paying for a director's insurance or legal costs is usually exempt.",
+      "plain": [
+        "legal defence costs",
+        "insurance for officers"
+      ],
+      "variants": [
+        "payment for legal costs"
+      ],
+      "acronyms": [],
+      "defined_at": "s 212",
+      "slice": 1
+    },
+    {
+      "label": "Small benefits to related parties are exempt up to a cap.",
+      "plain": [
+        "small benefit",
+        "minor related party payment"
+      ],
+      "variants": [
+        "Small amounts given to related entity"
+      ],
+      "acronyms": [],
+      "defined_at": "s 213",
+      "slice": 1
+    },
+    {
+      "label": "A benefit to a wholly-owned subsidiary is not treated as a related party dealing.",
+      "plain": [
+        "wholly owned sub benefit",
+        "subsidiary exception"
+      ],
+      "variants": [
+        "Benefit to or by closely-held subsidiary"
+      ],
+      "acronyms": [],
+      "defined_at": "s 214",
+      "slice": 1
+    },
+    {
+      "label": "Paying a dividend equally to all shareholders does not need approval.",
+      "plain": [
+        "equal treatment of members",
+        "non-discriminatory benefit"
+      ],
+      "variants": [
+        "Benefits to members that do not discriminate unfairly"
+      ],
+      "acronyms": [],
+      "defined_at": "s 215",
+      "slice": 1
+    },
+    {
+      "label": "A benefit given under a court order does not need member approval.",
+      "plain": [
+        "court-ordered benefit",
+        "judge ordered the payment"
+      ],
+      "variants": [
+        "Court order"
+      ],
+      "acronyms": [],
+      "defined_at": "s 216",
+      "slice": 1
+    },
+    {
+      "label": "Before the member vote we must send the papers to ASIC 14 days early.",
+      "plain": [
+        "lodging the notice with ASIC",
+        "papers for the meeting"
+      ],
+      "variants": [
+        "proposed notice of meeting"
+      ],
+      "acronyms": [],
+      "defined_at": "s 218",
+      "slice": 1
+    },
+    {
+      "label": "What must the explanatory statement for a related party resolution contain?",
+      "plain": [
+        "what we must tell shareholders",
+        "explanation of the deal"
+      ],
+      "variants": [
+        "explanatory statement"
+      ],
+      "acronyms": [],
+      "defined_at": "s 219",
+      "slice": 1
+    },
+    {
+      "label": "Can the director who benefits from the deal vote on it?",
+      "plain": [
+        "conflicted member vote",
+        "interested party voting"
+      ],
+      "variants": [
+        "associate of such a related party"
+      ],
+      "acronyms": [],
+      "defined_at": "s 224",
+      "slice": 1
+    },
+    {
+      "label": "The related party's votes were cast - is the resolution still valid?",
+      "plain": [
+        "was the vote still passed without those votes",
+        "invalid votes"
+      ],
+      "variants": [
+        "Voting on the resolution"
+      ],
+      "acronyms": [],
+      "defined_at": "s 225",
+      "slice": 1
+    },
+    {
+      "label": "Which people and companies count as related parties?",
+      "plain": [
+        "who is a related party",
+        "family and connected entities"
+      ],
+      "variants": [
+        "Related parties",
+        "related party"
+      ],
+      "acronyms": [],
+      "defined_at": "s 228",
+      "slice": 1
+    },
+    {
+      "label": "Does giving a loan or leasing an asset count as a financial benefit?",
+      "plain": [
+        "what counts as a benefit",
+        "money or property given"
+      ],
+      "variants": [
+        "Giving a financial benefit"
+      ],
+      "acronyms": [],
+      "defined_at": "s 229",
+      "slice": 1
+    },
+    {
+      "label": "What makes someone a member of a company?",
+      "plain": [
+        "who counts as a shareholder",
+        "membership"
+      ],
+      "variants": [
+        "Membership of a company"
+      ],
+      "acronyms": [],
+      "defined_at": "s 231",
+      "slice": 1
+    },
+    {
+      "label": "My business partner is running the company to shut me out - can I go to court?",
+      "plain": [
+        "minority shareholder squeezed out",
+        "unfair treatment"
+      ],
+      "variants": [
+        "Grounds for Court order",
+        "Oppressive conduct of affairs"
+      ],
+      "acronyms": [],
+      "defined_at": "s 232",
+      "slice": 1
+    },
+    {
+      "label": "What can a court order if a minority shareholder is being oppressed?",
+      "plain": [
+        "court remedies",
+        "buy out the minority"
+      ],
+      "variants": [
+        "Orders the Court can make"
+      ],
+      "acronyms": [],
+      "defined_at": "s 233",
+      "slice": 1
+    },
+    {
+      "label": "Who is allowed to bring an oppression application?",
+      "plain": [
+        "who can sue",
+        "standing"
+      ],
+      "variants": [
+        "Who can apply for order"
+      ],
+      "acronyms": [],
+      "defined_at": "s 234",
+      "slice": 1
+    },
+    {
+      "label": "I want to sue on behalf of the company because the directors will not.",
+      "plain": [
+        "derivative action",
+        "sue for the company"
+      ],
+      "variants": [
+        "proceedings on behalf of a company"
+      ],
+      "acronyms": [],
+      "defined_at": "s 236",
+      "slice": 1
+    },
+    {
+      "label": "What does a member need to show to get permission to sue for the company?",
+      "plain": [
+        "leave to sue",
+        "permission for the derivative action"
+      ],
+      "variants": [
+        "Applying for and granting leave"
+      ],
+      "acronyms": [],
+      "defined_at": "s 237",
+      "slice": 1
+    },
+    {
+      "label": "If shareholders approve what the directors did, does that end the case?",
+      "plain": [
+        "shareholder ratification",
+        "members endorsed it"
+      ],
+      "variants": [
+        "Effect of ratification by members"
+      ],
+      "acronyms": [],
+      "defined_at": "s 239",
+      "slice": 1
+    },
+    {
+      "label": "Can the company change what our class of shares is entitled to?",
+      "plain": [
+        "class rights",
+        "changing shareholder entitlements"
+      ],
+      "variants": [
+        "Varying and cancelling class rights"
+      ],
+      "acronyms": [],
+      "defined_at": "s 246B",
+      "slice": 1
+    },
+    {
+      "label": "Issuing new shares with different rights may count as varying existing rights.",
+      "plain": [
+        "new class of shares",
+        "rights changed by a share issue"
+      ],
+      "variants": [
+        "Certain actions taken to vary rights etc."
+      ],
+      "acronyms": [],
+      "defined_at": "s 246C",
+      "slice": 1
+    },
+    {
+      "label": "Ten per cent of a class disapproves of the change - can they ask a court to set it aside?",
+      "plain": [
+        "object to the variation",
+        "go to court over class rights"
+      ],
+      "variants": [
+        "without unanimous support of class"
+      ],
+      "acronyms": [],
+      "defined_at": "s 246D",
+      "slice": 1
+    },
+    {
+      "label": "A shareholder suspects mismanagement - can they get a court order to look at the books?",
+      "plain": [
+        "inspect company records",
+        "see the books"
+      ],
+      "variants": [
+        "Order for inspection of books"
+      ],
+      "acronyms": [],
+      "defined_at": "s 247A",
+      "slice": 1
+    },
+    {
+      "label": "The court can limit how information from inspecting books can be used.",
+      "plain": [
+        "restrictions on the copies",
+        "confidentiality of the inspection"
+      ],
+      "variants": [
+        "Ancillary orders",
+        "Disclosure of information acquired in inspection"
+      ],
+      "acronyms": [],
+      "defined_at": "s 247B",
+      "slice": 1
+    },
+    {
+      "label": "Can the board just let a member look at the books without going to court?",
+      "plain": [
+        "voluntary inspection",
+        "directors allow access"
+      ],
+      "variants": [
+        "allow member to inspect books"
+      ],
+      "acronyms": [],
+      "defined_at": "s 247D",
+      "slice": 1
+    },
+    {
+      "label": "Owning shares does not stop me suing the company for damages.",
+      "plain": [
+        "member damages claim",
+        "can a shareholder sue"
+      ],
+      "variants": [
+        "Shareholding does not prevent compensation claim"
+      ],
+      "acronyms": [],
+      "defined_at": "s 247E",
+      "slice": 1
+    },
+    {
+      "label": "Is someone who gives instructions to the board treated as a director?",
+      "plain": [
+        "shadow director",
+        "de facto director"
+      ],
+      "variants": [
+        "Meaning of director",
+        "act in the position of a director"
+      ],
+      "acronyms": [],
+      "defined_at": "s 9AC",
+      "slice": 1
+    },
+    {
+      "label": "Who counts as an officer of a company?",
+      "plain": [
+        "officer",
+        "senior management"
+      ],
+      "variants": [
+        "Meaning of officer"
+      ],
+      "acronyms": [],
+      "defined_at": "s 9AD",
+      "slice": 1
+    },
+    {
+      "label": "When does one company count as controlling another?",
+      "plain": [
+        "control",
+        "who is the parent"
+      ],
+      "variants": [
+        "Meaning of control"
+      ],
+      "acronyms": [],
+      "defined_at": "s 50AA",
+      "slice": 1
+    },
+    {
+      "label": "When is one company a subsidiary of another?",
+      "plain": [
+        "subsidiary",
+        "child company"
+      ],
+      "variants": [
+        "Meaning of subsidiary"
+      ],
+      "acronyms": [],
+      "defined_at": "s 46",
+      "slice": 1
+    },
+    {
+      "label": "Are our holding company and sister company 'related'?",
+      "plain": [
+        "related companies",
+        "group companies"
+      ],
+      "variants": [
+        "Meaning of related body corporate"
+      ],
+      "acronyms": [],
+      "defined_at": "s 50",
+      "slice": 1
+    },
+    {
+      "label": "What makes an entity an 'associated entity'?",
+      "plain": [
+        "associated company",
+        "linked entity"
+      ],
+      "variants": [
+        "Meaning of associated entity"
+      ],
+      "acronyms": [],
+      "defined_at": "s 50AAA",
+      "slice": 1
+    },
+    {
+      "label": "What does it mean for a company to be solvent or insolvent?",
+      "plain": [
+        "can pay its debts",
+        "broke or not"
+      ],
+      "variants": [
+        "Meaning of solvent and insolvent"
+      ],
+      "acronyms": [],
+      "defined_at": "s 95A",
+      "slice": 1
+    },
+    {
+      "label": "Do shares and debentures count as 'securities'?",
+      "plain": [
+        "what are securities",
+        "shares and debentures"
+      ],
+      "variants": [
+        "Meaning of securities"
+      ],
+      "acronyms": [],
+      "defined_at": "s 92",
+      "slice": 1
+    },
+    {
+      "label": "What counts as a business day for deadlines?",
+      "plain": [
+        "business day",
+        "weekdays excluding public holidays"
+      ],
+      "variants": [
+        "business day"
+      ],
+      "acronyms": [],
+      "defined_at": "s 9",
+      "slice": 1
+    },
+    {
+      "label": "How do I formally deliver a legal document to a company?",
+      "plain": [
+        "serve a document",
+        "send legal papers"
+      ],
+      "variants": [
+        "Service of documents"
+      ],
+      "acronyms": [],
+      "defined_at": "s 109X",
+      "slice": 1
+    },
+    {
+      "label": "Can documents be signed electronically?",
+      "plain": [
+        "electronic signature",
+        "digital signing"
+      ],
+      "variants": [
+        "Technology neutral signing"
+      ],
+      "acronyms": [],
+      "defined_at": "s 110A",
+      "slice": 1
+    },
+    {
+      "label": "Can we send notices by email or by posting them on a website?",
+      "plain": [
+        "electronic delivery",
+        "emailing documents"
+      ],
+      "variants": [
+        "Technology neutral sending of documents"
+      ],
+      "acronyms": [],
+      "defined_at": "s 110D",
+      "slice": 1
+    },
+    {
+      "label": "A member wants to be sent paper copies, or does not want copies at all.",
+      "plain": [
+        "paper or email preference",
+        "opt out of mail"
+      ],
+      "variants": [
+        "Election to be sent documents"
+      ],
+      "acronyms": [],
+      "defined_at": "s 110E",
+      "slice": 1
+    },
+    {
+      "label": "Does the company have to tell members each year about their document choices?",
+      "plain": [
+        "notice of member rights",
+        "annual reminder"
+      ],
+      "variants": [
+        "notice of members’ rights"
+      ],
+      "acronyms": [],
+      "defined_at": "s 110K",
+      "slice": 1
+    },
+    {
+      "label": "The board needs to make a decision quickly without holding a meeting.",
+      "plain": [
+        "board decision by email",
+        "directors sign a written resolution",
+        "circular board resolution"
+      ],
+      "variants": [
+        "without a directors’ meeting",
+        "separate copies of a document",
+        "all the directors entitled to vote"
+      ],
+      "acronyms": [],
+      "defined_at": "s 248A",
+      "slice": 2
+    },
+    {
+      "label": "The only director of a small company wants to record a decision or declaration.",
+      "plain": [
+        "sole director signs a decision",
+        "one-director written resolution",
+        "record a declaration"
+      ],
+      "variants": [
+        "only 1 director",
+        "recording it and signing the record",
+        "Recording and signing the declaration"
+      ],
+      "acronyms": [],
+      "defined_at": "s 248B",
+      "slice": 2
+    },
+    {
+      "label": "A director wants to set up a board meeting.",
+      "plain": [
+        "call a board meeting",
+        "give other directors notice",
+        "set a directors meeting"
+      ],
+      "variants": [
+        "call a directors’ meeting",
+        "reasonable notice",
+        "every other director"
+      ],
+      "acronyms": [],
+      "defined_at": "s 248C",
+      "slice": 2
+    },
+    {
+      "label": "Directors want to meet by phone or video or use online tools.",
+      "plain": [
+        "phone board meeting",
+        "video board meeting",
+        "online directors meeting"
+      ],
+      "variants": [
+        "using any technology",
+        "virtual meeting technology",
+        "at one or more physical venues"
+      ],
+      "acronyms": [],
+      "defined_at": "s 248D",
+      "slice": 2
+    },
+    {
+      "label": "The board needs to choose who runs its meeting.",
+      "plain": [
+        "pick a board chair",
+        "chair the directors meeting",
+        "who runs the meeting"
+      ],
+      "variants": [
+        "elect a director to chair",
+        "previously elected chair",
+        "declines to act"
+      ],
+      "acronyms": [],
+      "defined_at": "s 248E",
+      "slice": 2
+    },
+    {
+      "label": "How many directors must be present for the board meeting to go ahead?",
+      "plain": [
+        "board quorum",
+        "enough directors present",
+        "minimum directors at meeting"
+      ],
+      "variants": [
+        "quorum for a directors’ meeting",
+        "2 directors",
+        "present at all times"
+      ],
+      "acronyms": [],
+      "defined_at": "s 248F",
+      "slice": 2
+    },
+    {
+      "label": "The board is split and the chair may need to break a tie.",
+      "plain": [
+        "simple majority of directors",
+        "chair breaks tie",
+        "casting vote"
+      ],
+      "variants": [
+        "majority of the votes cast",
+        "casting vote",
+        "entitled to vote"
+      ],
+      "acronyms": [],
+      "defined_at": "s 248G",
+      "slice": 2
+    },
+    {
+      "label": "A small company needs its shareholders to approve something without a meeting.",
+      "plain": [
+        "shareholder written resolution",
+        "members sign a circular resolution",
+        "decision by consent"
+      ],
+      "variants": [
+        "without a general meeting",
+        "all the members entitled to vote",
+        "separate copies of a document"
+      ],
+      "acronyms": [],
+      "defined_at": "s 249A",
+      "slice": 2
+    },
+    {
+      "label": "A company has only one shareholder who needs to pass a resolution.",
+      "plain": [
+        "sole shareholder decision",
+        "one-member resolution",
+        "sign a written resolution"
+      ],
+      "variants": [
+        "only 1 member",
+        "recording it and signing the record"
+      ],
+      "acronyms": [],
+      "defined_at": "s 249B",
+      "slice": 2
+    },
+    {
+      "label": "A director wants to convene a shareholders meeting.",
+      "plain": [
+        "call a shareholders meeting",
+        "director convenes general meeting"
+      ],
+      "variants": [
+        "meeting of the company’s members",
+        "call a meeting"
+      ],
+      "acronyms": [],
+      "defined_at": "s 249C",
+      "slice": 2
+    },
+    {
+      "label": "A group of shareholders wants the company to hold a general meeting.",
+      "plain": [
+        "shareholders ask for a meeting",
+        "requisition a general meeting",
+        "5% of votes request meeting"
+      ],
+      "variants": [
+        "request of members",
+        "at least 5% of the votes",
+        "call and arrange to hold"
+      ],
+      "acronyms": [],
+      "defined_at": "s 249D",
+      "slice": 2
+    },
+    {
+      "label": "The directors did not act on the shareholders' meeting request, so the shareholders want to do it themselves.",
+      "plain": [
+        "shareholders step in",
+        "members call meeting after delay",
+        "directors failed to call meeting"
+      ],
+      "variants": [
+        "more than 50% of the votes",
+        "call and arrange to hold",
+        "within 21 days"
+      ],
+      "acronyms": [],
+      "defined_at": "s 249E",
+      "slice": 2
+    },
+    {
+      "label": "Shareholders want to call their own general meeting without first asking directors.",
+      "plain": [
+        "shareholders call meeting",
+        "members convene meeting",
+        "5% call a meeting"
+      ],
+      "variants": [
+        "at least 5% of the votes",
+        "call, and arrange to hold",
+        "must pay the expenses"
+      ],
+      "acronyms": [],
+      "defined_at": "s 249F",
+      "slice": 2
+    },
+    {
+      "label": "It is not practical to call a meeting the usual way, so someone asks the court.",
+      "plain": [
+        "court calls meeting",
+        "ask judge to order meeting",
+        "impractical to hold meeting"
+      ],
+      "variants": [
+        "impracticable to call the meeting",
+        "any other way",
+        "order a meeting"
+      ],
+      "acronyms": [],
+      "defined_at": "s 249G",
+      "slice": 2
+    },
+    {
+      "label": "The company needs to know how much notice to give for a shareholders meeting.",
+      "plain": [
+        "21 days notice",
+        "short notice meeting",
+        "shareholders agree to shorter notice"
+      ],
+      "variants": [
+        "at least 21 days notice",
+        "shorter notice",
+        "agree beforehand"
+      ],
+      "acronyms": [],
+      "defined_at": "s 249H",
+      "slice": 2
+    },
+    {
+      "label": "A listed company is holding a meeting and needs the longer notice period.",
+      "plain": [
+        "listed company meeting notice",
+        "28 days notice",
+        "longer notice for listed company"
+      ],
+      "variants": [
+        "at least 28 days notice",
+        "only applies to a company that is listed"
+      ],
+      "acronyms": [],
+      "defined_at": "s 249HA",
+      "slice": 2
+    },
+    {
+      "label": "The company is sending out meeting notices.",
+      "plain": [
+        "send notice to each shareholder",
+        "notice to directors",
+        "joint member notice"
+      ],
+      "variants": [
+        "individually to each member",
+        "to each director",
+        "joint members"
+      ],
+      "acronyms": [],
+      "defined_at": "s 249J",
+      "slice": 2
+    },
+    {
+      "label": "The company's auditor needs to receive meeting notices too.",
+      "plain": [
+        "tell auditor about meeting",
+        "auditor gets meeting papers",
+        "send notice to auditor"
+      ],
+      "variants": [
+        "notice of a general meeting",
+        "other communications",
+        "in the same way"
+      ],
+      "acronyms": [],
+      "defined_at": "s 249K",
+      "slice": 2
+    },
+    {
+      "label": "The meeting notice must explain what the meeting is for and how to appoint a proxy.",
+      "plain": [
+        "what must be in the notice",
+        "meeting business",
+        "proxy rights in notice"
+      ],
+      "variants": [
+        "general nature of the meeting’s business",
+        "special resolution",
+        "right to appoint a proxy"
+      ],
+      "acronyms": [],
+      "defined_at": "s 249L",
+      "slice": 2
+    },
+    {
+      "label": "Shareholders want to put their own resolution on the agenda.",
+      "plain": [
+        "shareholder proposal",
+        "members put a resolution",
+        "put item on meeting agenda"
+      ],
+      "variants": [
+        "notice of a resolution",
+        "at least 100 members",
+        "5% of the votes"
+      ],
+      "acronyms": [],
+      "defined_at": "s 249N",
+      "slice": 2
+    },
+    {
+      "label": "Shareholders want their explanation about a resolution sent to everyone.",
+      "plain": [
+        "shareholder statement",
+        "members' message to shareholders",
+        "statement about a resolution"
+      ],
+      "variants": [
+        "members’ statements to be distributed",
+        "statement provided by the members",
+        "distribute to all its members"
+      ],
+      "acronyms": [],
+      "defined_at": "s 249P",
+      "slice": 2
+    },
+    {
+      "label": "A company wants to hold a meeting online or in several places.",
+      "plain": [
+        "online shareholder meeting",
+        "hybrid meeting",
+        "virtual meeting"
+      ],
+      "variants": [
+        "using virtual meeting technology only",
+        "at one or more physical venues",
+        "required or permitted"
+      ],
+      "acronyms": [],
+      "defined_at": "s 249R",
+      "slice": 2
+    },
+    {
+      "label": "Shareholders must be able to ask questions and take part properly.",
+      "plain": [
+        "fair chance to participate",
+        "members can ask questions",
+        "meeting access"
+      ],
+      "variants": [
+        "reasonable opportunity to participate",
+        "ask questions and make comments",
+        "virtual meeting technology"
+      ],
+      "acronyms": [],
+      "defined_at": "s 249S",
+      "slice": 2
+    },
+    {
+      "label": "Not enough shareholders have turned up to the meeting.",
+      "plain": [
+        "shareholder quorum",
+        "enough members present",
+        "meeting adjourned for lack of quorum"
+      ],
+      "variants": [
+        "quorum for a meeting",
+        "2 members",
+        "adjourned to a meeting"
+      ],
+      "acronyms": [],
+      "defined_at": "s 249T",
+      "slice": 2
+    },
+    {
+      "label": "The shareholders meeting needs someone to run it.",
+      "plain": [
+        "pick meeting chair",
+        "who runs shareholder meeting",
+        "chair of members meeting"
+      ],
+      "variants": [
+        "chair meetings of the company’s members",
+        "elect an individual",
+        "declines to act"
+      ],
+      "acronyms": [],
+      "defined_at": "s 249U",
+      "slice": 2
+    },
+    {
+      "label": "The auditor wants to attend and speak at a shareholder meeting.",
+      "plain": [
+        "auditor attends meeting",
+        "auditor speaks at meeting",
+        "auditor representative"
+      ],
+      "variants": [
+        "right to be heard",
+        "attend any general meeting",
+        "authorise a person in writing"
+      ],
+      "acronyms": [],
+      "defined_at": "s 249V",
+      "slice": 2
+    },
+    {
+      "label": "A shareholder cannot attend and wants someone to vote for them.",
+      "plain": [
+        "appoint a proxy",
+        "vote by proxy",
+        "send someone to vote"
+      ],
+      "variants": [
+        "appoint a person as the member’s proxy",
+        "2 proxies",
+        "half of the votes"
+      ],
+      "acronyms": [],
+      "defined_at": "s 249X",
+      "slice": 2
+    },
+    {
+      "label": "A proxy form must reach the company in time.",
+      "plain": [
+        "send proxy form before meeting",
+        "48 hours before meeting",
+        "proxy appointment deadline"
+      ],
+      "variants": [
+        "at least 48 hours before the meeting",
+        "proxy’s appointment",
+        "authority under which the appointment"
+      ],
+      "acronyms": [],
+      "defined_at": "s 250B",
+      "slice": 2
+    },
+    {
+      "label": "A shareholder tells the proxy exactly how to vote.",
+      "plain": [
+        "proxy must vote as told",
+        "directed proxy",
+        "proxy instructions"
+      ],
+      "variants": [
+        "specify the way",
+        "on a show of hands",
+        "on a poll"
+      ],
+      "acronyms": [],
+      "defined_at": "s 250BB",
+      "slice": 2
+    },
+    {
+      "label": "A company shareholder sends a person to represent it at a meeting.",
+      "plain": [
+        "company representative at meeting",
+        "body corporate sends representative",
+        "representative votes for company"
+      ],
+      "variants": [
+        "body corporate representative",
+        "appoint an individual as a representative",
+        "more than 1 representative"
+      ],
+      "acronyms": [],
+      "defined_at": "s 250D",
+      "slice": 2
+    },
+    {
+      "label": "How many votes does each shareholder have?",
+      "plain": [
+        "one vote per share",
+        "votes on a poll",
+        "votes on show of hands"
+      ],
+      "variants": [
+        "1 vote for each share",
+        "on a show of hands",
+        "on a poll"
+      ],
+      "acronyms": [],
+      "defined_at": "s 250E",
+      "slice": 2
+    },
+    {
+      "label": "Shares are held jointly and more than one joint holder wants to vote.",
+      "plain": [
+        "joint shareholders vote",
+        "who votes joint shares",
+        "joint holding"
+      ],
+      "variants": [
+        "share is held jointly",
+        "member whose name appears first"
+      ],
+      "acronyms": [],
+      "defined_at": "s 250F",
+      "slice": 2
+    },
+    {
+      "label": "Someone at the meeting wants a counted vote instead of a show of hands.",
+      "plain": [
+        "demand a poll",
+        "counted vote",
+        "five members can demand poll"
+      ],
+      "variants": [
+        "at least 5 members",
+        "5% of the votes",
+        "chair"
+      ],
+      "acronyms": [],
+      "defined_at": "s 250L",
+      "slice": 2
+    },
+    {
+      "label": "The company needs a special resolution, such as changing its constitution.",
+      "plain": [
+        "75% vote needed",
+        "special resolution",
+        "supermajority vote"
+      ],
+      "variants": [
+        "special resolution",
+        "75% of the votes cast",
+        "otherwise valid"
+      ],
+      "acronyms": [],
+      "defined_at": "s 250MA",
+      "slice": 2
+    },
+    {
+      "label": "A public company has to hold its annual general meeting.",
+      "plain": [
+        "annual general meeting",
+        "AGM timing",
+        "public company AGM"
+      ],
+      "variants": [
+        "annual general meeting",
+        "within 18 months",
+        "AGM"
+      ],
+      "acronyms": [
+        {
+          "short": "AGM",
+          "long": "annual general meeting"
+        }
+      ],
+      "defined_at": "s 250N",
+      "slice": 2
+    },
+    {
+      "label": "The company cannot hold its AGM in time and wants more time.",
+      "plain": [
+        "ask ASIC for more time",
+        "extend AGM deadline",
+        "late AGM"
+      ],
+      "variants": [
+        "extend the period",
+        "within the extended period"
+      ],
+      "acronyms": [
+        {
+          "short": "AGM",
+          "long": "annual general meeting"
+        }
+      ],
+      "defined_at": "s 250P",
+      "slice": 2
+    },
+    {
+      "label": "A shareholder wants to send a written question to the auditor before the AGM.",
+      "plain": [
+        "question to auditor before AGM",
+        "written auditor question",
+        "send question to company"
+      ],
+      "variants": [
+        "written question to the auditor",
+        "fifth business day before",
+        "question list"
+      ],
+      "acronyms": [
+        {
+          "short": "AGM",
+          "long": "annual general meeting"
+        }
+      ],
+      "defined_at": "s 250PA",
+      "slice": 2
+    },
+    {
+      "label": "The company is holding its AGM and needs to know what business to deal with.",
+      "plain": [
+        "AGM agenda",
+        "vote on pay report",
+        "annual meeting business"
+      ],
+      "variants": [
+        "business of an AGM",
+        "remuneration report",
+        "advisory only"
+      ],
+      "acronyms": [
+        {
+          "short": "AGM",
+          "long": "annual general meeting"
+        }
+      ],
+      "defined_at": "s 250R",
+      "slice": 2
+    },
+    {
+      "label": "Shareholders have rejected the pay report twice and want to trigger fresh director elections.",
+      "plain": [
+        "spill vote",
+        "second strike on pay",
+        "fresh director elections"
+      ],
+      "variants": [
+        "spill resolution",
+        "spill meeting",
+        "90 days"
+      ],
+      "acronyms": [],
+      "defined_at": "s 250V",
+      "slice": 2
+    },
+    {
+      "label": "The company must keep a written record of meetings and decisions.",
+      "plain": [
+        "meeting minutes",
+        "minute book",
+        "record decisions"
+      ],
+      "variants": [
+        "minute books",
+        "within 1 month",
+        "resolutions passed by members"
+      ],
+      "acronyms": [],
+      "defined_at": "s 251A",
+      "slice": 2
+    },
+    {
+      "label": "A shareholder wants to inspect or get a copy of meeting minutes.",
+      "plain": [
+        "inspect minutes",
+        "copy of minutes",
+        "member access to minutes"
+      ],
+      "variants": [
+        "open for inspection",
+        "copy of the minutes",
+        "free of charge"
+      ],
+      "acronyms": [],
+      "defined_at": "s 251B",
+      "slice": 2
+    },
+    {
+      "label": "Investors in a managed fund want the responsible entity to hold a members meeting.",
+      "plain": [
+        "fund investors request meeting",
+        "scheme members meeting",
+        "managed fund meeting"
+      ],
+      "variants": [
+        "meeting of the scheme’s members",
+        "5% of the votes",
+        "at least 100 members"
+      ],
+      "acronyms": [],
+      "defined_at": "s 252B",
+      "slice": 2
+    },
+    {
+      "label": "The fund manager did not act on the investors' meeting request.",
+      "plain": [
+        "fund manager failed to call meeting",
+        "investors call meeting",
+        "step in after delay"
+      ],
+      "variants": [
+        "more than 50% of the votes",
+        "call and arrange to hold",
+        "within 21 days"
+      ],
+      "acronyms": [],
+      "defined_at": "s 252C",
+      "slice": 2
+    },
+    {
+      "label": "A managed fund needs members to pass a special or extraordinary resolution.",
+      "plain": [
+        "fund special resolution",
+        "extraordinary resolution",
+        "75% vote for fund resolution"
+      ],
+      "variants": [
+        "special resolution",
+        "extraordinary resolution",
+        "75% of the votes cast"
+      ],
+      "acronyms": [],
+      "defined_at": "s 253LA",
+      "slice": 2
+    },
+    {
+      "label": "The company or fund wants to keep its minute book electronically.",
+      "plain": [
+        "digital minute book",
+        "electronic records",
+        "keep minutes online"
+      ],
+      "variants": [
+        "electronic form",
+        "readily accessible",
+        "complete and unaltered"
+      ],
+      "acronyms": [],
+      "defined_at": "s 253S",
+      "slice": 2
+    },
+    {
+      "label": "A company wants to issue bonus shares, preference shares, partly-paid shares or redeemable preference shares.",
+      "plain": [
+        "issue bonus shares",
+        "issue preference shares",
+        "issue partly-paid shares",
+        "redeemable preference shares"
+      ],
+      "variants": [
+        "bonus shares",
+        "preference shares",
+        "partly-paid shares",
+        "redeemable preference shares"
+      ],
+      "acronyms": [],
+      "defined_at": "s 254A",
+      "slice": 2
+    },
+    {
+      "label": "The company is deciding what rights and restrictions come with new shares.",
+      "plain": [
+        "share terms",
+        "rights attached to shares",
+        "what shareholders get"
+      ],
+      "variants": [
+        "terms on which",
+        "rights and restrictions attaching"
+      ],
+      "acronyms": [],
+      "defined_at": "s 254B",
+      "slice": 2
+    },
+    {
+      "label": "Someone asks about the face value of shares.",
+      "plain": [
+        "shares have no face value",
+        "no par value",
+        "share par value"
+      ],
+      "variants": [
+        "no par value"
+      ],
+      "acronyms": [],
+      "defined_at": "s 254C",
+      "slice": 2
+    },
+    {
+      "label": "A proprietary company wants to issue new shares but must first offer them to existing shareholders.",
+      "plain": [
+        "existing shareholders first",
+        "pre-emption on new shares",
+        "offer shares to current holders"
+      ],
+      "variants": [
+        "existing holders of shares",
+        "in proportion",
+        "before issuing shares"
+      ],
+      "acronyms": [],
+      "defined_at": "s 254D",
+      "slice": 2
+    },
+    {
+      "label": "A share issue may have been invalid and the company wants the court to fix it.",
+      "plain": [
+        "court confirms share issue",
+        "invalid share issue",
+        "ask court to validate"
+      ],
+      "variants": [
+        "validating, or confirming the terms of",
+        "purported issue of shares",
+        "invalid for any reason"
+      ],
+      "acronyms": [],
+      "defined_at": "s 254E",
+      "slice": 2
+    },
+    {
+      "label": "Someone asks whether the company can issue bearer shares or convert shares into stock.",
+      "plain": [
+        "bearer shares",
+        "share warrants",
+        "convert shares to stock"
+      ],
+      "variants": [
+        "issue bearer shares",
+        "issue stock",
+        "convert shares into stock"
+      ],
+      "acronyms": [],
+      "defined_at": "s 254F",
+      "slice": 2
+    },
+    {
+      "label": "The company wants to turn ordinary shares into preference shares or the reverse.",
+      "plain": [
+        "convert shares",
+        "ordinary to preference",
+        "preference to ordinary"
+      ],
+      "variants": [
+        "convert an ordinary share",
+        "preference share into an ordinary share"
+      ],
+      "acronyms": [],
+      "defined_at": "s 254G",
+      "slice": 2
+    },
+    {
+      "label": "The company wants to split or consolidate its shares.",
+      "plain": [
+        "split shares",
+        "consolidate shares",
+        "change number of shares"
+      ],
+      "variants": [
+        "larger or smaller number of shares",
+        "resolution passed at a general meeting"
+      ],
+      "acronyms": [],
+      "defined_at": "s 254H",
+      "slice": 2
+    },
+    {
+      "label": "A company wants to redeem its redeemable preference shares.",
+      "plain": [
+        "redeem preference shares",
+        "buy back redeemable shares",
+        "cancel shares on redemption"
+      ],
+      "variants": [
+        "redeem redeemable preference shares",
+        "terms on which",
+        "shares are cancelled"
+      ],
+      "acronyms": [],
+      "defined_at": "s 254J",
+      "slice": 2
+    },
+    {
+      "label": "The company must check it can lawfully redeem shares.",
+      "plain": [
+        "fully paid before redemption",
+        "pay redemption from profits",
+        "new share issue to fund redemption"
+      ],
+      "variants": [
+        "fully paid-up",
+        "out of profits",
+        "new issue of shares"
+      ],
+      "acronyms": [],
+      "defined_at": "s 254K",
+      "slice": 2
+    },
+    {
+      "label": "What happens if the company redeemed shares the wrong way?",
+      "plain": [
+        "bad redemption",
+        "who is liable",
+        "civil penalty for redemption breach"
+      ],
+      "variants": [
+        "contravention does not affect the validity",
+        "civil penalty provision",
+        "involved in a company’s contravention"
+      ],
+      "acronyms": [],
+      "defined_at": "s 254L",
+      "slice": 2
+    },
+    {
+      "label": "A shareholder has partly-paid shares and the company makes a call.",
+      "plain": [
+        "pay a call",
+        "partly paid shares",
+        "shareholder owes unpaid amount"
+      ],
+      "variants": [
+        "calls on the shares",
+        "partly-paid",
+        "no liability company"
+      ],
+      "acronyms": [],
+      "defined_at": "s 254M",
+      "slice": 2
+    },
+    {
+      "label": "A company wants to limit when unpaid capital can be called to times it is in trouble.",
+      "plain": [
+        "only call capital in insolvency",
+        "defer calls",
+        "limit calls"
+      ],
+      "variants": [
+        "Chapter 5 body corporate",
+        "special resolution",
+        "unpaid share capital"
+      ],
+      "acronyms": [],
+      "defined_at": "s 254N",
+      "slice": 2
+    },
+    {
+      "label": "A no liability mining company makes a call.",
+      "plain": [
+        "mining company call",
+        "no liability company",
+        "notice of call"
+      ],
+      "variants": [
+        "no liability company",
+        "after the call is made",
+        "notice of call"
+      ],
+      "acronyms": [],
+      "defined_at": "s 254P",
+      "slice": 2
+    },
+    {
+      "label": "A no liability shareholder does not pay a call.",
+      "plain": [
+        "shares forfeited",
+        "sell forfeited shares",
+        "unpaid call"
+      ],
+      "variants": [
+        "immediately forfeited",
+        "offered for sale by public auction",
+        "14 days after it became payable"
+      ],
+      "acronyms": [],
+      "defined_at": "s 254Q",
+      "slice": 2
+    },
+    {
+      "label": "The directors want to pay a dividend but need to check the company can afford it.",
+      "plain": [
+        "pay a dividend",
+        "dividend test",
+        "can we afford dividend"
+      ],
+      "variants": [
+        "assets exceed its liabilities",
+        "fair and reasonable",
+        "materially prejudice"
+      ],
+      "acronyms": [],
+      "defined_at": "s 254T",
+      "slice": 2
+    },
+    {
+      "label": "The board is deciding the amount and timing of a dividend.",
+      "plain": [
+        "board declares dividend",
+        "dividend amount",
+        "dividend payment date"
+      ],
+      "variants": [
+        "directors may determine",
+        "amount",
+        "time for payment"
+      ],
+      "acronyms": [],
+      "defined_at": "s 254U",
+      "slice": 2
+    },
+    {
+      "label": "A shareholder asks when an unpaid dividend becomes a debt owed by the company.",
+      "plain": [
+        "unpaid dividend debt",
+        "when dividend becomes owed",
+        "revoke dividend"
+      ],
+      "variants": [
+        "does not incur a debt",
+        "time fixed for payment arrives",
+        "may be revoked"
+      ],
+      "acronyms": [],
+      "defined_at": "s 254V",
+      "slice": 2
+    },
+    {
+      "label": "Different shareholders want to know their dividend rights.",
+      "plain": [
+        "dividend rights",
+        "same dividend for same class",
+        "no liability dividend"
+      ],
+      "variants": [
+        "same dividend rights",
+        "different dividend rights",
+        "no liability company"
+      ],
+      "acronyms": [],
+      "defined_at": "s 254W",
+      "slice": 2
+    },
+    {
+      "label": "The company has issued shares and must tell ASIC.",
+      "plain": [
+        "tell ASIC about share issue",
+        "lodgment after shares issued",
+        "share issue form"
+      ],
+      "variants": [
+        "Within 28 days after issuing shares",
+        "lodge with ASIC a notice",
+        "number of shares that were issued"
+      ],
+      "acronyms": [],
+      "defined_at": "s 254X",
+      "slice": 2
+    },
+    {
+      "label": "The company has cancelled shares and must tell ASIC.",
+      "plain": [
+        "tell ASIC shares cancelled",
+        "share cancellation notice",
+        "after buy-back"
+      ],
+      "variants": [
+        "after shares are cancelled",
+        "notice in the prescribed form",
+        "number of shares cancelled"
+      ],
+      "acronyms": [],
+      "defined_at": "s 254Y",
+      "slice": 2
+    },
+    {
+      "label": "A company wants to reduce its share capital in a way not otherwise allowed.",
+      "plain": [
+        "reduce share capital",
+        "return capital to shareholders",
+        "capital reduction"
+      ],
+      "variants": [
+        "reduce its share capital",
+        "fair and reasonable",
+        "materially prejudice",
+        "approved by shareholders"
+      ],
+      "acronyms": [],
+      "defined_at": "s 256B",
+      "slice": 2
+    },
+    {
+      "label": "Is the capital reduction offered to all shareholders equally or only to some?",
+      "plain": [
+        "equal reduction",
+        "selective reduction",
+        "pro rata reduction"
+      ],
+      "variants": [
+        "equal reduction",
+        "selective reduction",
+        "relates only to ordinary shares"
+      ],
+      "acronyms": [],
+      "defined_at": "s 256B",
+      "slice": 2
+    },
+    {
+      "label": "The company needs shareholder approval for a capital reduction.",
+      "plain": [
+        "vote on capital reduction",
+        "ordinary resolution for equal reduction",
+        "special resolution for selective reduction"
+      ],
+      "variants": [
+        "ordinary resolution",
+        "special resolution",
+        "no votes being cast in favour"
+      ],
+      "acronyms": [],
+      "defined_at": "s 256C",
+      "slice": 2
+    },
+    {
+      "label": "After shareholders approve a reduction, the company must tell ASIC and wait.",
+      "plain": [
+        "lodge reduction resolution",
+        "wait 14 days",
+        "cannot reduce yet"
+      ],
+      "variants": [
+        "14 days after lodgment",
+        "copy of any resolution"
+      ],
+      "acronyms": [],
+      "defined_at": "s 256C",
+      "slice": 2
+    },
+    {
+      "label": "What happens if the company reduces capital without following the rules?",
+      "plain": [
+        "bad capital reduction",
+        "director liability",
+        "civil penalty"
+      ],
+      "variants": [
+        "must not make the reduction",
+        "does not affect the validity",
+        "civil penalty provision"
+      ],
+      "acronyms": [],
+      "defined_at": "s 256D",
+      "slice": 2
+    },
+    {
+      "label": "A company wants to buy back its own shares.",
+      "plain": [
+        "buy back shares",
+        "company repurchases shares",
+        "share buy-back"
+      ],
+      "variants": [
+        "buy back its own shares",
+        "does not materially prejudice",
+        "procedures laid down"
+      ],
+      "acronyms": [],
+      "defined_at": "s 257A",
+      "slice": 2
+    },
+    {
+      "label": "The company needs to know which steps apply to a particular buy-back.",
+      "plain": [
+        "buy-back steps",
+        "types of buy-back",
+        "what procedure applies"
+      ],
+      "variants": [
+        "minimum holding",
+        "employee share",
+        "on-market",
+        "equal access scheme",
+        "selective buy-back"
+      ],
+      "acronyms": [],
+      "defined_at": "s 257B",
+      "slice": 2
+    },
+    {
+      "label": "The company offers a buy-back to all ordinary shareholders on the same terms.",
+      "plain": [
+        "equal buy-back offer",
+        "all shareholders same terms",
+        "pro rata buy-back"
+      ],
+      "variants": [
+        "equal access scheme",
+        "ordinary shares",
+        "reasonable opportunity"
+      ],
+      "acronyms": [],
+      "defined_at": "s 257B",
+      "slice": 2
+    },
+    {
+      "label": "The company wants to know if a buy-back is within the 10% in 12 months limit.",
+      "plain": [
+        "10% limit",
+        "12 month buy-back limit",
+        "too many shares bought back"
+      ],
+      "variants": [
+        "10/12 limit",
+        "10% of the smallest number",
+        "votes attaching to voting shares"
+      ],
+      "acronyms": [],
+      "defined_at": "s 257B",
+      "slice": 2
+    },
+    {
+      "label": "The buy-back is bigger than the 10/12 limit and needs a shareholder vote.",
+      "plain": [
+        "vote on buy-back",
+        "ordinary resolution for buy-back",
+        "10/12 limit exceeded"
+      ],
+      "variants": [
+        "ordinary resolution",
+        "approved before it is entered into",
+        "information known to the company"
+      ],
+      "acronyms": [],
+      "defined_at": "s 257C",
+      "slice": 2
+    },
+    {
+      "label": "The company wants to buy back shares only from some shareholders.",
+      "plain": [
+        "selective buy-back",
+        "special resolution for buy-back",
+        "unanimous shareholder approval"
+      ],
+      "variants": [
+        "selective buy-back",
+        "special resolution",
+        "all ordinary shareholders"
+      ],
+      "acronyms": [],
+      "defined_at": "s 257D",
+      "slice": 2
+    },
+    {
+      "label": "Before a buy-back, the company must give ASIC the offer documents.",
+      "plain": [
+        "lodge buy-back papers",
+        "ASIC gets offer documents",
+        "buy-back documents"
+      ],
+      "variants": [
+        "lodge with ASIC",
+        "terms of the offer",
+        "any document that is to accompany"
+      ],
+      "acronyms": [],
+      "defined_at": "s 257E",
+      "slice": 2
+    },
+    {
+      "label": "The company must give at least 14 days' notice before the buy-back.",
+      "plain": [
+        "14 days notice",
+        "buy-back notice period",
+        "wait before buy-back"
+      ],
+      "variants": [
+        "at least 14 days before",
+        "notice of intended buy-back",
+        "lodgment requirement"
+      ],
+      "acronyms": [],
+      "defined_at": "s 257F",
+      "slice": 2
+    },
+    {
+      "label": "A shareholder accepts a buy-back offer.",
+      "plain": [
+        "accept buy-back",
+        "shares cancelled after buy-back",
+        "rights suspended"
+      ],
+      "variants": [
+        "rights attaching to the shares",
+        "shares are cancelled",
+        "must not dispose of shares"
+      ],
+      "acronyms": [],
+      "defined_at": "s 257H",
+      "slice": 2
+    },
+    {
+      "label": "An unlimited company wants to reduce capital.",
+      "plain": [
+        "unlimited company capital reduction",
+        "reduce capital freely",
+        "unlimited company"
+      ],
+      "variants": [
+        "unlimited company",
+        "in any way"
+      ],
+      "acronyms": [],
+      "defined_at": "s 258A",
+      "slice": 2
+    },
+    {
+      "label": "A company wants to give a shareholder the right to occupy company land.",
+      "plain": [
+        "right to occupy land",
+        "housing company shares",
+        "lease or licence to shareholder"
+      ],
+      "variants": [
+        "occupy or use real property",
+        "lease or licence",
+        "contractual right"
+      ],
+      "acronyms": [],
+      "defined_at": "s 258B",
+      "slice": 2
+    },
+    {
+      "label": "The company has lost capital and wants to cancel paid-up capital that no longer exists in assets.",
+      "plain": [
+        "cancel lost capital",
+        "write off lost capital",
+        "capital not represented by assets"
+      ],
+      "variants": [
+        "paid-up share capital that is lost",
+        "not represented by available assets",
+        "accounting standard"
+      ],
+      "acronyms": [],
+      "defined_at": "s 258F",
+      "slice": 2
+    },
+    {
+      "label": "A company is thinking about buying its own shares.",
+      "plain": [
+        "company buys its own shares",
+        "self-acquisition",
+        "treasury shares"
+      ],
+      "variants": [
+        "acquire shares",
+        "in buying back shares",
+        "under a court order"
+      ],
+      "acronyms": [],
+      "defined_at": "s 259A",
+      "slice": 2
+    },
+    {
+      "label": "A lender wants security over shares in the borrower company itself.",
+      "plain": [
+        "security over own shares",
+        "charge over shares in itself",
+        "employee share scheme security"
+      ],
+      "variants": [
+        "take security over shares",
+        "employee share scheme",
+        "ordinary business includes providing finance"
+      ],
+      "acronyms": [],
+      "defined_at": "s 259B",
+      "slice": 2
+    },
+    {
+      "label": "A company issues shares to a subsidiary it controls.",
+      "plain": [
+        "subsidiary gets shares",
+        "controlled entity share issue",
+        "transfer to controlled entity"
+      ],
+      "variants": [
+        "to an entity it controls",
+        "void unless",
+        "wholly-owned subsidiary"
+      ],
+      "acronyms": [],
+      "defined_at": "s 259C",
+      "slice": 2
+    },
+    {
+      "label": "A company controls another entity that holds shares in the company.",
+      "plain": [
+        "controlled entity holds parent shares",
+        "must cease to hold",
+        "12 months to fix"
+      ],
+      "variants": [
+        "obtains control of an entity",
+        "cease to hold the shares",
+        "cease to control the entity"
+      ],
+      "acronyms": [],
+      "defined_at": "s 259D",
+      "slice": 2
+    },
+    {
+      "label": "What happens if a company breaks the self-acquisition or security rules?",
+      "plain": [
+        "bad share acquisition",
+        "civil penalty",
+        "validity of acquisition"
+      ],
+      "variants": [
+        "does not affect the validity",
+        "civil penalty provision",
+        "involved in a company’s contravention"
+      ],
+      "acronyms": [],
+      "defined_at": "s 259F",
+      "slice": 2
+    },
+    {
+      "label": "A company wants to help someone buy shares in it or its holding company.",
+      "plain": [
+        "help buy our shares",
+        "financial assistance",
+        "loan to buy shares"
+      ],
+      "variants": [
+        "financially assist a person",
+        "materially prejudice",
+        "approved by shareholders"
+      ],
+      "acronyms": [],
+      "defined_at": "s 260A",
+      "slice": 2
+    },
+    {
+      "label": "The company wants shareholder approval to give financial assistance.",
+      "plain": [
+        "vote on financial assistance",
+        "special resolution for assistance",
+        "shareholder consent"
+      ],
+      "variants": [
+        "special resolution",
+        "no votes being cast in favour",
+        "all ordinary shareholders"
+      ],
+      "acronyms": [],
+      "defined_at": "s 260B",
+      "slice": 2
+    },
+    {
+      "label": "The company thinks the financial assistance is exempt.",
+      "plain": [
+        "exempt assistance",
+        "ordinary course of business",
+        "employee share scheme"
+      ],
+      "variants": [
+        "ordinary course of commercial dealing",
+        "employee share scheme",
+        "court order"
+      ],
+      "acronyms": [],
+      "defined_at": "s 260C",
+      "slice": 2
+    },
+    {
+      "label": "Even if shareholders approve a transaction, directors still have duties.",
+      "plain": [
+        "director duties remain",
+        "approval does not excuse",
+        "fiduciary duties still apply"
+      ],
+      "variants": [
+        "relieved from any of their duties",
+        "fiduciary duties",
+        "provision of this Chapter"
+      ],
+      "acronyms": [],
+      "defined_at": "s 260E",
+      "slice": 2
+    },
+    {
+      "label": "A company is about to offer debentures to investors.",
+      "plain": [
+        "offer debentures",
+        "set up trust deed",
+        "appoint trustee for lenders"
+      ],
+      "variants": [
+        "trust deed",
+        "appoint a trustee",
+        "offer of debentures"
+      ],
+      "acronyms": [],
+      "defined_at": "s 283AA",
+      "slice": 2
+    },
+    {
+      "label": "The trustee needs to be able to enforce repayment and security for debenture holders.",
+      "plain": [
+        "trustee enforces repayment",
+        "security held in trust",
+        "lenders' rights"
+      ],
+      "variants": [
+        "held in trust by the trustee",
+        "right to enforce",
+        "charge or security for repayment"
+      ],
+      "acronyms": [],
+      "defined_at": "s 283AB",
+      "slice": 2
+    },
+    {
+      "label": "The company is checking whether its proposed trustee is allowed.",
+      "plain": [
+        "who can be trustee",
+        "trustee conflict of interest",
+        "eligible trustee"
+      ],
+      "variants": [
+        "Who can be trustee",
+        "conflict of interest or duty",
+        "licensed trustee company"
+      ],
+      "acronyms": [],
+      "defined_at": "s 283AC",
+      "slice": 2
+    },
+    {
+      "label": "The trustee is no longer suitable and the borrower wants to replace it.",
+      "plain": [
+        "replace trustee",
+        "new trustee",
+        "trustee cannot act"
+      ],
+      "variants": [
+        "Replacement of trustee",
+        "body corporate that is related",
+        "consents in writing"
+      ],
+      "acronyms": [],
+      "defined_at": "s 283AE",
+      "slice": 2
+    },
+    {
+      "label": "The borrower has ongoing duties to the trustee and debenture holders.",
+      "plain": [
+        "borrower duties",
+        "show records to trustee",
+        "give trust deed copy"
+      ],
+      "variants": [
+        "carry on and conduct its business",
+        "copy of the trust deed",
+        "financial and other records"
+      ],
+      "acronyms": [],
+      "defined_at": "s 283BB",
+      "slice": 2
+    },
+    {
+      "label": "The borrower must tell ASIC who the trustee is.",
+      "plain": [
+        "tell ASIC trustee name",
+        "update trustee details",
+        "lodge trustee information"
+      ],
+      "variants": [
+        "after the trustee is appointed",
+        "lodge with ASIC a notice",
+        "name of the trustee"
+      ],
+      "acronyms": [],
+      "defined_at": "s 283BC",
+      "slice": 2
+    },
+    {
+      "label": "The borrower finds out the trustee cannot act and must replace it.",
+      "plain": [
+        "must replace trustee",
+        "trustee invalidly appointed",
+        "trustee failed to act"
+      ],
+      "variants": [
+        "replace the trustee",
+        "has ceased to exist",
+        "has failed or refused to act"
+      ],
+      "acronyms": [],
+      "defined_at": "s 283BD",
+      "slice": 2
+    },
+    {
+      "label": "The borrower creates a security interest and must tell the trustee.",
+      "plain": [
+        "new security interest",
+        "tell trustee about charge",
+        "details of security"
+      ],
+      "variants": [
+        "give the trustee written details",
+        "within 21 days",
+        "amount of each advance"
+      ],
+      "acronyms": [],
+      "defined_at": "s 283BE",
+      "slice": 2
+    },
+    {
+      "label": "The borrower must send the trustee and ASIC a report every quarter.",
+      "plain": [
+        "quarterly report to trustee",
+        "send report to ASIC",
+        "borrower quarterly update"
+      ],
+      "variants": [
+        "quarterly report",
+        "end of each quarter",
+        "lodge a copy"
+      ],
+      "acronyms": [],
+      "defined_at": "s 283BF",
+      "slice": 2
+    },
+    {
+      "label": "The company wants to call its debentures mortgage debentures, debentures, secured notes or unsecured notes.",
+      "plain": [
+        "what to call the debentures",
+        "secured notes",
+        "unsecured note"
+      ],
+      "variants": [
+        "mortgage debenture",
+        "debenture",
+        "secured note",
+        "unsecured note"
+      ],
+      "acronyms": [],
+      "defined_at": "s 283BH",
+      "slice": 2
+    },
+    {
+      "label": "The company wants to market its debentures as secured notes.",
+      "plain": [
+        "secured note advertising",
+        "secured note risk warning",
+        "website disclosure for secured notes"
+      ],
+      "variants": [
+        "not bank deposits",
+        "risk that investors could lose",
+        "first ranking security interest"
+      ],
+      "acronyms": [],
+      "defined_at": "s 283BHA",
+      "slice": 2
+    },
+    {
+      "label": "The company must keep proper financial records.",
+      "plain": [
+        "bookkeeping",
+        "financial records",
+        "records of transactions"
+      ],
+      "variants": [
+        "written financial records",
+        "correctly record and explain",
+        "7 years"
+      ],
+      "acronyms": [],
+      "defined_at": "s 286",
+      "slice": 2
+    },
+    {
+      "label": "A company that must prepare a sustainability report needs to keep records explaining it.",
+      "plain": [
+        "climate records",
+        "sustainability records",
+        "keep records for sustainability report"
+      ],
+      "variants": [
+        "written sustainability records",
+        "substantive provisions",
+        "7 years"
+      ],
+      "acronyms": [],
+      "defined_at": "s 286A",
+      "slice": 2
+    },
+    {
+      "label": "Financial records are kept in another language and someone asks for English.",
+      "plain": [
+        "English translation of records",
+        "records not in English",
+        "translate records"
+      ],
+      "variants": [
+        "may be kept in any language",
+        "English translation",
+        "within a reasonable time"
+      ],
+      "acronyms": [],
+      "defined_at": "s 287",
+      "slice": 2
+    },
+    {
+      "label": "The financial records are stored overseas.",
+      "plain": [
+        "records kept overseas",
+        "where records are kept",
+        "ASIC can order records"
+      ],
+      "variants": [
+        "kept outside this jurisdiction",
+        "written notice",
+        "produce specified financial records"
+      ],
+      "acronyms": [],
+      "defined_at": "s 289",
+      "slice": 2
+    },
+    {
+      "label": "A director wants to inspect the company's financial or sustainability records.",
+      "plain": [
+        "director inspects records",
+        "access to financial records",
+        "look at records"
+      ],
+      "variants": [
+        "right of access",
+        "at all reasonable times",
+        "on application by a director"
+      ],
+      "acronyms": [],
+      "defined_at": "s 290",
+      "slice": 2
+    },
+    {
+      "label": "Which companies must prepare an annual financial report and directors' report?",
+      "plain": [
+        "annual financial report required",
+        "yearly accounts",
+        "directors report requirement"
+      ],
+      "variants": [
+        "financial report and a directors’ report",
+        "all public companies",
+        "large proprietary companies"
+      ],
+      "acronyms": [],
+      "defined_at": "s 292",
+      "slice": 2
+    },
+    {
+      "label": "A small proprietary company wonders if it still has to prepare annual reports.",
+      "plain": [
+        "small company annual report",
+        "when small company needs report",
+        "CSF shareholders trigger report"
+      ],
+      "variants": [
+        "small proprietary company",
+        "CSF shareholders",
+        "shareholder direction"
+      ],
+      "acronyms": [
+        {
+          "short": "CSF",
+          "long": "crowd-sourced funding"
+        }
+      ],
+      "defined_at": "s 292",
+      "slice": 2
+    },
+    {
+      "label": "The company wants to know if it must prepare a sustainability report.",
+      "plain": [
+        "sustainability report required",
+        "climate reporting threshold",
+        "who must report climate"
+      ],
+      "variants": [
+        "sustainability report",
+        "at least 2 of the following",
+        "consolidated revenue"
+      ],
+      "acronyms": [],
+      "defined_at": "s 292A",
+      "slice": 2
+    },
+    {
+      "label": "Shareholders in a small proprietary company want the company to prepare reports.",
+      "plain": [
+        "shareholders demand reports",
+        "5% can direct reports",
+        "small company direction"
+      ],
+      "variants": [
+        "at least 5% of the votes",
+        "financial report and directors’ report",
+        "send them to all shareholders"
+      ],
+      "acronyms": [],
+      "defined_at": "s 293",
+      "slice": 2
+    },
+    {
+      "label": "ASIC tells a small proprietary company to prepare or lodge reports.",
+      "plain": [
+        "ASIC orders reports",
+        "regulator direction",
+        "small company must comply"
+      ],
+      "variants": [
+        "small proprietary company",
+        "comply with requirements",
+        "reasonable one"
+      ],
+      "acronyms": [],
+      "defined_at": "s 294",
+      "slice": 2
+    },
+    {
+      "label": "The company is putting together its annual financial report.",
+      "plain": [
+        "annual accounts contents",
+        "financial statements and notes",
+        "directors declaration"
+      ],
+      "variants": [
+        "financial statements",
+        "notes to the financial statements",
+        "directors’ declaration",
+        "consolidated entity disclosure statement"
+      ],
+      "acronyms": [],
+      "defined_at": "s 295",
+      "slice": 2
+    },
+    {
+      "label": "A listed company's CEO and CFO must declare the accounts are proper before directors sign off.",
+      "plain": [
+        "CEO CFO sign off",
+        "executive declaration",
+        "listed company financial declaration"
+      ],
+      "variants": [
+        "chief executive function",
+        "chief financial officer function",
+        "directors’ declaration"
+      ],
+      "acronyms": [],
+      "defined_at": "s 295A",
+      "slice": 2
+    },
+    {
+      "label": "The financial report must follow Australian accounting standards.",
+      "plain": [
+        "accounting standards",
+        "comply with standards",
+        "financial report rules"
+      ],
+      "variants": [
+        "must comply with the accounting standards",
+        "further requirements in the regulations"
+      ],
+      "acronyms": [],
+      "defined_at": "s 296",
+      "slice": 2
+    },
+    {
+      "label": "Directors ask whether the accounts give a true and fair view.",
+      "plain": [
+        "true and fair",
+        "accounts show real position",
+        "fair view of finances"
+      ],
+      "variants": [
+        "true and fair view",
+        "financial position and performance",
+        "consolidated entity"
+      ],
+      "acronyms": [],
+      "defined_at": "s 297",
+      "slice": 2
+    },
+    {
+      "label": "The company must prepare the contents of a sustainability report.",
+      "plain": [
+        "sustainability report contents",
+        "climate statements",
+        "directors declaration sustainability"
+      ],
+      "variants": [
+        "climate statements",
+        "notes to the climate statements",
+        "directors’ declaration"
+      ],
+      "acronyms": [],
+      "defined_at": "s 296A",
+      "slice": 2
+    },
+    {
+      "label": "The company thinks it has no material climate risks or opportunities.",
+      "plain": [
+        "no climate risks",
+        "climate statement short form",
+        "nothing material to report"
+      ],
+      "variants": [
+        "material financial risks relating to climate",
+        "material financial opportunities relating to climate",
+        "statement explaining"
+      ],
+      "acronyms": [],
+      "defined_at": "s 296B",
+      "slice": 2
+    },
+    {
+      "label": "The company must disclose its climate risks, targets and emissions.",
+      "plain": [
+        "greenhouse gas emissions",
+        "scope 1 2 3 emissions",
+        "climate targets"
+      ],
+      "variants": [
+        "scope 1 greenhouse gas emissions",
+        "scope 2 greenhouse gas emissions",
+        "scope 3 greenhouse gas emissions",
+        "financed emissions"
+      ],
+      "acronyms": [],
+      "defined_at": "s 296D",
+      "slice": 2
+    },
+    {
+      "label": "ASIC says a statement in the sustainability report is wrong or incomplete.",
+      "plain": [
+        "ASIC asks for fix",
+        "correct sustainability statement",
+        "regulator direction on climate report"
+      ],
+      "variants": [
+        "incorrect",
+        "incomplete",
+        "misleading in any way",
+        "correct, complete or amend"
+      ],
+      "acronyms": [],
+      "defined_at": "s 296E",
+      "slice": 2
+    },
+    {
+      "label": "The company must prepare a directors' report.",
+      "plain": [
+        "directors report",
+        "board report",
+        "annual director update"
+      ],
+      "variants": [
+        "directors’ report",
+        "general information",
+        "specific information"
+      ],
+      "acronyms": [],
+      "defined_at": "s 298",
+      "slice": 2
+    },
+    {
+      "label": "A listed company must include a remuneration report in its directors' report.",
+      "plain": [
+        "executive pay report",
+        "remuneration report",
+        "pay disclosure"
+      ],
+      "variants": [
+        "remuneration report",
+        "key management personnel",
+        "performance condition"
+      ],
+      "acronyms": [],
+      "defined_at": "s 300A",
+      "slice": 2
+    },
+    {
+      "label": "The annual financial report must be audited.",
+      "plain": [
+        "audit the accounts",
+        "annual audit",
+        "auditor's report needed"
+      ],
+      "variants": [
+        "audited",
+        "auditor’s report",
+        "small proprietary company"
+      ],
+      "acronyms": [],
+      "defined_at": "s 301",
+      "slice": 2
+    },
+    {
+      "label": "The sustainability report must be audited.",
+      "plain": [
+        "audit climate report",
+        "sustainability audit",
+        "assurance of climate statements"
+      ],
+      "variants": [
+        "have the sustainability report audited",
+        "obtain an auditor’s report"
+      ],
+      "acronyms": [],
+      "defined_at": "s 301A",
+      "slice": 2
+    },
+    {
+      "label": "A disclosing entity must prepare a half-year report.",
+      "plain": [
+        "half yearly accounts",
+        "interim report",
+        "six month report"
+      ],
+      "variants": [
+        "directors’ report for each half-year",
+        "audited or reviewed",
+        "lodge"
+      ],
+      "acronyms": [],
+      "defined_at": "s 302",
+      "slice": 2
+    },
+    {
+      "label": "The auditor must conduct the audit according to auditing standards.",
+      "plain": [
+        "audit standards",
+        "auditor must follow rules",
+        "proper audit"
+      ],
+      "variants": [
+        "in accordance with the auditing standards",
+        "lead auditor",
+        "audit or review"
+      ],
+      "acronyms": [],
+      "defined_at": "s 307A",
+      "slice": 2
+    },
+    {
+      "label": "The audit firm must keep its audit working papers for seven years.",
+      "plain": [
+        "keep audit files",
+        "working papers retention",
+        "7 year audit records"
+      ],
+      "variants": [
+        "audit working papers",
+        "date of the auditor’s report",
+        "retained"
+      ],
+      "acronyms": [],
+      "defined_at": "s 307B",
+      "slice": 2
+    },
+    {
+      "label": "The auditor must declare they were independent.",
+      "plain": [
+        "independence declaration",
+        "no conflict of interest",
+        "auditor sign-off"
+      ],
+      "variants": [
+        "auditor independence requirements",
+        "written declaration",
+        "code of professional conduct"
+      ],
+      "acronyms": [],
+      "defined_at": "s 307C",
+      "slice": 2
+    },
+    {
+      "label": "The auditor reports to members on the annual financial report.",
+      "plain": [
+        "auditor report",
+        "audit opinion",
+        "qualified audit"
+      ],
+      "variants": [
+        "report to members",
+        "in accordance with this Act",
+        "true and fair view"
+      ],
+      "acronyms": [],
+      "defined_at": "s 308",
+      "slice": 2
+    },
+    {
+      "label": "The auditor reports on the sustainability report.",
+      "plain": [
+        "sustainability audit report",
+        "climate assurance report",
+        "auditor opinion on climate"
+      ],
+      "variants": [
+        "sustainability report",
+        "report to members",
+        "climate statement disclosures"
+      ],
+      "acronyms": [],
+      "defined_at": "s 309A",
+      "slice": 2
+    },
+    {
+      "label": "The auditor needs company records and explanations.",
+      "plain": [
+        "auditor asks for records",
+        "access to books",
+        "officer must explain"
+      ],
+      "variants": [
+        "right of access",
+        "books of the company",
+        "may require any officer"
+      ],
+      "acronyms": [],
+      "defined_at": "s 310",
+      "slice": 2
+    },
+    {
+      "label": "The auditor finds a possible breach and must tell ASIC.",
+      "plain": [
+        "auditor reports breach to ASIC",
+        "whistleblowing auditor",
+        "notify regulator"
+      ],
+      "variants": [
+        "notify ASIC in writing",
+        "reasonable grounds to suspect",
+        "significant"
+      ],
+      "acronyms": [],
+      "defined_at": "s 311",
+      "slice": 2
+    },
+    {
+      "label": "Company officers must help the auditor.",
+      "plain": [
+        "officers help auditor",
+        "give information to auditor",
+        "access for audit"
+      ],
+      "variants": [
+        "allow the auditor access",
+        "give the auditor any information",
+        "strict liability"
+      ],
+      "acronyms": [],
+      "defined_at": "s 312",
+      "slice": 2
+    },
+    {
+      "label": "The company sends its annual reports to shareholders.",
+      "plain": [
+        "send annual report to shareholders",
+        "annual report package",
+        "concise report"
+      ],
+      "variants": [
+        "report to members",
+        "concise report",
+        "financial report for the year"
+      ],
+      "acronyms": [],
+      "defined_at": "s 314",
+      "slice": 2
+    },
+    {
+      "label": "When must the annual report go to shareholders?",
+      "plain": [
+        "annual report deadline",
+        "four months after year end",
+        "before AGM"
+      ],
+      "variants": [
+        "end of the financial year",
+        "21 days before the next AGM",
+        "within 3 months"
+      ],
+      "acronyms": [
+        {
+          "short": "AGM",
+          "long": "annual general meeting"
+        }
+      ],
+      "defined_at": "s 315",
+      "slice": 2
+    },
+    {
+      "label": "The public company must put its reports before the AGM.",
+      "plain": [
+        "reports at AGM",
+        "lay reports before annual meeting",
+        "AGM papers"
+      ],
+      "variants": [
+        "lay before the AGM",
+        "financial report",
+        "sustainability report",
+        "auditor’s reports"
+      ],
+      "acronyms": [
+        {
+          "short": "AGM",
+          "long": "annual general meeting"
+        }
+      ],
+      "defined_at": "s 317",
+      "slice": 2
+    },
+    {
+      "label": "The company must file its annual reports with ASIC.",
+      "plain": [
+        "file annual report with ASIC",
+        "lodge accounts",
+        "send report to regulator"
+      ],
+      "variants": [
+        "lodge the report with ASIC",
+        "within 3 months",
+        "within 4 months"
+      ],
+      "acronyms": [],
+      "defined_at": "s 319",
+      "slice": 2
+    },
+    {
+      "label": "The company amends a financial report after it was lodged.",
+      "plain": [
+        "fix lodged report",
+        "amended accounts",
+        "tell members about amended report"
+      ],
+      "variants": [
+        "amended report",
+        "within 14 days after the amendment",
+        "free of charge"
+      ],
+      "acronyms": [],
+      "defined_at": "s 322",
+      "slice": 2
+    },
+    {
+      "label": "A subsidiary must give the parent information needed for consolidated accounts.",
+      "plain": [
+        "subsidiary gives parent info",
+        "group accounts info",
+        "controlled entity assistance"
+      ],
+      "variants": [
+        "controlled entity",
+        "all information requested",
+        "consolidated financial statements"
+      ],
+      "acronyms": [],
+      "defined_at": "s 323",
+      "slice": 2
+    },
+    {
+      "label": "The company is working out its financial year and half-year dates.",
+      "plain": [
+        "financial year dates",
+        "half year period",
+        "change year end"
+      ],
+      "variants": [
+        "financial year",
+        "half-year",
+        "12 months"
+      ],
+      "acronyms": [],
+      "defined_at": "s 323D",
+      "slice": 2
+    },
+    {
+      "label": "The same audit partner has been on the audit too long.",
+      "plain": [
+        "auditor rotation",
+        "five year partner limit",
+        "change audit partner"
+      ],
+      "variants": [
+        "5 successive financial years",
+        "not eligible",
+        "2 successive financial years"
+      ],
+      "acronyms": [],
+      "defined_at": "s 324DA",
+      "slice": 2
+    },
+    {
+      "label": "The company wants ASIC to relieve it from a financial reporting requirement.",
+      "plain": [
+        "ask ASIC for exemption",
+        "modify reporting rules",
+        "waive audit requirement"
+      ],
+      "variants": [
+        "exemption order",
+        "modify the operation",
+        "unreasonable burdens"
+      ],
+      "acronyms": [],
+      "defined_at": "s 340",
+      "slice": 2
+    },
+    {
+      "label": "The company needs to know its yearly ASIC review date.",
+      "plain": [
+        "annual review date",
+        "registration anniversary",
+        "when ASIC reviews company"
+      ],
+      "variants": [
+        "review date",
+        "anniversary of the company’s registration",
+        "different date"
+      ],
+      "acronyms": [],
+      "defined_at": "s 345A",
+      "slice": 2
+    },
+    {
+      "label": "The company wants a different yearly review date.",
+      "plain": [
+        "change review date",
+        "move annual review",
+        "pick another date"
+      ],
+      "variants": [
+        "With ASIC’s approval",
+        "choose as its review date",
+        "different from the anniversary"
+      ],
+      "acronyms": [],
+      "defined_at": "s 345B",
+      "slice": 2
+    },
+    {
+      "label": "ASIC sends the company its yearly extract of particulars.",
+      "plain": [
+        "ASIC annual extract",
+        "company details check",
+        "yearly ASIC notice"
+      ],
+      "variants": [
+        "extract of particulars",
+        "after each review date",
+        "by electronic means"
+      ],
+      "acronyms": [],
+      "defined_at": "s 346A",
+      "slice": 2
+    },
+    {
+      "label": "The company gets an extract with wrong details or a question from ASIC.",
+      "plain": [
+        "fix ASIC details",
+        "reply to extract",
+        "update company information"
+      ],
+      "variants": [
+        "respond to an extract of particulars",
+        "date of issue",
+        "prescribed form"
+      ],
+      "acronyms": [],
+      "defined_at": "s 346C",
+      "slice": 2
+    },
+    {
+      "label": "Directors must decide whether the company can pay its debts after the review date.",
+      "plain": [
+        "solvency resolution",
+        "can company pay debts",
+        "directors sign solvency"
+      ],
+      "variants": [
+        "solvency resolution",
+        "within 2 months",
+        "reasonable grounds to believe"
+      ],
+      "acronyms": [],
+      "defined_at": "s 347A",
+      "slice": 2
+    },
+    {
+      "label": "The directors think the company may not be solvent, or they have not passed a resolution.",
+      "plain": [
+        "tell ASIC about solvency concern",
+        "negative solvency resolution",
+        "no resolution passed"
+      ],
+      "variants": [
+        "negative solvency resolution",
+        "within 7 days",
+        "has not passed a solvency resolution"
+      ],
+      "acronyms": [],
+      "defined_at": "s 347B",
+      "slice": 2
+    },
+    {
+      "label": "Paying the review fee can be treated as saying the company is solvent.",
+      "plain": [
+        "paying review fee means solvent",
+        "directors represented solvent",
+        "review fee payment"
+      ],
+      "variants": [
+        "represented to ASIC",
+        "reasonable grounds to believe",
+        "pay its debts"
+      ],
+      "acronyms": [],
+      "defined_at": "s 347C",
+      "slice": 2
+    },
+    {
+      "label": "ASIC thinks company details are wrong and sends a return of particulars.",
+      "plain": [
+        "ASIC asks for company details",
+        "return of particulars",
+        "correct ASIC record"
+      ],
+      "variants": [
+        "return of particulars",
+        "not correct",
+        "date of issue"
+      ],
+      "acronyms": [],
+      "defined_at": "s 348A",
+      "slice": 2
+    },
+    {
+      "label": "ASIC asks the company to include a solvency statement with its return.",
+      "plain": [
+        "ASIC asks about solvency",
+        "solvency statement with return",
+        "positive solvency resolution"
+      ],
+      "variants": [
+        "solvency resolution",
+        "positive solvency resolution",
+        "negative solvency resolution"
+      ],
+      "acronyms": [],
+      "defined_at": "s 348C",
+      "slice": 2
+    },
+    {
+      "label": "The proprietary company has a new or changed ultimate holding company.",
+      "plain": [
+        "parent company changed",
+        "ultimate holding company",
+        "tell ASIC about parent"
+      ],
+      "variants": [
+        "ultimate holding company",
+        "notify ASIC",
+        "within 28 days"
+      ],
+      "acronyms": [],
+      "defined_at": "s 349A",
+      "slice": 2
+    },
+    {
+      "label": "The company is lodging a document with ASIC and needs the right form.",
+      "plain": [
+        "ASIC form",
+        "prescribed form",
+        "lodge document correctly"
+      ],
+      "variants": [
+        "prescribed form",
+        "approved form",
+        "information, statements, explanations"
+      ],
+      "acronyms": [],
+      "defined_at": "s 350",
+      "slice": 2
+    },
+    {
+      "label": "Someone must sign a document before it goes to ASIC.",
+      "plain": [
+        "sign ASIC lodgment",
+        "director signs form",
+        "secretary signs"
+      ],
+      "variants": [
+        "signed by a director or secretary",
+        "in writing",
+        "local agent"
+      ],
+      "acronyms": [],
+      "defined_at": "s 351",
+      "slice": 2
+    },
+    {
+      "label": "ASIC requires documents to be lodged in a particular way, maybe electronically.",
+      "plain": [
+        "lodge electronically",
+        "ASIC format rules",
+        "how to send document"
+      ],
+      "variants": [
+        "manner and format requirements",
+        "electronic",
+        "approved under subsection (4)"
+      ],
+      "acronyms": [],
+      "defined_at": "s 352",
+      "slice": 2
+    },
+    {
+      "label": "The company wants to fix a small typo in ASIC's records by phone.",
+      "plain": [
+        "phone ASIC to fix typo",
+        "minor correction by phone",
+        "telephone notice of change"
+      ],
+      "variants": [
+        "telephone notice",
+        "misspelling or other minor typographical error",
+        "authentication requirements"
+      ],
+      "acronyms": [],
+      "defined_at": "s 354",
+      "slice": 2
+    },
+    {
+      "label": "The company lodged a form with extra material attached and wants to know what counts.",
+      "plain": [
+        "what counts as lodged",
+        "attachments to form",
+        "extra material with lodgment"
+      ],
+      "variants": [
+        "other material lodged with the document",
+        "prescribed form",
+        "contrary intention"
+      ],
+      "acronyms": [],
+      "defined_at": "s 350",
+      "slice": 2
+    },
+    {
+      "label": "The company is running out of cash and everyone wants a formal process that presses pause on the creditors.",
+      "plain": [
+        "we're out of money",
+        "we can't pay our bills",
+        "we want a breathing space from creditors",
+        "go into voluntary administration"
+      ],
+      "variants": [
+        "voluntary administration",
+        "under administration",
+        "administration of a company's affairs"
+      ],
+      "acronyms": [],
+      "defined_at": "s 435C",
+      "slice": 3
+    },
+    {
+      "label": "The directors decide it's time to hand the company to an insolvency professional.",
+      "plain": [
+        "call in an administrator",
+        "put the company into administration",
+        "the board thinks we're insolvent"
+      ],
+      "variants": [
+        "appoint an administrator",
+        "the company is insolvent, or is likely to become insolvent at some future time"
+      ],
+      "acronyms": [],
+      "defined_at": "s 436A",
+      "slice": 3
+    },
+    {
+      "label": "A lender that holds security over essentially everything appoints an administrator itself.",
+      "plain": [
+        "the bank takes over the process",
+        "the lender puts someone in charge"
+      ],
+      "variants": [
+        "Secured party may appoint administrator",
+        "security interest in the whole, or substantially the whole, of a company's property"
+      ],
+      "acronyms": [],
+      "defined_at": "s 436C",
+      "slice": 3
+    },
+    {
+      "label": "A liquidator already in place wants to switch the company into administration instead.",
+      "plain": [
+        "the liquidator hands it over to an administrator"
+      ],
+      "variants": [
+        "Liquidator may appoint administrator"
+      ],
+      "acronyms": [],
+      "defined_at": "s 436B",
+      "slice": 3
+    },
+    {
+      "label": "The administrator must come clean about past dealings with the company and about who is paying them.",
+      "plain": [
+        "declare any conflict of interest",
+        "say who is indemnifying them"
+      ],
+      "variants": [
+        "declaration of relevant relationships",
+        "declaration of indemnities"
+      ],
+      "acronyms": [],
+      "defined_at": "s 436DA",
+      "slice": 3
+    },
+    {
+      "label": "The creditors meet early to decide whether to set up a small committee to keep an eye on the administrator.",
+      "plain": [
+        "first creditors' meeting",
+        "set up a watch committee"
+      ],
+      "variants": [
+        "first meeting of creditors",
+        "committee of inspection"
+      ],
+      "acronyms": [],
+      "defined_at": "s 436E",
+      "slice": 3
+    },
+    {
+      "label": "At that first meeting the creditors can sack the administrator and put someone else in.",
+      "plain": [
+        "replace the administrator",
+        "vote him out"
+      ],
+      "variants": [
+        "removing the administrator from office",
+        "appointing someone else as administrator of the company"
+      ],
+      "acronyms": [],
+      "defined_at": "s 436E",
+      "slice": 3
+    },
+    {
+      "label": "The administrator is now running the whole business and can keep trading it or sell it.",
+      "plain": [
+        "the administrator runs the company",
+        "the administrator can sell the business"
+      ],
+      "variants": [
+        "Role of administrator",
+        "control of the company's business, property and affairs"
+      ],
+      "acronyms": [],
+      "defined_at": "s 437A",
+      "slice": 3
+    },
+    {
+      "label": "The administrator is treated as acting for the company, not for the creditors.",
+      "plain": [
+        "the administrator acts for the company"
+      ],
+      "variants": [
+        "Administrator acts as company's agent"
+      ],
+      "acronyms": [],
+      "defined_at": "s 437B",
+      "slice": 3
+    },
+    {
+      "label": "Nobody can deal with the company's assets behind the administrator's back.",
+      "plain": [
+        "the administrator has to approve any deal",
+        "no one can touch the assets"
+      ],
+      "variants": [
+        "Only administrator can deal with company's property",
+        "transaction or dealing affecting property of the company"
+      ],
+      "acronyms": [],
+      "defined_at": "s 437D",
+      "slice": 3
+    },
+    {
+      "label": "An officer who went behind the administrator's back can be ordered to pay compensation.",
+      "plain": [
+        "the director is in trouble for ignoring the administrator"
+      ],
+      "variants": [
+        "purported to enter into the transaction or dealing on the company's behalf",
+        "Order for compensation where officer involved in void transaction"
+      ],
+      "acronyms": [],
+      "defined_at": "s 437E",
+      "slice": 3
+    },
+    {
+      "label": "Shares can't be transferred and the members' position can't be altered without the administrator's written consent.",
+      "plain": [
+        "no share transfers while in administration",
+        "can't change the members"
+      ],
+      "variants": [
+        "Transfer of shares",
+        "alteration in the status of members",
+        "the administrator gives written consent"
+      ],
+      "acronyms": [],
+      "defined_at": "s 437F",
+      "slice": 3
+    },
+    {
+      "label": "The administrator digs into the company's affairs and works out whether a deed, an end to the process or a winding up is best.",
+      "plain": [
+        "the administrator goes through the books",
+        "work out what happens next"
+      ],
+      "variants": [
+        "Administrator to investigate affairs and consider possible courses of action",
+        "whether it would be in the interests of the company's creditors"
+      ],
+      "acronyms": [],
+      "defined_at": "s 438A",
+      "slice": 3
+    },
+    {
+      "label": "The directors must hand over the records and file a report about the company.",
+      "plain": [
+        "give the administrator the records",
+        "fill in the report about the company"
+      ],
+      "variants": [
+        "Directors to help administrator",
+        "a report in the prescribed form about the company's business, property, affairs and financial circumstances"
+      ],
+      "acronyms": [],
+      "defined_at": "s 438B",
+      "slice": 3
+    },
+    {
+      "label": "The administrator can force people holding the company's records to give them up.",
+      "plain": [
+        "get the records back",
+        "demand the books"
+      ],
+      "variants": [
+        "Administrator's rights to company's books",
+        "lien on such books"
+      ],
+      "acronyms": [],
+      "defined_at": "s 438C",
+      "slice": 3
+    },
+    {
+      "label": "The administrator must report suspected wrongdoing by officers to ASIC.",
+      "plain": [
+        "report the directors to ASIC",
+        "there may have been an offence"
+      ],
+      "variants": [
+        "Reports by administrator",
+        "may have been guilty of an offence in relation to the company"
+      ],
+      "acronyms": [],
+      "defined_at": "s 438D",
+      "slice": 3
+    },
+    {
+      "label": "The administrator calls the decisive creditors' meeting.",
+      "plain": [
+        "creditors vote on the company's future",
+        "the big creditors' meeting"
+      ],
+      "variants": [
+        "Administrator to convene meeting and inform creditors",
+        "convening period"
+      ],
+      "acronyms": [],
+      "defined_at": "s 439A",
+      "slice": 3
+    },
+    {
+      "label": "The court can give the administrator more time before that meeting.",
+      "plain": [
+        "extend the deadline",
+        "more time to work out a deal"
+      ],
+      "variants": [
+        "The Court may extend the convening period"
+      ],
+      "acronyms": [],
+      "defined_at": "s 439A(6)",
+      "slice": 3
+    },
+    {
+      "label": "Creditors choose between signing a deed, ending the administration or winding the company up.",
+      "plain": [
+        "creditors decide",
+        "vote for a deal or a winding up"
+      ],
+      "variants": [
+        "What creditors may decide",
+        "that the company execute a deed of company arrangement",
+        "that the administration should end",
+        "that the company be wound up"
+      ],
+      "acronyms": [],
+      "defined_at": "s 439C",
+      "slice": 3
+    },
+    {
+      "label": "You can't start or keep going a court case against the company while it's under administration.",
+      "plain": [
+        "no suing the company",
+        "the court case is frozen"
+      ],
+      "variants": [
+        "Stay of proceedings",
+        "a proceeding in a court against the company",
+        "with the administrator's written consent"
+      ],
+      "acronyms": [],
+      "defined_at": "s 440D",
+      "slice": 3
+    },
+    {
+      "label": "The sheriff can't seize or sell company property during administration.",
+      "plain": [
+        "no bailiffs",
+        "execution is stopped"
+      ],
+      "variants": [
+        "Suspension of enforcement process",
+        "no enforcement process in relation to property of the company"
+      ],
+      "acronyms": [],
+      "defined_at": "s 440F",
+      "slice": 3
+    },
+    {
+      "label": "Owners and landlords can't take back property the company is using.",
+      "plain": [
+        "the landlord can't repossess",
+        "the owner can't grab the equipment"
+      ],
+      "variants": [
+        "Restrictions on exercise of third party property rights",
+        "the third party cannot take possession of the property or otherwise recover it"
+      ],
+      "acronyms": [],
+      "defined_at": "s 440B",
+      "slice": 3
+    },
+    {
+      "label": "A court officer holding the company's property or sale money must hand it to the administrator.",
+      "plain": [
+        "the sheriff hands the money over",
+        "the court officer delivers the property"
+      ],
+      "variants": [
+        "Duties of court officer in relation to property of company",
+        "the costs of the execution or attachment are a first charge"
+      ],
+      "acronyms": [],
+      "defined_at": "s 440G",
+      "slice": 3
+    },
+    {
+      "label": "A director's personal guarantee is frozen during administration.",
+      "plain": [
+        "the bank can't chase the director's guarantee",
+        "the guarantee is on hold"
+      ],
+      "variants": [
+        "Administration not to trigger liability of director or relative under guarantee of company's liability",
+        "guarantee of a liability of the company"
+      ],
+      "acronyms": [],
+      "defined_at": "s 440J",
+      "slice": 3
+    },
+    {
+      "label": "A pending winding up application is treated as pending against the company.",
+      "plain": [
+        "notice of the winding up application"
+      ],
+      "variants": [
+        "Lis pendens taken to exist"
+      ],
+      "acronyms": [],
+      "defined_at": "s 440H",
+      "slice": 3
+    },
+    {
+      "label": "A company under administration can't just choose to wind itself up voluntarily.",
+      "plain": [
+        "can't pick a voluntary winding up while in administration"
+      ],
+      "variants": [
+        "Winding up company",
+        "cannot be wound up voluntarily"
+      ],
+      "acronyms": [],
+      "defined_at": "s 440A",
+      "slice": 3
+    },
+    {
+      "label": "A bank holding cash or negotiable instruments as security is exempt from the freeze.",
+      "plain": [
+        "the bank's lien over notes is exempt"
+      ],
+      "variants": [
+        "Property subject to a banker's lien",
+        "possessory security interest"
+      ],
+      "acronyms": [],
+      "defined_at": "s 440JA",
+      "slice": 3
+    },
+    {
+      "label": "A secured creditor who already moved in before the administration can keep going.",
+      "plain": [
+        "the receiver was already appointed",
+        "the bank already took control"
+      ],
+      "variants": [
+        "Where enforcement of security interest begins before administration",
+        "entered into possession, or assumed control, of property of the company"
+      ],
+      "acronyms": [],
+      "defined_at": "s 441B",
+      "slice": 3
+    },
+    {
+      "label": "A secured creditor over the whole of the property can still enforce despite the administration.",
+      "plain": [
+        "the bank can still act",
+        "the secured lender enforces"
+      ],
+      "variants": [
+        "Secured party acts before or during decision period",
+        "decision period"
+      ],
+      "acronyms": [],
+      "defined_at": "s 441A",
+      "slice": 3
+    },
+    {
+      "label": "The court can limit a secured creditor's powers if what the administrator proposes adequately protects it.",
+      "plain": [
+        "court limits the bank",
+        "stop the lender for now"
+      ],
+      "variants": [
+        "Court may limit powers of secured party etc. in relation to secured property"
+      ],
+      "acronyms": [],
+      "defined_at": "s 441D",
+      "slice": 3
+    },
+    {
+      "label": "Perishable goods can still be dealt with.",
+      "plain": [
+        "the food is going off",
+        "the secured party can deal with perishables"
+      ],
+      "variants": [
+        "Security interest in perishable property"
+      ],
+      "acronyms": [],
+      "defined_at": "s 441C",
+      "slice": 3
+    },
+    {
+      "label": "The administrator can sell property that has a security interest over it or that is leased in.",
+      "plain": [
+        "sell the secured machine",
+        "sell the leased equipment"
+      ],
+      "variants": [
+        "When administrator may dispose of encumbered property",
+        "in the ordinary course of the company's business",
+        "with the written consent of the secured party"
+      ],
+      "acronyms": [],
+      "defined_at": "s 442C",
+      "slice": 3
+    },
+    {
+      "label": "The administrator must act reasonably when selling property subject to a security interest or retention of title.",
+      "plain": [
+        "sell properly",
+        "get a fair price"
+      ],
+      "variants": [
+        "administrator's duty of care in exercising power of sale",
+        "must act reasonably in exercising a power of sale in respect of the property"
+      ],
+      "acronyms": [],
+      "defined_at": "s 442CB",
+      "slice": 3
+    },
+    {
+      "label": "Sale proceeds from secured property must be shared out in a set order.",
+      "plain": [
+        "where the sale money goes",
+        "pay the secured debt first"
+      ],
+      "variants": [
+        "Proceeds of sale of property",
+        "apply the amount so set aside in paying those debts"
+      ],
+      "acronyms": [],
+      "defined_at": "s 442CC",
+      "slice": 3
+    },
+    {
+      "label": "The administrator's powers give way to a secured party or a receiver in some situations.",
+      "plain": [
+        "the bank comes first",
+        "the receiver outranks the administrator"
+      ],
+      "variants": [
+        "Administrator's powers subject to powers of secured party, receiver or controller"
+      ],
+      "acronyms": [],
+      "defined_at": "s 442D",
+      "slice": 3
+    },
+    {
+      "label": "People dealing with the administrator are protected if they assume the administrator is acting within its powers.",
+      "plain": [
+        "you can trust the administrator's authority"
+      ],
+      "variants": [
+        "Protection of persons dealing with administrator",
+        "acting within his or her functions and powers as administrator"
+      ],
+      "acronyms": [],
+      "defined_at": "s 442F",
+      "slice": 3
+    },
+    {
+      "label": "The administrator can remove directors and appoint new ones.",
+      "plain": [
+        "the administrator fires the board",
+        "the administrator appoints a director"
+      ],
+      "variants": [
+        "Additional powers of administrator",
+        "remove from office a director of the company"
+      ],
+      "acronyms": [],
+      "defined_at": "s 442A",
+      "slice": 3
+    },
+    {
+      "label": "The administrator is personally liable for the debts they run up during the administration.",
+      "plain": [
+        "the administrator has to pay for what they buy",
+        "who pays the bills of the administration"
+      ],
+      "variants": [
+        "General debts",
+        "administrator of a company under administration is liable for debts he or she incurs"
+      ],
+      "acronyms": [],
+      "defined_at": "s 443A",
+      "slice": 3
+    },
+    {
+      "label": "The administrator can be repaid from the company's assets for those debts.",
+      "plain": [
+        "the administrator gets paid back from the company's assets"
+      ],
+      "variants": [
+        "Right of indemnity",
+        "indemnified out of the company's property"
+      ],
+      "acronyms": [],
+      "defined_at": "s 443D",
+      "slice": 3
+    },
+    {
+      "label": "That repayment right ranks ahead of most other debts.",
+      "plain": [
+        "the administrator gets paid first"
+      ],
+      "variants": [
+        "Right of indemnity has priority over other debts"
+      ],
+      "acronyms": [],
+      "defined_at": "s 443E",
+      "slice": 3
+    },
+    {
+      "label": "The administrator can hold a lien over company assets until repaid.",
+      "plain": [
+        "the administrator keeps hold of assets until paid"
+      ],
+      "variants": [
+        "Lien to secure indemnity"
+      ],
+      "acronyms": [],
+      "defined_at": "s 443F",
+      "slice": 3
+    },
+    {
+      "label": "If the company keeps using leased premises or equipment, the administrator becomes liable for the rent for the period after the first few days.",
+      "plain": [
+        "rent during administration",
+        "pay for the warehouse we still use"
+      ],
+      "variants": [
+        "Payments for property used or occupied by, or in the possession of, the company",
+        "the administrator is liable for so much of the rent"
+      ],
+      "acronyms": [],
+      "defined_at": "s 443B",
+      "slice": 3
+    },
+    {
+      "label": "The administrator has to pass on tax withheld from wages.",
+      "plain": [
+        "pay the ATO the money withheld from wages"
+      ],
+      "variants": [
+        "Certain taxation liabilities",
+        "remittance provision"
+      ],
+      "acronyms": [],
+      "defined_at": "s 443BA",
+      "slice": 3
+    },
+    {
+      "label": "Creditors can agree to a deed of company arrangement instead of a winding up.",
+      "plain": [
+        "vote for a repayment plan",
+        "the deed"
+      ],
+      "variants": [
+        "deed of company arrangement",
+        "Effect of creditors' resolution"
+      ],
+      "acronyms": [],
+      "defined_at": "s 444A",
+      "slice": 3
+    },
+    {
+      "label": "The company must sign the deed promptly, and the court can extend the signing deadline.",
+      "plain": [
+        "the deadline to sign the deed",
+        "court can extend the signing time"
+      ],
+      "variants": [
+        "Execution of deed",
+        "within 15 business days after the end of the meeting of creditors"
+      ],
+      "acronyms": [],
+      "defined_at": "s 444B",
+      "slice": 3
+    },
+    {
+      "label": "Once the deed binds you, you can't act inconsistently with it.",
+      "plain": [
+        "you can't sue once the deed binds you",
+        "can't ignore the deed"
+      ],
+      "variants": [
+        "Creditor etc. not to act inconsistently with deed before its execution",
+        "Protection of company's property from persons bound by deed"
+      ],
+      "acronyms": [],
+      "defined_at": "s 444E",
+      "slice": 3
+    },
+    {
+      "label": "The deed binds all the creditors and the company itself.",
+      "plain": [
+        "the deed covers everyone",
+        "the company's debts are dealt with under the deed"
+      ],
+      "variants": [
+        "Effect of deed on creditors",
+        "deed of company arrangement binds all creditors of the company"
+      ],
+      "acronyms": [],
+      "defined_at": "s 444D",
+      "slice": 3
+    },
+    {
+      "label": "Employees must get at least the priority they'd get in a winding up before anything else is paid under the deed.",
+      "plain": [
+        "staff get paid first under the deed",
+        "employee priorities"
+      ],
+      "variants": [
+        "Giving priority to eligible employee creditors",
+        "eligible employee creditors"
+      ],
+      "acronyms": [],
+      "defined_at": "s 444DA",
+      "slice": 3
+    },
+    {
+      "label": "A deed can wipe out superannuation contribution debts where the guarantee charge is dealt with.",
+      "plain": [
+        "super debts can be written off",
+        "the deed can clear super contributions"
+      ],
+      "variants": [
+        "Superannuation contribution debts not admissible to proof",
+        "superannuation guarantee charge"
+      ],
+      "acronyms": [],
+      "defined_at": "s 444DB",
+      "slice": 3
+    },
+    {
+      "label": "The court can restrain a secured creditor or landlord from acting against the company while a deed is on foot.",
+      "plain": [
+        "court restrains the bank or landlord"
+      ],
+      "variants": [
+        "Court may limit rights of secured creditor or owner or lessor"
+      ],
+      "acronyms": [],
+      "defined_at": "s 444F",
+      "slice": 3
+    },
+    {
+      "label": "The deed only releases the debts it actually says it releases.",
+      "plain": [
+        "which debts are wiped by the deed"
+      ],
+      "variants": [
+        "Extent of release of company's debts"
+      ],
+      "acronyms": [],
+      "defined_at": "s 444H",
+      "slice": 3
+    },
+    {
+      "label": "Personal guarantees are not killed off by the deed.",
+      "plain": [
+        "the director's guarantee still stands",
+        "the bank can still chase the guarantor"
+      ],
+      "variants": [
+        "Guarantees and indemnities"
+      ],
+      "acronyms": [],
+      "defined_at": "s 444J",
+      "slice": 3
+    },
+    {
+      "label": "A deed can be changed or brought to an end.",
+      "plain": [
+        "change the deed",
+        "end the deed"
+      ],
+      "variants": [
+        "Variation of deed by creditors",
+        "When deed terminates",
+        "When Court may terminate deed"
+      ],
+      "acronyms": [],
+      "defined_at": "s 445D",
+      "slice": 3
+    },
+    {
+      "label": "If the deed fails, the company can end up in a creditors' voluntary winding up with the administrator as liquidator.",
+      "plain": [
+        "the deed fails and the company is wound up",
+        "the administrator becomes the liquidator"
+      ],
+      "variants": [
+        "Administrator becomes liquidator in certain cases",
+        "Administrator becomes liquidator—additional cases"
+      ],
+      "acronyms": [],
+      "defined_at": "s 446A",
+      "slice": 3
+    },
+    {
+      "label": "A small business can try restructuring with a practitioner's help instead of full administration.",
+      "plain": [
+        "small business restructuring",
+        "work out a plan with creditors",
+        "keep trading while we sort it out"
+      ],
+      "variants": [
+        "restructuring practitioner",
+        "under restructuring",
+        "restructuring plan",
+        "small business restructuring practitioner"
+      ],
+      "acronyms": [],
+      "defined_at": "s 453B",
+      "slice": 3
+    },
+    {
+      "label": "There are tests to see whether a company is small enough to restructure.",
+      "plain": [
+        "are we small enough to restructure",
+        "do we qualify"
+      ],
+      "variants": [
+        "Eligibility criteria for restructuring"
+      ],
+      "acronyms": [],
+      "defined_at": "s 453C",
+      "slice": 3
+    },
+    {
+      "label": "Once restructuring starts, contracts can't be terminated just because of it.",
+      "plain": [
+        "the contract can't be ended because of the restructuring",
+        "the landlord can't use it as a reason to end the lease"
+      ],
+      "variants": [
+        "Stay on enforcing rights merely because the company is under restructuring etc.",
+        "self-executing provision"
+      ],
+      "acronyms": [],
+      "defined_at": "s 454N",
+      "slice": 3
+    },
+    {
+      "label": "Directors must not move assets or make deals outside normal business during restructuring.",
+      "plain": [
+        "can't shift assets during restructuring",
+        "need the practitioner's consent for a deal"
+      ],
+      "variants": [
+        "Conducting the business of the company during restructuring",
+        "in the ordinary course of the company's business",
+        "the restructuring practitioner has consented to the transaction or dealing"
+      ],
+      "acronyms": [],
+      "defined_at": "s 453L",
+      "slice": 3
+    },
+    {
+      "label": "Members can't transfer shares or change their status while the company is restructuring.",
+      "plain": [
+        "no share transfers",
+        "can't change who the members are"
+      ],
+      "variants": [
+        "Effect of restructuring on company's members",
+        "transfer of shares"
+      ],
+      "acronyms": [],
+      "defined_at": "s 453P",
+      "slice": 3
+    },
+    {
+      "label": "The practitioner can bring the restructuring to an end.",
+      "plain": [
+        "stop the restructuring",
+        "the practitioner pulls the plug"
+      ],
+      "variants": [
+        "Restructuring practitioner may terminate restructuring"
+      ],
+      "acronyms": [],
+      "defined_at": "s 453J",
+      "slice": 3
+    },
+    {
+      "label": "A creditor owed money sends a formal demand before asking for a winding up.",
+      "plain": [
+        "send a demand for payment",
+        "formal notice of the debt"
+      ],
+      "variants": [
+        "Creditor may serve statutory demand on company",
+        "statutory demand",
+        "statutory minimum"
+      ],
+      "acronyms": [],
+      "defined_at": "s 459E",
+      "slice": 3
+    },
+    {
+      "label": "If the company ignores the demand, it is presumed to be insolvent.",
+      "plain": [
+        "the company didn't answer the demand",
+        "we're presumed insolvent"
+      ],
+      "variants": [
+        "When company taken to fail to comply with statutory demand",
+        "The Court must presume that the company is insolvent"
+      ],
+      "acronyms": [],
+      "defined_at": "s 459C",
+      "slice": 3
+    },
+    {
+      "label": "The company can ask the court to cancel the demand if there is a real dispute or a cross-claim.",
+      "plain": [
+        "we dispute the debt",
+        "they owe us money too",
+        "fight the demand"
+      ],
+      "variants": [
+        "genuine dispute",
+        "offsetting claim",
+        "Application to set aside statutory demand"
+      ],
+      "acronyms": [],
+      "defined_at": "s 459H",
+      "slice": 3
+    },
+    {
+      "label": "A demand can also be set aside if a defect would cause substantial injustice.",
+      "plain": [
+        "the demand is defective",
+        "the paperwork is wrong"
+      ],
+      "variants": [
+        "Setting aside demand on other grounds",
+        "substantial injustice will be caused"
+      ],
+      "acronyms": [],
+      "defined_at": "s 459J",
+      "slice": 3
+    },
+    {
+      "label": "Only certain people can ask the court to wind a company up for insolvency.",
+      "plain": [
+        "who can ask the court to wind it up",
+        "the creditor applies for winding up"
+      ],
+      "variants": [
+        "Who may apply for order under section 459A",
+        "wound up in insolvency"
+      ],
+      "acronyms": [],
+      "defined_at": "s 459P",
+      "slice": 3
+    },
+    {
+      "label": "The court makes an order winding up an insolvent company.",
+      "plain": [
+        "court orders the company wound up",
+        "company is wound up for insolvency"
+      ],
+      "variants": [
+        "Order that insolvent company be wound up in insolvency"
+      ],
+      "acronyms": [],
+      "defined_at": "s 459A",
+      "slice": 3
+    },
+    {
+      "label": "There are other grounds for a court winding up, such as oppression or it being just and equitable.",
+      "plain": [
+        "the company is being run unfairly",
+        "it's not fair, wind it up"
+      ],
+      "variants": [
+        "General grounds on which company may be wound up by Court",
+        "just and equitable",
+        "oppressive or unfairly prejudicial"
+      ],
+      "acronyms": [],
+      "defined_at": "s 461",
+      "slice": 3
+    },
+    {
+      "label": "A winding up application has to be decided within a set period.",
+      "plain": [
+        "the case must be decided quickly",
+        "how long the winding up case can run"
+      ],
+      "variants": [
+        "Period within which application must be determined"
+      ],
+      "acronyms": [],
+      "defined_at": "s 459R",
+      "slice": 3
+    },
+    {
+      "label": "The company can't re-run the same arguments it could have made against the demand, without leave.",
+      "plain": [
+        "you can't repeat the same points",
+        "need leave to oppose"
+      ],
+      "variants": [
+        "Company may not oppose application on certain grounds"
+      ],
+      "acronyms": [],
+      "defined_at": "s 459S",
+      "slice": 3
+    },
+    {
+      "label": "After a winding up order, dealings with the company's property are void unless the court says otherwise.",
+      "plain": [
+        "payments made after winding up don't count",
+        "the bank can't keep the money"
+      ],
+      "variants": [
+        "Avoidance of dispositions of property",
+        "exempt disposition"
+      ],
+      "acronyms": [],
+      "defined_at": "s 468",
+      "slice": 3
+    },
+    {
+      "label": "Share transfers and changes to members after a court winding up are void without the liquidator's consent.",
+      "plain": [
+        "no share transfer after winding up",
+        "can't change members"
+      ],
+      "variants": [
+        "Effect of winding up on company's members",
+        "the liquidator gives written consent"
+      ],
+      "acronyms": [],
+      "defined_at": "s 468A",
+      "slice": 3
+    },
+    {
+      "label": "Court proceedings and enforcement against a company being wound up need the court's leave.",
+      "plain": [
+        "you can't sue the company without permission",
+        "enforcement is on hold"
+      ],
+      "variants": [
+        "Stay of proceedings and suspension of enforcement process"
+      ],
+      "acronyms": [],
+      "defined_at": "s 471B",
+      "slice": 3
+    },
+    {
+      "label": "A secured creditor can still realise its security after a winding up order.",
+      "plain": [
+        "the bank keeps its security",
+        "the lender can still sell the secured asset"
+      ],
+      "variants": [
+        "Secured creditor's rights not affected"
+      ],
+      "acronyms": [],
+      "defined_at": "s 471C",
+      "slice": 3
+    },
+    {
+      "label": "The court appoints a registered liquidator to run the winding up.",
+      "plain": [
+        "the court picks the liquidator",
+        "appoint a professional liquidator"
+      ],
+      "variants": [
+        "Court to appoint registered liquidator",
+        "registered liquidator"
+      ],
+      "acronyms": [],
+      "defined_at": "s 472",
+      "slice": 3
+    },
+    {
+      "label": "The directors and secretary must lodge a report about the company's affairs.",
+      "plain": [
+        "fill in the affairs report",
+        "directors must explain what the company owns and owes"
+      ],
+      "variants": [
+        "Report as to company's affairs to be submitted to liquidator",
+        "a report in the prescribed form as to the affairs of the company"
+      ],
+      "acronyms": [],
+      "defined_at": "s 475",
+      "slice": 3
+    },
+    {
+      "label": "The liquidator can run the business, sell assets, settle claims and sue.",
+      "plain": [
+        "liquidator can sell things",
+        "liquidator can settle with creditors",
+        "liquidator can bring a court case"
+      ],
+      "variants": [
+        "Powers of liquidator",
+        "carry on the business of the company",
+        "sell or otherwise dispose of, in any manner, all or any part of the property of the company"
+      ],
+      "acronyms": [],
+      "defined_at": "s 477",
+      "slice": 3
+    },
+    {
+      "label": "Big compromises by the liquidator need court, committee or creditor approval.",
+      "plain": [
+        "can't settle a big debt without permission",
+        "need approval to compromise a large amount"
+      ],
+      "variants": [
+        "a liquidator of a company must not compromise a debt to the company"
+      ],
+      "acronyms": [],
+      "defined_at": "s 477(2A)",
+      "slice": 3
+    },
+    {
+      "label": "The court can stop or bring an end to a winding up.",
+      "plain": [
+        "bring the winding up to an end",
+        "stay the liquidation"
+      ],
+      "variants": [
+        "Power to stay or terminate winding up"
+      ],
+      "acronyms": [],
+      "defined_at": "s 482",
+      "slice": 3
+    },
+    {
+      "label": "The court can order someone to hand money, property or records to the liquidator.",
+      "plain": [
+        "force the director to hand over company assets",
+        "get the records back"
+      ],
+      "variants": [
+        "Delivery of property to liquidator"
+      ],
+      "acronyms": [],
+      "defined_at": "s 483",
+      "slice": 3
+    },
+    {
+      "label": "The court can freeze a past officer's assets, or make them surrender their passport, so they can't dodge the winding up.",
+      "plain": [
+        "stop the director leaving with the money",
+        "take their passport"
+      ],
+      "variants": [
+        "Court may make order to prevent officer or related entity from avoiding liability to company",
+        "surrender to the Court his or her passport"
+      ],
+      "acronyms": [],
+      "defined_at": "s 486A",
+      "slice": 3
+    },
+    {
+      "label": "A warrant can be issued to arrest someone fleeing or hiding the company's records.",
+      "plain": [
+        "arrest warrant for a director who's about to flee",
+        "they destroyed the records"
+      ],
+      "variants": [
+        "Warrant to arrest person who is absconding",
+        "has concealed or removed property of the company"
+      ],
+      "acronyms": [],
+      "defined_at": "s 486B",
+      "slice": 3
+    },
+    {
+      "label": "The court supervises the liquidator's accounts and can release them from liability at the end.",
+      "plain": [
+        "check the liquidator's accounts",
+        "the liquidator must explain"
+      ],
+      "variants": [
+        "Orders for release or deregistration",
+        "may cause a report on the accounts of the liquidator to be prepared"
+      ],
+      "acronyms": [],
+      "defined_at": "s 481",
+      "slice": 3
+    },
+    {
+      "label": "A creditor or member can ask the court for an order to look at the company's records.",
+      "plain": [
+        "let me see the books",
+        "inspect the records"
+      ],
+      "variants": [
+        "Inspection of books by creditors and contributories"
+      ],
+      "acronyms": [],
+      "defined_at": "s 486",
+      "slice": 3
+    },
+    {
+      "label": "Related companies being wound up can have their assets and debts pooled.",
+      "plain": [
+        "group the companies together",
+        "share the assets across the group"
+      ],
+      "variants": [
+        "Pooling determination",
+        "Pooling orders",
+        "pooled group"
+      ],
+      "acronyms": [],
+      "defined_at": "s 571",
+      "slice": 3
+    },
+    {
+      "label": "A pooling decision can be challenged in court.",
+      "plain": [
+        "fight the pooling",
+        "the pooling is unfair to me"
+      ],
+      "variants": [
+        "Court may vary or terminate pooling determination",
+        "When Court may void or validate pooling determination"
+      ],
+      "acronyms": [],
+      "defined_at": "s 579A",
+      "slice": 3
+    },
+    {
+      "label": "Who counts as a creditor when the group is pooled.",
+      "plain": [
+        "which creditors get a say",
+        "ordinary unsecured creditors"
+      ],
+      "variants": [
+        "eligible unsecured creditor"
+      ],
+      "acronyms": [],
+      "defined_at": "s 579Q",
+      "slice": 3
+    },
+    {
+      "label": "The court can pool a group of companies by order if it is just and equitable.",
+      "plain": [
+        "court pools the group",
+        "the judge groups the companies"
+      ],
+      "variants": [
+        "Pooling orders",
+        "it is just and equitable"
+      ],
+      "acronyms": [],
+      "defined_at": "s 579E",
+      "slice": 3
+    },
+    {
+      "label": "Australian and foreign courts help each other in insolvency matters.",
+      "plain": [
+        "foreign liquidator asks for help",
+        "overseas court request"
+      ],
+      "variants": [
+        "Courts to act in aid of each other",
+        "external administration matters",
+        "letter of request"
+      ],
+      "acronyms": [],
+      "defined_at": "s 581",
+      "slice": 3
+    },
+    {
+      "label": "Winding up bodies that are not ordinary companies, such as foreign or unincorporated bodies.",
+      "plain": [
+        "winding up a foreign company",
+        "winding up a partnership or association"
+      ],
+      "variants": [
+        "Winding up Part 5.7 bodies",
+        "Part 5.7 body"
+      ],
+      "acronyms": [],
+      "defined_at": "s 583",
+      "slice": 3
+    },
+    {
+      "label": "A creditor got paid more than they would have got in a winding up and has to give it back.",
+      "plain": [
+        "one creditor was paid ahead of others",
+        "preferential payment before the collapse"
+      ],
+      "variants": [
+        "unfair preference",
+        "more than the creditor would receive from the company in respect of the debt"
+      ],
+      "acronyms": [],
+      "defined_at": "s 588FA",
+      "slice": 3
+    },
+    {
+      "label": "A deal no reasonable person in the company's position would have made.",
+      "plain": [
+        "a terrible deal",
+        "sold something way below value"
+      ],
+      "variants": [
+        "uncommercial transaction"
+      ],
+      "acronyms": [],
+      "defined_at": "s 588FB",
+      "slice": 3
+    },
+    {
+      "label": "A deal entered into while the company couldn't pay its debts.",
+      "plain": [
+        "deal done while the company was broke"
+      ],
+      "variants": [
+        "insolvent transaction"
+      ],
+      "acronyms": [],
+      "defined_at": "s 588FC",
+      "slice": 3
+    },
+    {
+      "label": "A loan with extortionate interest or charges.",
+      "plain": [
+        "loan shark interest",
+        "huge charges on the loan"
+      ],
+      "variants": [
+        "unfair loan",
+        "the interest on the loan was extortionate"
+      ],
+      "acronyms": [],
+      "defined_at": "s 588FD",
+      "slice": 3
+    },
+    {
+      "label": "The company paid a director or a director's relative for no good commercial reason.",
+      "plain": [
+        "payment to the director's family",
+        "the director took money out"
+      ],
+      "variants": [
+        "unreasonable director-related transaction"
+      ],
+      "acronyms": [],
+      "defined_at": "s 588FDA",
+      "slice": 3
+    },
+    {
+      "label": "Assets were shifted out of the company so the creditors get nothing.",
+      "plain": [
+        "assets moved out to dodge creditors",
+        "phoenixing"
+      ],
+      "variants": [
+        "creditor-defeating disposition"
+      ],
+      "acronyms": [],
+      "defined_at": "s 588FDB",
+      "slice": 3
+    },
+    {
+      "label": "Which transactions can be clawed back, and how far back the liquidator can look.",
+      "plain": [
+        "can the liquidator get the money back",
+        "how far back can they look"
+      ],
+      "variants": [
+        "Voidable transactions",
+        "during the 6 months ending on the relation-back day",
+        "relation-back day"
+      ],
+      "acronyms": [],
+      "defined_at": "s 588FE",
+      "slice": 3
+    },
+    {
+      "label": "The court can order a bad transaction to be undone.",
+      "plain": [
+        "make them pay it back",
+        "return the property"
+      ],
+      "variants": [
+        "Courts may make orders about voidable transactions"
+      ],
+      "acronyms": [],
+      "defined_at": "s 588FF",
+      "slice": 3
+    },
+    {
+      "label": "Someone who took the money honestly, gave value and had no reason to suspect insolvency can keep it.",
+      "plain": [
+        "I didn't know they were broke",
+        "I gave value in good faith"
+      ],
+      "variants": [
+        "Transaction not voidable as against certain persons",
+        "no reasonable grounds for suspecting that the company was insolvent"
+      ],
+      "acronyms": [],
+      "defined_at": "s 588FG",
+      "slice": 3
+    },
+    {
+      "label": "ASIC can order the effect of an asset-stripping sale to be undone.",
+      "plain": [
+        "ASIC can reverse the sale",
+        "regulator orders the assets back"
+      ],
+      "variants": [
+        "ASIC may order undoing of effect of creditor-defeating dispositions by company being wound up"
+      ],
+      "acronyms": [],
+      "defined_at": "s 588FGAA",
+      "slice": 3
+    },
+    {
+      "label": "Directors have a duty to stop the company trading if it can't pay its debts.",
+      "plain": [
+        "the director let the company rack up debts it couldn't pay",
+        "trading while insolvent"
+      ],
+      "variants": [
+        "Director's duty to prevent insolvent trading by company"
+      ],
+      "acronyms": [],
+      "defined_at": "s 588G",
+      "slice": 3
+    },
+    {
+      "label": "Safe harbour protects directors who are genuinely working on a plan to turn things around.",
+      "plain": [
+        "we were trying to fix it",
+        "we had a turnaround plan"
+      ],
+      "variants": [
+        "Safe harbour",
+        "better outcome for the company"
+      ],
+      "acronyms": [],
+      "defined_at": "s 588GA",
+      "slice": 3
+    },
+    {
+      "label": "Defences for insolvent trading, such as illness or reasonable grounds to expect the company was solvent.",
+      "plain": [
+        "I was sick and not managing",
+        "I reasonably thought we could pay"
+      ],
+      "variants": [
+        "Defences about reasonable grounds, illness or reasonable steps"
+      ],
+      "acronyms": [],
+      "defined_at": "s 588H",
+      "slice": 3
+    },
+    {
+      "label": "The parent company can be liable when its subsidiary trades while insolvent.",
+      "plain": [
+        "the holding company has to pay",
+        "the parent was watching the numbers"
+      ],
+      "variants": [
+        "When holding company liable",
+        "Liability of holding company for insolvent trading by subsidiary"
+      ],
+      "acronyms": [],
+      "defined_at": "s 588V",
+      "slice": 3
+    },
+    {
+      "label": "The liquidator can sue the director to recover the losses from trading while insolvent.",
+      "plain": [
+        "liquidator sues the director",
+        "director has to compensate"
+      ],
+      "variants": [
+        "Recovery of compensation for loss resulting from insolvent trading",
+        "the company's liquidator may recover from the director, as a debt due to the company"
+      ],
+      "acronyms": [],
+      "defined_at": "s 588M",
+      "slice": 3
+    },
+    {
+      "label": "A creditor can sue the director themselves if the liquidator won't.",
+      "plain": [
+        "I'll sue the director myself",
+        "the liquidator won't act"
+      ],
+      "variants": [
+        "Creditor may sue for compensation with liquidator's consent",
+        "When creditor may sue for compensation without liquidator's consent"
+      ],
+      "acronyms": [],
+      "defined_at": "s 588T",
+      "slice": 3
+    },
+    {
+      "label": "A security interest that wasn't registered in time can be lost when the company hits insolvency.",
+      "plain": [
+        "the bank forgot to register its security",
+        "the security is lost on insolvency"
+      ],
+      "variants": [
+        "Vesting of PPSA security interests if collateral not registered within time",
+        "critical time"
+      ],
+      "acronyms": [
+        {
+          "short": "PPSA",
+          "long": "Personal Property Securities Act"
+        }
+      ],
+      "defined_at": "s 588FL",
+      "slice": 3
+    },
+    {
+      "label": "The court can extend the time to register a security interest.",
+      "plain": [
+        "let us register late",
+        "we made an honest mistake with the paperwork"
+      ],
+      "variants": [
+        "Extension of time for registration",
+        "was accidental or due to inadvertence"
+      ],
+      "acronyms": [],
+      "defined_at": "s 588FM",
+      "slice": 3
+    },
+    {
+      "label": "A security interest taken by an officer of the company can be void.",
+      "plain": [
+        "the director took security over the company's assets"
+      ],
+      "variants": [
+        "Security interests in favour of an officer of a company etc. void"
+      ],
+      "acronyms": [],
+      "defined_at": "s 588FP",
+      "slice": 3
+    },
+    {
+      "label": "A floating charge created shortly before the collapse can be invalid except to the extent of new money.",
+      "plain": [
+        "the bank's floating charge is too late",
+        "the charge made just before the end"
+      ],
+      "variants": [
+        "Circulating security interest created within 6 months before relation-back day"
+      ],
+      "acronyms": [],
+      "defined_at": "s 588FJ",
+      "slice": 3
+    },
+    {
+      "label": "In recovery proceedings, courts presume things like insolvency if the company didn't keep proper records.",
+      "plain": [
+        "they kept no books so assume they were broke",
+        "the records are missing"
+      ],
+      "variants": [
+        "Presumptions to be made in recovery proceedings",
+        "has failed to keep financial records"
+      ],
+      "acronyms": [],
+      "defined_at": "s 588E",
+      "slice": 3
+    },
+    {
+      "label": "Someone who managed a company while disqualified can be made personally liable for its debts.",
+      "plain": [
+        "they ran the company while banned",
+        "make them pay the debts"
+      ],
+      "variants": [
+        "Court may make order imposing liability",
+        "a person contravened section 206A by managing the company"
+      ],
+      "acronyms": [],
+      "defined_at": "s 588Z",
+      "slice": 3
+    },
+    {
+      "label": "Unpaid employee entitlements can be recovered from a related company that benefited from the work.",
+      "plain": [
+        "the group company that got the benefit pays the staff",
+        "contribution order for unpaid wages"
+      ],
+      "variants": [
+        "Employee entitlements contribution orders",
+        "contribution order group"
+      ],
+      "acronyms": [],
+      "defined_at": "s 588ZA",
+      "slice": 3
+    },
+    {
+      "label": "Officers who hid company assets or misled the administrator commit offences.",
+      "plain": [
+        "the director hid the assets",
+        "they lied to the administrator"
+      ],
+      "variants": [
+        "Offences by officers of certain companies",
+        "does not disclose to the appropriate officer all the property of the company"
+      ],
+      "acronyms": [],
+      "defined_at": "s 590",
+      "slice": 3
+    },
+    {
+      "label": "An officer who tricks someone into lending to the company, or moves assets to defeat creditors, commits an offence.",
+      "plain": [
+        "they conned the supplier into credit",
+        "they shifted assets to defeat creditors"
+      ],
+      "variants": [
+        "Frauds by officers",
+        "by false pretences or by means of any other fraud, induces a person to give credit to the company"
+      ],
+      "acronyms": [],
+      "defined_at": "s 596",
+      "slice": 3
+    },
+    {
+      "label": "Agreements or transactions designed to dodge employee entitlements are prohibited.",
+      "plain": [
+        "they restructured to avoid paying staff",
+        "the deal skipped the wages",
+        "the workers lost their entitlements"
+      ],
+      "variants": [
+        "Relevant agreements or transactions that avoid employee entitlements",
+        "avoiding or preventing the recovery of the entitlements of employees of a company"
+      ],
+      "acronyms": [],
+      "defined_at": "s 596AB",
+      "slice": 3
+    },
+    {
+      "label": "The liquidator can sue for compensation over those entitlement-dodging deals.",
+      "plain": [
+        "get the staff paid back",
+        "sue over the lost entitlements"
+      ],
+      "variants": [
+        "Person who contravenes section 596AC liable to compensate for loss",
+        "Proceedings for compensation"
+      ],
+      "acronyms": [],
+      "defined_at": "s 596ACA",
+      "slice": 3
+    },
+    {
+      "label": "A director or other officer is summoned to be questioned under oath about the company.",
+      "plain": [
+        "be questioned about the company",
+        "get a summons to a director"
+      ],
+      "variants": [
+        "Mandatory examination",
+        "Discretionary examination",
+        "examinable affairs"
+      ],
+      "acronyms": [],
+      "defined_at": "s 596A",
+      "slice": 3
+    },
+    {
+      "label": "The court can order someone connected with the company to pay it back for fraud or breach of duty.",
+      "plain": "the officer has to pay the company back",
+      "variants": [
+        "Order against person concerned with corporation",
+        "breach of trust or breach of duty in relation to a corporation"
+      ],
+      "acronyms": [],
+      "defined_at": "s 598",
+      "slice": 3
+    },
+    {
+      "label": "Paying someone to get you appointed as liquidator is an offence.",
+      "plain": [
+        "bribing for the job",
+        "paying to be chosen as liquidator"
+      ],
+      "variants": [
+        "Inducement to be appointed liquidator",
+        "valuable consideration"
+      ],
+      "acronyms": [],
+      "defined_at": "s 595",
+      "slice": 3
+    },
+    {
+      "label": "A company proposes a formal compromise with its creditors or members and asks the court to convene a meeting.",
+      "plain": [
+        "make a deal with the creditors",
+        "scheme of arrangement",
+        "ask the court for a meeting"
+      ],
+      "variants": [
+        "Administration of compromises etc.",
+        "compromise or arrangement"
+      ],
+      "acronyms": [],
+      "defined_at": "s 411",
+      "slice": 3
+    },
+    {
+      "label": "ASIC gets a chance to look at the scheme papers before the court convenes the meeting.",
+      "plain": [
+        "ASIC reviews the scheme first",
+        "give ASIC the draft documents"
+      ],
+      "variants": [
+        "draft explanatory statement",
+        "14 days notice of the hearing of the application"
+      ],
+      "acronyms": [],
+      "defined_at": "s 411(2)",
+      "slice": 3
+    },
+    {
+      "label": "Who is not allowed to run the scheme, for example the company's auditor or a secured lender.",
+      "plain": [
+        "the auditor can't run the scheme",
+        "the bank can't run it"
+      ],
+      "variants": [
+        "is a secured party in relation to any property",
+        "is a director, secretary, senior manager or employee of the body"
+      ],
+      "acronyms": [],
+      "defined_at": "s 411(7)",
+      "slice": 3
+    },
+    {
+      "label": "The explanatory statement sent to creditors or members must explain the deal and the directors' interests.",
+      "plain": [
+        "the information pack about the deal",
+        "explain what the directors get out of it"
+      ],
+      "variants": [
+        "Information as to compromise with creditors",
+        "explanatory statement"
+      ],
+      "acronyms": [],
+      "defined_at": "s 412",
+      "slice": 3
+    },
+    {
+      "label": "A scheme can be used to reconstruct or amalgamate companies and to transfer property automatically.",
+      "plain": [
+        "merge the companies",
+        "move the business across under a scheme"
+      ],
+      "variants": [
+        "Provisions for facilitating reconstruction and amalgamation",
+        "transferor body",
+        "transferee company"
+      ],
+      "acronyms": [],
+      "defined_at": "s 413",
+      "slice": 3
+    },
+    {
+      "label": "A majority can force a dissenting shareholder to sell under a scheme or contract.",
+      "plain": "the minority gets bought out",
+      "variants": [
+        "dissenting shareholder",
+        "excluded shares",
+        "approved by members holding shares in that class carrying at least 90% of the votes"
+      ],
+      "acronyms": [],
+      "defined_at": "s 414",
+      "slice": 3
+    },
+    {
+      "label": "A creditor related to the company tipped the vote, so the court is asked to intervene.",
+      "plain": [
+        "a friendly creditor decided the vote",
+        "the related party swung it"
+      ],
+      "variants": [
+        "Outcome of voting at creditors' meeting determined by related entity",
+        "related creditor"
+      ],
+      "acronyms": [],
+      "defined_at": "s 415A",
+      "slice": 3
+    },
+    {
+      "label": "While a scheme is on foot, counterparties can't enforce termination rights just because of it.",
+      "plain": [
+        "the contract can't be terminated because of the scheme",
+        "the deal is frozen"
+      ],
+      "variants": [
+        "Stay on enforcing rights merely because of a proceeding under this Part etc."
+      ],
+      "acronyms": [],
+      "defined_at": "s 415D",
+      "slice": 3
+    },
+    {
+      "label": "The court can lift that freeze.",
+      "plain": [
+        "ask the court to let us act",
+        "lift the hold"
+      ],
+      "variants": [
+        "Lifting the stay"
+      ],
+      "acronyms": [],
+      "defined_at": "s 415E",
+      "slice": 3
+    },
+    {
+      "label": "The court can order that rights are only enforceable with its leave.",
+      "plain": [
+        "need the court's permission to enforce",
+        "the court controls enforcement"
+      ],
+      "variants": [
+        "Order for rights to be enforceable only with leave of the Court"
+      ],
+      "acronyms": [],
+      "defined_at": "s 415F",
+      "slice": 3
+    },
+    {
+      "label": "A lender or court puts a receiver over the company's property.",
+      "plain": [
+        "the bank appoints a receiver",
+        "someone takes control of the assets"
+      ],
+      "variants": [
+        "receiver",
+        "managing controller",
+        "enters into possession, or assumes control, of property of a corporation"
+      ],
+      "acronyms": [],
+      "defined_at": "s 416",
+      "slice": 3
+    },
+    {
+      "label": "Who is not qualified to be a receiver, for example because they aren't a registered liquidator.",
+      "plain": [
+        "the person running the receivership has to be qualified"
+      ],
+      "variants": [
+        "Persons not to act as receivers",
+        "is not a registered liquidator"
+      ],
+      "acronyms": [],
+      "defined_at": "s 418",
+      "slice": 3
+    },
+    {
+      "label": "The court can declare whether a receiver or controller was validly appointed.",
+      "plain": [
+        "was the receiver properly appointed",
+        "settle the doubt about the appointment"
+      ],
+      "variants": [
+        "Court may declare whether controller is validly acting"
+      ],
+      "acronyms": [],
+      "defined_at": "s 418A",
+      "slice": 3
+    },
+    {
+      "label": "A controller who takes over company property can be personally liable for debts it incurs in running it.",
+      "plain": [
+        "the receiver has to pay for what they use",
+        "who pays during receivership"
+      ],
+      "variants": [
+        "Liability of controller",
+        "liable for debts incurred by the person in the course of the receivership"
+      ],
+      "acronyms": [],
+      "defined_at": "s 419",
+      "slice": 3
+    },
+    {
+      "label": "The court can relieve a person who honestly thought they had been properly appointed as receiver.",
+      "plain": [
+        "they thought the appointment was valid",
+        "excuse the receiver"
+      ],
+      "variants": [
+        "believed on reasonable grounds that the controller had been properly so appointed"
+      ],
+      "acronyms": [],
+      "defined_at": "s 419(3)",
+      "slice": 3
+    },
+    {
+      "label": "Whoever appoints a receiver or takes control must lodge notice with ASIC.",
+      "plain": [
+        "tell ASIC about the appointment",
+        "lodge the notice"
+      ],
+      "variants": [
+        "Notification of matters relating to controller",
+        "within 7 days after obtaining the order or making the appointment, lodge notice"
+      ],
+      "acronyms": [],
+      "defined_at": "s 427",
+      "slice": 3
+    },
+    {
+      "label": "Public documents must carry a statement that a receiver or controller is acting.",
+      "plain": [
+        "the letters must say a receiver is in charge"
+      ],
+      "variants": [
+        "Statement that receiver appointed or other controller acting",
+        "a receiver, or a receiver and manager, as the case requires, has been appointed"
+      ],
+      "acronyms": [],
+      "defined_at": "s 428",
+      "slice": 3
+    },
+    {
+      "label": "Directors and the secretary must give the receiver a report about the company as at the day control started.",
+      "plain": [
+        "report to the receiver",
+        "fill in the report about the company"
+      ],
+      "variants": [
+        "Reporting officers to report to controller about corporation's affairs",
+        "report in the prescribed form about the affairs of the corporation as at the control day"
+      ],
+      "acronyms": [],
+      "defined_at": "s 429",
+      "slice": 3
+    },
+    {
+      "label": "The receiver can demand a report from officers.",
+      "plain": [
+        "the receiver wants a report from the directors"
+      ],
+      "variants": [
+        "Controller may require reports"
+      ],
+      "acronyms": [],
+      "defined_at": "s 430",
+      "slice": 3
+    },
+    {
+      "label": "The receiver can inspect the company's books.",
+      "plain": [
+        "the receiver looks at the records"
+      ],
+      "variants": [
+        "Controller may inspect books"
+      ],
+      "acronyms": [],
+      "defined_at": "s 431",
+      "slice": 3
+    },
+    {
+      "label": "ASIC can have the receiver's returns audited.",
+      "plain": [
+        "check the receiver's paperwork"
+      ],
+      "variants": [
+        "Auditing returns by controllers"
+      ],
+      "acronyms": [],
+      "defined_at": "s 432",
+      "slice": 3
+    },
+    {
+      "label": "When a receiver runs a floating charge, employee entitlements must be paid first.",
+      "plain": [
+        "staff get paid before the bank under a floating charge",
+        "priority over the debentures"
+      ],
+      "variants": [
+        "Property subject to circulating security interest",
+        "in priority to any claim for principal or interest in respect of the debentures"
+      ],
+      "acronyms": [],
+      "defined_at": "s 433",
+      "slice": 3
+    },
+    {
+      "label": "The court can remove a controller who has misbehaved.",
+      "plain": [
+        "sack the receiver",
+        "the receiver did the wrong thing"
+      ],
+      "variants": [
+        "Court may remove controller for misconduct"
+      ],
+      "acronyms": [],
+      "defined_at": "s 434A",
+      "slice": 3
+    },
+    {
+      "label": "The court can remove a controller whose job is finished.",
+      "plain": [
+        "the receivership is redundant",
+        "time to wind it up"
+      ],
+      "variants": [
+        "Court may remove redundant controller"
+      ],
+      "acronyms": [],
+      "defined_at": "s 434B",
+      "slice": 3
+    },
+    {
+      "label": "A receiver's pay can be fixed, or cut, by the court.",
+      "plain": [
+        "the receiver's fees are too high",
+        "work out what the receiver gets paid"
+      ],
+      "variants": [
+        "Court's power to fix receiver's remuneration"
+      ],
+      "acronyms": [],
+      "defined_at": "s 425",
+      "slice": 3
+    },
+    {
+      "label": "A receiver has to file a yearly return and a return when the receivership ends.",
+      "plain": [
+        "yearly paperwork for the receivership",
+        "final return"
+      ],
+      "variants": [
+        "Annual return by controller",
+        "End of control return"
+      ],
+      "acronyms": [],
+      "defined_at": "s 422A",
+      "slice": 3
+    },
+    {
+      "label": "The receiver must report suspected offences or misapplied assets to ASIC.",
+      "plain": "the receiver reports wrongdoing",
+      "variants": [
+        "Reports by receiver or managing controller"
+      ],
+      "acronyms": [],
+      "defined_at": "s 422",
+      "slice": 3
+    },
+    {
+      "label": "Doubt about whether an administrator's appointment was valid can be settled by the court.",
+      "plain": [
+        "was the administrator properly appointed"
+      ],
+      "variants": [
+        "Court may declare whether administrator validly appointed"
+      ],
+      "acronyms": [],
+      "defined_at": "s 447C",
+      "slice": 3
+    },
+    {
+      "label": "The court can shape how the administration rules apply, or end the administration.",
+      "plain": [
+        "ask the court to end the administration",
+        "the administration is being abused"
+      ],
+      "variants": [
+        "General power to make orders",
+        "the administration of a company should end"
+      ],
+      "acronyms": [],
+      "defined_at": "s 447A",
+      "slice": 3
+    },
+    {
+      "label": "The administrator must be independent of the company and its officers.",
+      "plain": [
+        "the administrator can't be a mate of the directors"
+      ],
+      "variants": [
+        "Disqualification of person connected with company"
+      ],
+      "acronyms": [],
+      "defined_at": "s 448C",
+      "slice": 3
+    },
+    {
+      "label": "The administrator must be a registered liquidator and must consent to the job.",
+      "plain": [
+        "only a registered professional can be administrator",
+        "they must agree to take it on"
+      ],
+      "variants": [
+        "Administrator must be registered liquidator",
+        "Appointee must consent"
+      ],
+      "acronyms": [],
+      "defined_at": "s 448B",
+      "slice": 3
+    },
+    {
+      "label": "Two or more administrators can be appointed together.",
+      "plain": [
+        "two administrators",
+        "joint administrators"
+      ],
+      "variants": [
+        "Appointment of 2 or more administrators of company"
+      ],
+      "acronyms": [],
+      "defined_at": "s 451A",
+      "slice": 3
+    },
+    {
+      "label": "The administrator's appointment must be lodged with ASIC and published.",
+      "plain": [
+        "tell ASIC the administrator has been appointed",
+        "publish the notice"
+      ],
+      "variants": [
+        "Appointment of administrator",
+        "lodge a notice of the appointment before the end of the next business day after the appointment"
+      ],
+      "acronyms": [],
+      "defined_at": "s 450A",
+      "slice": 3
+    },
+    {
+      "label": "Company documents must say the company is under administration or subject to a deed.",
+      "plain": [
+        "put it on the letterhead",
+        "the stationery must say we're in administration"
+      ],
+      "variants": [
+        "administrator appointed",
+        "subject to deed of company arrangement"
+      ],
+      "acronyms": [],
+      "defined_at": "s 450E",
+      "slice": 3
+    },
+    {
+      "label": "Breaking the notice rules doesn't invalidate what was done, unless the court says so.",
+      "plain": [
+        "the paperwork slip doesn't undo the deal"
+      ],
+      "variants": [
+        "Effect of contravention of this Division"
+      ],
+      "acronyms": [],
+      "defined_at": "s 450F",
+      "slice": 3
+    },
+    {
+      "label": "Time limits for doing something don't run while the administration stops you doing it.",
+      "plain": [
+        "the clock stops during administration",
+        "we get more time"
+      ],
+      "variants": [
+        "Time for doing act does not run while act prevented by this Part"
+      ],
+      "acronyms": [],
+      "defined_at": "s 451D",
+      "slice": 3
+    },
+    {
+      "label": "Things done honestly by the administrator aren't later undone in a winding up.",
+      "plain": [
+        "the administrator's deals stand",
+        "can't be reversed in liquidation"
+      ],
+      "variants": [
+        "Effect of things done during administration of company",
+        "is not liable to be set aside in a winding up of the company"
+      ],
+      "acronyms": [],
+      "defined_at": "s 451C",
+      "slice": 3
+    },
+    {
+      "label": "The court can order that certain rights are only enforceable with leave during administration.",
+      "plain": [
+        "the court controls who can enforce",
+        "no enforcement without permission"
+      ],
+      "variants": [
+        "Order for rights to be enforceable only with leave of the Court"
+      ],
+      "acronyms": [],
+      "defined_at": "s 451G",
+      "slice": 3
+    },
+    {
+      "label": "The owners want to close down a company and have it disappear from the public register.",
+      "plain": [
+        "close the company",
+        "strike it off",
+        "shut it down",
+        "let it cease to exist"
+      ],
+      "variants": [
+        "deregistration",
+        "deregister a company",
+        "application to deregister",
+        "ceases to exist"
+      ],
+      "acronyms": [],
+      "defined_at": "s 601AA(2)",
+      "slice": 4
+    },
+    {
+      "label": "ASIC wants to remove a company that has stopped responding and paying its annual fees.",
+      "plain": [
+        "company is inactive",
+        "annual fee not paid",
+        "missing ASIC paperwork"
+      ],
+      "variants": [
+        "return of particulars",
+        "review fee",
+        "carrying on business",
+        "deregistration"
+      ],
+      "acronyms": [],
+      "defined_at": "s 601AB(1)",
+      "slice": 4
+    },
+    {
+      "label": "A company has been deregistered and people need to know what happens to its property.",
+      "plain": [
+        "company is gone",
+        "who owns the leftover property",
+        "assets after strike-off"
+      ],
+      "variants": [
+        "property that the company held on trust",
+        "vests in the Commonwealth",
+        "company's property",
+        "vests in ASIC"
+      ],
+      "acronyms": [],
+      "defined_at": "s 601AD",
+      "slice": 4
+    },
+    {
+      "label": "Someone wants to bring a deregistered company back to life.",
+      "plain": [
+        "undo the strike-off",
+        "restore the company",
+        "bring it back"
+      ],
+      "variants": [
+        "reinstatement",
+        "reinstate the registration",
+        "company should not have been deregistered"
+      ],
+      "acronyms": [],
+      "defined_at": "s 601AH(1)",
+      "slice": 4
+    },
+    {
+      "label": "A person has a claim against a company that no longer exists and wants to go after its insurer.",
+      "plain": [
+        "claim on insurance after company closed",
+        "insurer of a deregistered company"
+      ],
+      "variants": [
+        "claims against insurers",
+        "insurance contract covered that liability"
+      ],
+      "acronyms": [],
+      "defined_at": "s 601AG",
+      "slice": 4
+    },
+    {
+      "label": "A company wants to move its registration to another law or state.",
+      "plain": [
+        "move the company registration",
+        "change where it is registered"
+      ],
+      "variants": [
+        "transfer its registration",
+        "transfer of registration",
+        "transfer of registration declaration"
+      ],
+      "acronyms": [],
+      "defined_at": "s 601AI",
+      "slice": 4
+    },
+    {
+      "label": "An overseas company wants to do business in Australia.",
+      "plain": [
+        "foreign business wants to trade here",
+        "register an overseas branch"
+      ],
+      "variants": [
+        "foreign company",
+        "carry on business in this jurisdiction",
+        "registered foreign company",
+        "local agent"
+      ],
+      "acronyms": [],
+      "defined_at": "s 601CD(1)",
+      "slice": 4
+    },
+    {
+      "label": "An Australian body corporate registered in one state wants to do business in another state.",
+      "plain": [
+        "interstate company",
+        "body from another state",
+        "wants to trade outside home state"
+      ],
+      "variants": [
+        "registrable Australian body",
+        "place of origin",
+        "registered Australian body",
+        "carry on business interstate"
+      ],
+      "acronyms": [],
+      "defined_at": "s 601CA",
+      "slice": 4
+    },
+    {
+      "label": "A foreign company has to keep ASIC informed about its local office and agent.",
+      "plain": [
+        "overseas company address",
+        "agent for overseas company"
+      ],
+      "variants": [
+        "local agent",
+        "registered office",
+        "principal place of business"
+      ],
+      "acronyms": [],
+      "defined_at": "s 601CV(1)",
+      "slice": 4
+    },
+    {
+      "label": "A foreign company has to file its overseas financial statements with ASIC.",
+      "plain": [
+        "overseas company accounts",
+        "annual filing by foreign company"
+      ],
+      "variants": [
+        "balance-sheet",
+        "cash flow statement",
+        "profit and loss statement"
+      ],
+      "acronyms": [],
+      "defined_at": "s 601CK(1)",
+      "slice": 4
+    },
+    {
+      "label": "A foreign company changes its name and must tell ASIC.",
+      "plain": [
+        "overseas company renamed",
+        "company name changed"
+      ],
+      "variants": [
+        "change to its name",
+        "notice of name change"
+      ],
+      "acronyms": [],
+      "defined_at": "s 601DH(1)",
+      "slice": 4
+    },
+    {
+      "label": "Someone needs to serve court papers on a foreign or interstate body.",
+      "plain": [
+        "deliver documents to a company",
+        "where to send legal papers"
+      ],
+      "variants": [
+        "service of documents on registered body",
+        "registered office",
+        "local agent"
+      ],
+      "acronyms": [],
+      "defined_at": "s 601CX(1)",
+      "slice": 4
+    },
+    {
+      "label": "People are pooling money in a scheme and need to know if it must be registered.",
+      "plain": [
+        "investment club",
+        "people putting money in together",
+        "managed fund"
+      ],
+      "variants": [
+        "managed investment scheme",
+        "must be registered",
+        "more than 20 members",
+        "operate in this jurisdiction"
+      ],
+      "acronyms": [],
+      "defined_at": "s 601ED(1)",
+      "slice": 4
+    },
+    {
+      "label": "The company running a managed fund must look after the fund honestly and separately.",
+      "plain": [
+        "fund manager duties",
+        "keep fund money separate",
+        "run the fund properly"
+      ],
+      "variants": [
+        "responsible entity",
+        "best interests of the members",
+        "scheme property",
+        "compliance plan"
+      ],
+      "acronyms": [],
+      "defined_at": "s 601FC(1)",
+      "slice": 4
+    },
+    {
+      "label": "A managed fund wants to replace the company running it.",
+      "plain": [
+        "change the fund manager",
+        "remove the manager",
+        "new manager for the fund"
+      ],
+      "variants": [
+        "retirement of responsible entity",
+        "removal of responsible entity by members",
+        "new responsible entity"
+      ],
+      "acronyms": [],
+      "defined_at": "s 601FL",
+      "slice": 4
+    },
+    {
+      "label": "An investor in a managed fund wants to get their money out.",
+      "plain": [
+        "withdraw from the fund",
+        "cash out",
+        "get my money back"
+      ],
+      "variants": [
+        "members' rights to withdraw",
+        "withdrawal offer",
+        "non-liquid schemes",
+        "withdrawal requests"
+      ],
+      "acronyms": [],
+      "defined_at": "s 601KA",
+      "slice": 4
+    },
+    {
+      "label": "The members of a managed scheme want the scheme wound up.",
+      "plain": [
+        "end the fund",
+        "close the scheme"
+      ],
+      "variants": [
+        "winding up",
+        "extraordinary resolution",
+        "wind up the scheme"
+      ],
+      "acronyms": [],
+      "defined_at": "s 601NB",
+      "slice": 4
+    },
+    {
+      "label": "A managed scheme is finished and the operator wants it removed from the register.",
+      "plain": [
+        "close the fund registration",
+        "deregister the fund"
+      ],
+      "variants": [
+        "deregistration",
+        "responsible entity may apply for deregistration"
+      ],
+      "acronyms": [],
+      "defined_at": "s 601PA",
+      "slice": 4
+    },
+    {
+      "label": "A managed fund needs a committee to watch over it because its board is not independent enough.",
+      "plain": [
+        "fund watchdog",
+        "independent committee",
+        "oversight committee"
+      ],
+      "variants": [
+        "compliance committee",
+        "external directors",
+        "compliance plan"
+      ],
+      "acronyms": [],
+      "defined_at": "s 601JA(1)",
+      "slice": 4
+    },
+    {
+      "label": "A trustee company is managing someone's estate and charging fees.",
+      "plain": [
+        "trust company handling an estate",
+        "estate fees",
+        "will executor company"
+      ],
+      "variants": [
+        "licensed trustee company",
+        "traditional trustee company services",
+        "estate management functions",
+        "common fund"
+      ],
+      "acronyms": [],
+      "defined_at": "s 601RAC",
+      "slice": 4
+    },
+    {
+      "label": "A beneficiary wants an account of what a trustee company did with an estate.",
+      "plain": [
+        "show me the estate accounts",
+        "what happened to the money"
+      ],
+      "variants": [
+        "provide account in relation to estate",
+        "person with a proper interest"
+      ],
+      "acronyms": [],
+      "defined_at": "s 601SBB(1)",
+      "slice": 4
+    },
+    {
+      "label": "A beneficiary thinks the trustee company's fees are too high and wants a court to reduce them.",
+      "plain": [
+        "fees too high",
+        "overcharged by trust company"
+      ],
+      "variants": [
+        "fees charged",
+        "excessive",
+        "reduce the fees"
+      ],
+      "acronyms": [],
+      "defined_at": "s 601TEA",
+      "slice": 4
+    },
+    {
+      "label": "Someone wants to own more than 15% of a licensed trustee company.",
+      "plain": [
+        "buy a big stake in a trust company",
+        "control a trustee company"
+      ],
+      "variants": [
+        "voting power",
+        "unacceptable control situation",
+        "15%"
+      ],
+      "acronyms": [],
+      "defined_at": "s 601VAA",
+      "slice": 4
+    },
+    {
+      "label": "A trustee company's estate business is being moved to another trustee company.",
+      "plain": [
+        "transfer estates to another trust company",
+        "hand over estate files"
+      ],
+      "variants": [
+        "transfer of estate assets and liabilities",
+        "certificate of transfer",
+        "receiving company"
+      ],
+      "acronyms": [],
+      "defined_at": "s 601WBA",
+      "slice": 4
+    },
+    {
+      "label": "A trustee company manages a charity and charges commission or a management fee.",
+      "plain": [
+        "charity trustee fees",
+        "commission for managing a charity"
+      ],
+      "variants": [
+        "charitable trust",
+        "capital commission",
+        "income commission",
+        "management fee"
+      ],
+      "acronyms": [],
+      "defined_at": "s 601TDB",
+      "slice": 4
+    },
+    {
+      "label": "A person or company wants to buy control of a listed company by making an offer to shareholders.",
+      "plain": [
+        "takeover",
+        "buy out the company",
+        "take control"
+      ],
+      "variants": [
+        "takeover bid",
+        "off-market bid",
+        "market bid",
+        "bidder"
+      ],
+      "acronyms": [],
+      "defined_at": "s 616",
+      "slice": 4
+    },
+    {
+      "label": "An investor already has a big stake and wants to buy more shares.",
+      "plain": [
+        "already owns a lot",
+        "wants more shares",
+        "cannot go over the limit"
+      ],
+      "variants": [
+        "relevant interest",
+        "voting power",
+        "more than 20%",
+        "prohibited acquisitions"
+      ],
+      "acronyms": [],
+      "defined_at": "s 606(1)",
+      "slice": 4
+    },
+    {
+      "label": "A person buys shares through a spouse, trust or company and needs to know whose votes count.",
+      "plain": [
+        "shares held through someone else",
+        "who controls the votes"
+      ],
+      "variants": [
+        "associate",
+        "relevant interest",
+        "voting power"
+      ],
+      "acronyms": [],
+      "defined_at": "s 610",
+      "slice": 4
+    },
+    {
+      "label": "A bidder and target are exchanging documents during a takeover.",
+      "plain": [
+        "takeover papers",
+        "what the target says about the offer"
+      ],
+      "variants": [
+        "bidder's statement",
+        "target's statement",
+        "recommendation"
+      ],
+      "acronyms": [],
+      "defined_at": "s 636",
+      "slice": 4
+    },
+    {
+      "label": "A bidder wants to make the offer conditional in ways the law allows.",
+      "plain": [
+        "conditions on the offer",
+        "can the bidder walk away"
+      ],
+      "variants": [
+        "defeating condition",
+        "maximum acceptance condition",
+        "discriminatory conditions"
+      ],
+      "acronyms": [],
+      "defined_at": "s 625(2)",
+      "slice": 4
+    },
+    {
+      "label": "A bidder wants to raise the price or keep the offer open longer.",
+      "plain": [
+        "change the offer",
+        "more money",
+        "more time"
+      ],
+      "variants": [
+        "variation of offers",
+        "improve the consideration offered",
+        "extend the offer period"
+      ],
+      "acronyms": [],
+      "defined_at": "s 650B",
+      "slice": 4
+    },
+    {
+      "label": "A company has special rules about proportional takeover bids in its constitution.",
+      "plain": [
+        "shareholder vote on a partial takeover",
+        "proportional bid rules"
+      ],
+      "variants": [
+        "proportional takeover bid",
+        "approving resolution",
+        "proportional takeover approval provisions"
+      ],
+      "acronyms": [],
+      "defined_at": "s 648D",
+      "slice": 4
+    },
+    {
+      "label": "A person announces a takeover publicly but does not make the offers in time.",
+      "plain": [
+        "announced a bid but did not proceed",
+        "takeover promise not kept"
+      ],
+      "variants": [
+        "public proposal",
+        "does not make offers",
+        "2 months"
+      ],
+      "acronyms": [],
+      "defined_at": "s 631(1)",
+      "slice": 4
+    },
+    {
+      "label": "Someone complains that a takeover is unfair and goes to the Takeovers Panel.",
+      "plain": "",
+      "variants": [
+        "Takeovers Panel",
+        "unacceptable circumstances",
+        "declaration"
+      ],
+      "acronyms": [],
+      "defined_at": "s 657A",
+      "slice": 4
+    }
+  ],
+  "stats": {
+    "input_tokens": 8033950,
+    "output_tokens": 116672
+  },
+  "seconds": 955.4
+}

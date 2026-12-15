@@ -1,0 +1,29 @@
+# Evaluation Question Sets & Audit Notes (`eval/`)
+
+Question sets, writer prompts, and quote-verification audits used to test LocalMemo across the three public-law corpora (CAA 2021, Corporations Act 2001, and FAR).
+
+## Canonical Evaluation Sets
+
+| File | Description |
+|---|---|
+| `cross_questions.json` | 9 cross-model evaluation questions (3 written by Claude Opus, 3 by Google Gemini, 3 by SubQ Savant) covering silent overrides, completeness listings, and general questions. |
+| `fresh_questions.json` | 9 fresh evaluation questions written by Savant *after* the memo pipeline was finalized (3 per corpus). |
+| `fresh_questions_audit.md` | Line-by-line quote and legal accuracy audit of all 9 fresh questions against the extracted source texts (documents the `s 849BB` rubric correction). |
+| `writer_prompts.json` | Prompts used to generate the cross-model question set. |
+| `fresh_writer_prompts.json` | Prompts used to generate the fresh post-pipeline question set. |
+| `_sample_question_format.json` | Schema template for structured evaluation questions and answer keys. |
+
+## Earlier Development & Exploratory Sets
+
+| File | Description |
+|---|---|
+| `candidates.md` | Candidate corpus selection notes from Test 1 (comparing 1M–4M token public legal documents). |
+| `baseline_questions.json` | Early baseline question set used to test whole-document retrieval. |
+| `baseline_chat_sheet.md` | Copy-paste chat sheet for manual baseline checks. |
+| `scenario_questions.json` | Scenario-framed legal questions used during early pipeline design. |
+| `scenario_chat_sheet.md` | Copy-paste chat sheet for scenario questions. |
+| `completeness_questions.json` | Early completeness-listing questions ("list every..."). |
+| `local_questions.json` | Consolidated question set used to benchmark early local-only runners (`harness/run_local.py`). |
+| `ordinary_questions.md` | Notes on ordinary vs. silent-override legal questions. |
+
+*(Note: `eval/chat answers.txt` is a local working scratch file and is git-ignored.)*

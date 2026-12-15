@@ -1,0 +1,18 @@
+# Optional dictation extra (see app/README.md, Dictation). Install with:
+#   .venv/bin/pip install --only-binary=:all: -r requirements-dictation.txt
+av==19.1.0
+click==8.5.1
+ctranslate2==4.9.3
+faster-whisper==1.2.1
+filelock==4.6.1
+flatbuffers==26.12.11
+fsspec==2026.9.0
+hf-xet==1.8.2
+huggingface_hub==2.7.0
+numpy==2.5.5
+onnxruntime==1.32.0
+packaging==26.4
+protobuf==7.37.0
+PyYAML==6.0.5
+tokenizers==0.23.3
+tqdm==4.70.1

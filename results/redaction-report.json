@@ -1,0 +1,49 @@
+{
+ "plain": {
+  "entries": 63,
+  "links_found": 11,
+  "links_missed": [
+   [
+    "2.2",
+    "schedule 3"
+   ]
+  ],
+  "other_links": 80,
+  "quotes_verbatim": "190/190"
+ },
+ "redacted": {
+  "entries": 67,
+  "links_found": 12,
+  "links_missed": [],
+  "other_links": 136,
+  "quotes_verbatim": "240/240"
+ },
+ "restored_quotes_verbatim_in_original": "240/240",
+ "leaks_in_redacted_map": [],
+ "placeholders_used": [
+  "[ABN_3]",
+  "[ACCOUNT_1]",
+  "[ACCOUNT_2]",
+  "[ADDRESS_4]",
+  "[AMOUNT_10]",
+  "[AMOUNT_11]",
+  "[AMOUNT_12]",
+  "[AMOUNT_1]",
+  "[AMOUNT_2]",
+  "[AMOUNT_3]",
+  "[AMOUNT_4]",
+  "[AMOUNT_5]",
+  "[AMOUNT_6]",
+  "[AMOUNT_7]",
+  "[EMAIL_1]",
+  "[EMAIL_2]",
+  "[PARTY_2]",
+  "[PARTY_3]",
+  "[PERSON_2]",
+  "[PERSON_3]",
+  "[PERSON_7]",
+  "[PERSON_8]",
+  "[PERSON_9]",
+  "[PHONE_1]"
+ ]
+}

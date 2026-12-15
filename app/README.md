@@ -1,0 +1,68 @@
+# Savant Legal Research — local web app
+
+The app runs on this computer only. It listens on 127.0.0.1, refuses requests that name any other host, and uses only the Python standard library.
+
+## Start it
+
+```bash
+cd ~/Documents/savant-legal-demo
+.venv/bin/python app/server.py            # then open http://127.0.0.1:8765/
+```
+
+To offer Savant as a reader, start the app with the key in its environment. The key is never shown or logged:
+
+```bash
+set -a && . ./.env && set +a && .venv/bin/python app/server.py
+```
+
+Live questions also need Ollama running with `qwen3.5:4b`. The Claude readers use the `claude` command-line tool.
+
+## What it shows
+
+- **Past research:** every memo-dialogue run in `runs/`.
+  - If a later run re-read the same memo, that question appears once, with every reader's answer.
+  - Each view shows:
+    - the pipeline: map (Savant, once, public law), read (local model), verify and write (Python), readers;
+    - each reader's rounds, including what it asked for and what Python returned;
+    - the memo itself;
+    - what left the computer.
+  - Every reference, such as [s 254WA] or 16.505, opens the source text.
+  - Each view has its own address (`#item=<run>/<model>/<question>&tab=…&src=…`), so a demo can jump straight to it.
+- **Ask a question:** the local model builds a memo, then the chosen readers answer it.
+  - Progress streams live, including every outbound send and its size.
+  - The run is saved in `runs/` like any other.
+
+## Path to a desktop program
+
+The layers are kept apart so packaging later is a wrap, not a rewrite:
+
+1. **Engine:** `harness/`, plain Python.
+2. **Local server:** `app/server.py`, standard library only.
+3. **Interface:** `app/web/`, a Vite + React + shadcn/ui app (see `docs/ui-brief.md`). Its build, `app/web/dist/`, is served by the local server. Everything is bundled; the page loads nothing from other sites, so no outside script ever sees the private text. `app/static/` is the earlier plain-HTML page, used when no build exists.
+
+To package it:
+
+- Bundle steps 1–2 with PyInstaller (or a similar tool), and show step 3 in a native window (Tauri or Electron) instead of a browser.
+- The installer checks for Ollama and pulls the model.
+- Keys move from `.env` to the operating system's keychain.
+- The only internet use is:
+  - building a map of a public document (sent to Savant);
+  - reader calls, which carry memos only, redacted for private matters.
+
+
+## Dictation
+
+Speak a question instead of typing it. Speech is transcribed on this computer by faster-whisper (`small.en`, CPU, about 640 MB of RAM, roughly real-time speed). No audio or text leaves the machine, nothing is saved, and dictated text is only put in the box: you still press Send.
+
+Install (once):
+
+```
+.venv/bin/pip install --only-binary=:all: -r requirements-dictation.txt
+.venv/bin/python scripts/install_dictation.py
+```
+
+The installer shows the model (about 480 MB), where it is cached, and downloads only after you type `yes`. Without a terminal it downloads only if `LOCALMEMO_STT_ALLOW_DOWNLOAD=1` is set. The running server never downloads anything. `ffmpeg` must be installed.
+
+- `--model base.en` on the installer, and `LOCALMEMO_STT_MODEL=base.en` on the server, use the smaller model (about 150 MB) if `small.en` is too slow.
+- `LOCALMEMO_DICTATION=off` hides the microphone button.
+- In the app: click the microphone, or press Alt+M (Option+M on a Mac) while the box has focus. It stops after 60 s without speech.

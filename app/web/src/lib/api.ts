@@ -1,0 +1,112 @@
+import type {
+  AskJobPayload,
+  DocId,
+  EnvironmentInfo,
+  ItemDetail,
+  ReaderId,
+  RunGroup,
+  SourceText,
+} from "./types";
+
+export const DOC_SHORT_NAMES: Record<string, string> = {
+  caa2021: "US Appropriations Act 2021",
+  corporations_act: "Corporations Act (Aus)",
+  far: "Federal Acquisition Reg.",
+};
+
+export const DOC_BADGE_LABELS: Record<string, string> = {
+  caa2021: "CAA 2021",
+  corporations_act: "Corps Act",
+  far: "FAR",
+};
+
+export const READER_NAMES: Record<string, string> = {
+  sonnet: "Claude Sonnet",
+  savant: "Savant",
+  opus: "Claude Opus",
+};
+
+export function docShortName(doc: DocId | undefined): string {
+  if (!doc) return "Document";
+  return DOC_SHORT_NAMES[doc] ?? doc;
+}
+
+export function docBadgeLabel(doc: DocId | undefined): string {
+  if (!doc) return "Doc";
+  return DOC_BADGE_LABELS[doc] ?? doc;
+}
+
+export function readerName(reader: ReaderId): string {
+  return READER_NAMES[reader] ?? reader;
+}
+
+export function formatNumber(n: number | null | undefined): string {
+  if (n == null || Number.isNaN(n)) return "—";
+  return Number(n).toLocaleString();
+}
+
+export function formatModelName(model: string): string {
+  return model.replace("_", ":");
+}
+
+export function formatRunStamp(run: string): string {
+  const m = run.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})/);
+  if (!m) return run;
+  return `${m[3]}/${m[2]} ${m[4]}:${m[5]} UTC`;
+}
+
+export function formatDuration(seconds: number | undefined): string {
+  if (seconds == null) return "—";
+  const rounded = Math.round(seconds);
+  if (rounded < 60) return `${rounded}s`;
+  const mins = Math.floor(rounded / 60);
+  const secs = rounded % 60;
+  return `${mins}m ${secs}s`;
+}
+
+async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, init);
+  if (!res.ok) {
+    let message = res.statusText;
+    try {
+      const data = (await res.json()) as { error?: string };
+      if (data.error) message = data.error;
+    } catch {
+      // ignore non-json error body
+    }
+    throw new Error(message || `Request failed (${res.status})`);
+  }
+  return res.json() as Promise<T>;
+}
+
+export function fetchRuns(): Promise<RunGroup[]> {
+  return fetchJson<RunGroup[]>("/api/runs");
+}
+
+export function fetchEnv(): Promise<EnvironmentInfo> {
+  return fetchJson<EnvironmentInfo>("/api/env");
+}
+
+export function fetchItem(
+  run: string,
+  model: string,
+  id: string
+): Promise<ItemDetail> {
+  return fetchJson<ItemDetail>(
+    `/api/item/${encodeURIComponent(run)}/${encodeURIComponent(model)}/${encodeURIComponent(id)}`
+  );
+}
+
+export function fetchSource(doc: DocId, key: string): Promise<SourceText> {
+  return fetchJson<SourceText>(
+    `/api/source/${encodeURIComponent(doc)}/${encodeURIComponent(key)}`
+  );
+}
+
+export function startAskJob(payload: AskJobPayload): Promise<{ job: string }> {
+  return fetchJson<{ job: string }>("/api/ask", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}

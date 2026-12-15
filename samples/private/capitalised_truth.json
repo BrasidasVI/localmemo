@@ -1,0 +1,5 @@
+{"_note": "Hand labels for name_classify.py on supply_agreement.txt. identifiers: phrases that point to the parties, their people or their locations (must be redacted). Everything else flagged is not an identifier (titles, defined terms, headings, public bodies, public places, statutes).",
+ "identifiers": ["Kestrelwood Fabrication Pty Ltd", "Orrinvale Health Logistics Pty Ltd", "Kestrelwood Holdings Pty Ltd",
+  "Marguerite Calloway", "Desmond Achterberg", "Priya Ramanathan-Hale", "Callum Strathdee", "Tobias Fennimore-Grant",
+  "Henrietta Osei-Lindqvist", "Anika Brennan-Moss", "Lionel Vasquez-Hart", "Ruth Adeyemi-Clarke", "Felix Normanby", "Joel Pritchard",
+  "Tannery Lane", "Wetherill Park NSW", "Harcourt Street", "Melbourne VIC", "Banksia Rise", "Mosman NSW", "Gateway Drive", "Truganina VIC"]}

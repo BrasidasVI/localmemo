@@ -388,3 +388,22 @@ Only after the gate in *Branch and rollout*. Afterwards:
   - The tool set covers what Claude Code actually did: search, download, count, regex search and read.
   - The comparison notes this difference.
 - **Fetching untrusted content.** Downloads are data only. They are saved under `runs/`, never executed, and SSRF-guarded and size-limited as described above.
+
+## Changes after test 1 (2026-12-13)
+
+Test 1 showed three handicaps the harness gave Savant that Claude Code's curl did not have. Fixed:
+
+- **User-Agent:** default is now `Mozilla/5.0`, the same string Claude Code sent with `curl -A`.
+  `FETCH_USER_AGENT` still overrides it.
+- **Timeouts and size:** socket timeout 120 s (was 30 s), total deadline 600 s (was 90 s), size cap
+  200 MB (was 50 MB). eCFR builds large titles on request and took 28-61 s to start sending.
+- **ZIP and PDF:** zip archives are unpacked and their HTML/XML/text members extracted (no nesting;
+  member count, uncompressed size and per-read limits guard against zip bombs). PDFs with a text
+  layer are extracted with `pypdf` (pinned in `requirements.txt`); scanned PDFs, images and other
+  binaries are still refused.
+- **XML extraction:** now a plain tag stripper. `html.parser` treated `<title>` contents as raw text,
+  which would have leaked tags from US Code XML (USLM wraps a whole title in `<title>`).
+
+Live check with the fixed fetcher: 45, 31 and 19 CFR and the Title 26 zip all download. Two
+failures are site-side and identical with curl: congress.gov returns 403 to scripts, and eCFR's own
+gateway times out (504) on Title 12.

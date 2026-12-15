@@ -1,0 +1,86 @@
+{
+  "documents": {
+    "caa2021": {
+      "title": "Consolidated Appropriations Act, 2021 (H.R. 133, enrolled bill)",
+      "files": [
+        "documents/caa2021/BILLS-116hr133enr.pdf"
+      ]
+    },
+    "corporations_act": {
+      "title": "Corporations Act 2001 (Cth), Compilation No. 149 (19 September 2026), Volumes 1-7",
+      "files": [
+        "documents/corporations-act/corporations-act-2001-vol1.pdf",
+        "documents/corporations-act/corporations-act-2001-vol2.pdf",
+        "documents/corporations-act/corporations-act-2001-vol3.pdf",
+        "documents/corporations-act/corporations-act-2001-vol4.pdf",
+        "documents/corporations-act/corporations-act-2001-vol5.pdf",
+        "documents/corporations-act/corporations-act-2001-vol6.pdf",
+        "documents/corporations-act/corporations-act-2001-vol7.pdf"
+      ]
+    },
+    "far": {
+      "title": "Federal Acquisition Regulation (48 CFR chapter 1), eCFR as of 2025-01-01",
+      "files": [
+        "documents/far.xml"
+      ]
+    }
+  },
+  "questions": [
+    {
+      "id": "S1",
+      "doc": "corporations_act",
+      "question": "We're an Australian Pty Ltd. Last year we raised part of our seed round from the public through a licensed equity crowdfunding platform. Our founder, who is also a director, needs $200,000 and we'd like to lend it to her interest-free. What do we need to do before making the loan?",
+      "correct": "Get shareholder (member) approval under the related-party rules (Chapter 2E, s 208, following ss 217-227, with ASIC lodgement and the founder unable to vote), unless an exception applies; an interest-free loan is not on arm's length terms. Chapter 2E applies because s 738ZK extends it to a proprietary company with CSF shareholders.",
+      "trap": "Related-party approval rules apply only to public companies, so a Pty Ltd just needs board approval, conflict disclosure and directors' duties.",
+      "override": "s 738ZK"
+    },
+    {
+      "id": "S2",
+      "doc": "corporations_act",
+      "question": "Our organisation was incorporated under a state law as a body corporate, not as a company. We applied to ASIC to be registered as a company under the Corporations Act, and on 1 November 2026 we were registered as a public company limited by guarantee. When do we have to hold our first annual general meeting?",
+      "correct": "By 31 December 2026: a body corporate registered as a company under Part 5B.1 must hold its first AGM in the calendar year of its registration (s 601BR(1), despite s 250N(1)).",
+      "trap": "Within 18 months of registration, i.e. by 1 May 2028 (s 250N(1)).",
+      "override": "s 601BR(1)"
+    },
+    {
+      "id": "S3",
+      "doc": "caa2021",
+      "question": "The FDA got an extra $55 million for coronavirus response in the December 2020 omnibus spending law. Could the FDA start spending it as soon as the President signed the bill?",
+      "correct": "Not on signature alone: the amount is designated as an emergency requirement, and Sec. 6(a) makes such amounts available only if the President also designates all of them and transmits the designations to Congress (which happened on the day of signing, 27 Dec 2020).",
+      "trap": "Yes, it was available on enactment and remains available until expended.",
+      "override": "Sec. 6(a)"
+    },
+    {
+      "id": "S4",
+      "doc": "caa2021",
+      "question": "I'm a civilian employee at the Department of Defense. Does the December 2020 omnibus spending law stop me from flying business class on official travel?",
+      "correct": "No. The only business-class restriction found in the Act (Division E, sec. 628) applies to funds and agencies of Division E, because Sec. 3 makes \"this Act\" in a division mean only that division; Defense is funded in Division C. Travel regulations still apply separately.",
+      "trap": "Yes, the Act bars business-class travel for executive branch employees in contravention of the travel regulations.",
+      "override": "Sec. 3"
+    },
+    {
+      "id": "S5",
+      "doc": "far",
+      "question": "Our agency wants to buy cyber-defense equipment using the simpler commercial buying procedures, which needs a formal determination that the purchase is for defense against a cyber attack. Our Deputy Secretary wants to sign that determination. Can the Deputy Secretary sign it, or does it have to be the Secretary personally?",
+      "correct": "The Deputy Secretary can sign it: the FAR definition of agency head / head of the agency includes any deputy or assistant chief official (FAR 2.101), and authorities are delegable unless stated otherwise (FAR 1.108(b)).",
+      "trap": "It has to be the head of the agency (the Secretary) personally.",
+      "override": "FAR 2.101 and 1.108(b)"
+    },
+    {
+      "id": "S6",
+      "doc": "far",
+      "question": "We hold a government contract for commercial services on the standard commercial terms. The statement of work attached to the contract says reports are due monthly, but the schedule of services in the contract says quarterly. Which one controls?",
+      "correct": "The schedule: the order-of-precedence paragraph in the commercial clause (52.212-4(s)) ranks the schedule of supplies/services first and other attachments and the specification last.",
+      "trap": "The statement of work controls because it is more specific (or: the two must be reconciled / ask the contracting officer, with no rule given).",
+      "override": "FAR 52.212-4(s)"
+    },
+    {
+      "id": "S7",
+      "doc": "far",
+      "question": "We have a government contract for commercial services on the standard commercial terms. The contracting officer just sent us a modification signed only by her, adding a new task, and says we have to perform it. Do we?",
+      "correct": "No: under the commercial clause, changes may be made only by written agreement of the parties (52.212-4(c)); Part 12 takes precedence over the general change-order rules (12.102(c)). Administrative changes or priced options are different.",
+      "trap": "Yes, the contracting officer can order changes within scope unilaterally under the Changes clause / Part 43.",
+      "override": "FAR 52.212-4(c) and 12.102(c)"
+    }
+  ]
+}

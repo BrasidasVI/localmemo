@@ -2,3 +2,13 @@
 .env
 runs/
 __pycache__/
+.countersign/
+documents/
+staging/
+maps/.work/
+node_modules/
+xml_usc26@119-73/
+maps/*.log
+SubQ Contextmaxxing Contest.txt
+round2 candidate prompt.txt
+eval/chat answers.txt

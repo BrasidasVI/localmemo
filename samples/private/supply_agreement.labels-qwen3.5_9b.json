@@ -1,0 +1,626 @@
+[
+ {
+  "phrase": "MASTER SUPPLY AGREEMENT This Agreement",
+  "label": "DOCUMENT_REF",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "March",
+  "label": "OTHER",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "Kestrelwood Fabrication Pty Ltd",
+  "label": "ORGANISATION",
+  "truth": "identifier",
+  "defined": false
+ },
+ {
+  "phrase": "ABN",
+  "label": "LEGAL_TERM",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "Tannery Lane",
+  "label": "PLACE",
+  "truth": "identifier",
+  "defined": false
+ },
+ {
+  "phrase": "Wetherill Park NSW",
+  "label": "PLACE",
+  "truth": "identifier",
+  "defined": false
+ },
+ {
+  "phrase": "Supplier",
+  "label": "DEFINED_TERM",
+  "truth": "not_identifier",
+  "defined": true
+ },
+ {
+  "phrase": "Orrinvale Health Logistics Pty Ltd",
+  "label": "ORGANISATION",
+  "truth": "identifier",
+  "defined": false
+ },
+ {
+  "phrase": "Harcourt Street",
+  "label": "PLACE",
+  "truth": "identifier",
+  "defined": false
+ },
+ {
+  "phrase": "Melbourne VIC",
+  "label": "PLACE",
+  "truth": "identifier",
+  "defined": false
+ },
+ {
+  "phrase": "Customer",
+  "label": "DEFINED_TERM",
+  "truth": "not_identifier",
+  "defined": true
+ },
+ {
+  "phrase": "Marguerite Calloway",
+  "label": "PERSON",
+  "truth": "identifier",
+  "defined": false
+ },
+ {
+  "phrase": "Banksia Rise",
+  "label": "PLACE",
+  "truth": "identifier",
+  "defined": false
+ },
+ {
+  "phrase": "Mosman NSW",
+  "label": "PLACE",
+  "truth": "identifier",
+  "defined": false
+ },
+ {
+  "phrase": "Guarantor",
+  "label": "DEFINED_TERM",
+  "truth": "not_identifier",
+  "defined": true
+ },
+ {
+  "phrase": "Supplier's",
+  "label": "DEFINED_TERM",
+  "truth": "not_identifier",
+  "defined": true
+ },
+ {
+  "phrase": "DEFINITIONS AND INTERPRETATION",
+  "label": "DOCUMENT_REF",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "Agreement",
+  "label": "DEFINED_TERM",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "Business Day",
+  "label": "DEFINED_TERM",
+  "truth": "not_identifier",
+  "defined": true
+ },
+ {
+  "phrase": "Saturday",
+  "label": "OTHER",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "Sunday",
+  "label": "OTHER",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "Sydney",
+  "label": "PLACE",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "Break Fee",
+  "label": "DEFINED_TERM",
+  "truth": "not_identifier",
+  "defined": true
+ },
+ {
+  "phrase": "Commencement Date",
+  "label": "DEFINED_TERM",
+  "truth": "not_identifier",
+  "defined": true
+ },
+ {
+  "phrase": "April",
+  "label": "OTHER",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "Contract Price",
+  "label": "DEFINED_TERM",
+  "truth": "not_identifier",
+  "defined": true
+ },
+ {
+  "phrase": "Purchase Orders",
+  "label": "DEFINED_TERM",
+  "truth": "not_identifier",
+  "defined": true
+ },
+ {
+  "phrase": "Term",
+  "label": "DEFINED_TERM",
+  "truth": "not_identifier",
+  "defined": true
+ },
+ {
+  "phrase": "Initial Term",
+  "label": "DEFINED_TERM",
+  "truth": "not_identifier",
+  "defined": true
+ },
+ {
+  "phrase": "Key Personnel",
+  "label": "DEFINED_TERM",
+  "truth": "not_identifier",
+  "defined": true
+ },
+ {
+  "phrase": "Desmond Achterberg",
+  "label": "PERSON",
+  "truth": "identifier",
+  "defined": false
+ },
+ {
+  "phrase": "Operations Director",
+  "label": "DEFINED_TERM",
+  "truth": "not_identifier",
+  "defined": true
+ },
+ {
+  "phrase": "Priya Ramanathan-Hale",
+  "label": "PERSON",
+  "truth": "identifier",
+  "defined": false
+ },
+ {
+  "phrase": "Quality Manager",
+  "label": "DEFINED_TERM",
+  "truth": "not_identifier",
+  "defined": true
+ },
+ {
+  "phrase": "Purchase Order",
+  "label": "DEFINED_TERM",
+  "truth": "not_identifier",
+  "defined": true
+ },
+ {
+  "phrase": "Products",
+  "label": "DEFINED_TERM",
+  "truth": "not_identifier",
+  "defined": true
+ },
+ {
+  "phrase": "Ramp-Up Period",
+  "label": "DEFINED_TERM",
+  "truth": "not_identifier",
+  "defined": true
+ },
+ {
+  "phrase": "Related Body Corporate",
+  "label": "DEFINED_TERM",
+  "truth": "not_identifier",
+  "defined": true
+ },
+ {
+  "phrase": "Corporations Act",
+  "label": "LEGAL_TERM",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "Cth",
+  "label": "DEFINED_TERM",
+  "truth": "not_identifier",
+  "defined": true
+ },
+ {
+  "phrase": "Renewal Term",
+  "label": "DEFINED_TERM",
+  "truth": "not_identifier",
+  "defined": true
+ },
+ {
+  "phrase": "APPOINTMENT",
+  "label": "DOCUMENT_REF",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "TERM",
+  "label": "DOCUMENT_REF",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "PRICE AND PAYMENT",
+  "label": "DOCUMENT_REF",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "Reserve Bank of Australia",
+  "label": "ORGANISATION",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "GST",
+  "label": "LEGAL_TERM",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "PURCHASE ORDERS",
+  "label": "DOCUMENT_REF",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "Business Days",
+  "label": "DEFINED_TERM",
+  "truth": "not_identifier",
+  "defined": true
+ },
+ {
+  "phrase": "Customer's Chief Operating Officer",
+  "label": "JOB_TITLE",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "Callum Strathdee",
+  "label": "PERSON",
+  "truth": "identifier",
+  "defined": false
+ },
+ {
+  "phrase": "DELIVERY",
+  "label": "DOCUMENT_REF",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "Customer's",
+  "label": "DEFINED_TERM",
+  "truth": "not_identifier",
+  "defined": true
+ },
+ {
+  "phrase": "Gateway Drive",
+  "label": "PLACE",
+  "truth": "identifier",
+  "defined": false
+ },
+ {
+  "phrase": "Truganina VIC",
+  "label": "PLACE",
+  "truth": "identifier",
+  "defined": false
+ },
+ {
+  "phrase": "TERMINATION",
+  "label": "DOCUMENT_REF",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "Insolvency Event",
+  "label": "DEFINED_TERM",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "WARRANTIES",
+  "label": "DOCUMENT_REF",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "NZS",
+  "label": "LEGAL_TERM",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "Product",
+  "label": "DEFINED_TERM",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "LIABILITY",
+  "label": "DOCUMENT_REF",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "Confidentiality",
+  "label": "DEFINED_TERM",
+  "truth": "not_identifier",
+  "defined": true
+ },
+ {
+  "phrase": "PERSONNEL",
+  "label": "DOCUMENT_REF",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "Tobias Fennimore-Grant",
+  "label": "PERSON",
+  "truth": "identifier",
+  "defined": false
+ },
+ {
+  "phrase": "LIQUIDATED DAMAGES",
+  "label": "LEGAL_TERM",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "the Supplier",
+  "label": "DEFINED_TERM",
+  "truth": "not_identifier",
+  "defined": true
+ },
+ {
+  "phrase": "INDEMNITY",
+  "label": "LEGAL_TERM",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "INSURANCE",
+  "label": "LEGAL_TERM",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "CONFIDENTIALITY",
+  "label": "LEGAL_TERM",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "Confidential Information",
+  "label": "DEFINED_TERM",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "CHANGE OF CONTROL",
+  "label": "LEGAL_TERM",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "Control",
+  "label": "LEGAL_TERM",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "Kestrelwood Holdings Pty Ltd",
+  "label": "ORGANISATION",
+  "truth": "identifier",
+  "defined": false
+ },
+ {
+  "phrase": "GUARANTEE",
+  "label": "LEGAL_TERM",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "Guarantor's",
+  "label": "DEFINED_TERM",
+  "truth": "not_identifier",
+  "defined": true
+ },
+ {
+  "phrase": "DISPUTE RESOLUTION",
+  "label": "LEGAL_TERM",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "Australian Disputes Centre",
+  "label": "ORGANISATION",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "TRANSITION AND COMMERCIAL ARRANGEMENTS",
+  "label": "DOCUMENT_REF",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "Supplier the Break Fee",
+  "label": "DEFINED_TERM",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "the Ramp-Up Period",
+  "label": "DEFINED_TERM",
+  "truth": "not_identifier",
+  "defined": true
+ },
+ {
+  "phrase": "NOTICES",
+  "label": "DOCUMENT_REF",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "General Counsel",
+  "label": "JOB_TITLE",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "Henrietta Osei-Lindqvist",
+  "label": "PERSON",
+  "truth": "identifier",
+  "defined": false
+ },
+ {
+  "phrase": "FORCE MAJEURE",
+  "label": "LEGAL_TERM",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "Force Majeure Event",
+  "label": "DEFINED_TERM",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "GENERAL",
+  "label": "DOCUMENT_REF",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "New South Wales",
+  "label": "PLACE",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "BSB",
+  "label": "ORGANISATION",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "SCHEDULE",
+  "label": "DOCUMENT_REF",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "PRODUCTS AND PRICES Item",
+  "label": "DOCUMENT_REF",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "Stainless",
+  "label": "OTHER",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "KT-",
+  "label": "OTHER",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "Five-tier",
+  "label": "OTHER",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "KR-",
+  "label": "OTHER",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "Sealed",
+  "label": "OTHER",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "ST-",
+  "label": "OTHER",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "PRICE ADJUSTMENT",
+  "label": "DOCUMENT_REF",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "Consumer Price Index",
+  "label": "LEGAL_TERM",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "Groups",
+  "label": "LEGAL_TERM",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "RAMP-UP ARRANGEMENTS",
+  "label": "DOCUMENT_REF",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "Customer's Head of Procurement",
+  "label": "JOB_TITLE",
+  "truth": "not_identifier",
+  "defined": false
+ },
+ {
+  "phrase": "Anika Brennan-Moss",
+  "label": "PERSON",
+  "truth": "identifier",
+  "defined": false
+ },
+ {
+  "phrase": "Lionel Vasquez-Hart",
+  "label": "PERSON",
+  "truth": "identifier",
+  "defined": false
+ },
+ {
+  "phrase": "Ruth Adeyemi-Clarke and Felix Normanby",
+  "label": "PERSON",
+  "truth": "identifier",
+  "defined": false
+ },
+ {
+  "phrase": "Joel Pritchard",
+  "label": "PERSON",
+  "truth": "identifier",
+  "defined": false
+ }
+]

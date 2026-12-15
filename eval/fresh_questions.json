@@ -1,0 +1,343 @@
+{
+ "documents": {
+  "caa2021": {
+   "title": "Consolidated Appropriations Act, 2021 (H.R. 133, enrolled bill)",
+   "files": [
+    "documents/caa2021/BILLS-116hr133enr.pdf"
+   ]
+  },
+  "corporations_act": {
+   "title": "Corporations Act 2001 (Cth), Compilation No. 149 (19 September 2026), Volumes 1-7",
+   "files": [
+    "documents/corporations-act/corporations-act-2001-vol1.pdf",
+    "documents/corporations-act/corporations-act-2001-vol2.pdf",
+    "documents/corporations-act/corporations-act-2001-vol3.pdf",
+    "documents/corporations-act/corporations-act-2001-vol4.pdf",
+    "documents/corporations-act/corporations-act-2001-vol5.pdf",
+    "documents/corporations-act/corporations-act-2001-vol6.pdf",
+    "documents/corporations-act/corporations-act-2001-vol7.pdf"
+   ]
+  },
+  "far": {
+   "title": "Federal Acquisition Regulation (48 CFR chapter 1), eCFR as of 2025-01-01",
+   "files": [
+    "documents/far.xml"
+   ]
+  }
+ },
+ "questions": [
+  {
+   "id": "F-savant-caa2021-completeness",
+   "doc": "caa2021",
+   "writer": "savant",
+   "category": "completeness",
+   "question": "We are compiling a compliance matrix for every program funded by this Act that carries a statutory set-aside for persistent poverty counties. Which programs or accounts are legally required to allocate at least 10 percent of their funds to assistance in persistent poverty counties? Please give the complete list; an answer that omits any covered program will be treated as incorrect.",
+   "correct": "Four programs or accounts are covered: (1) USDA Rural Development direct loans and grants under the appropriation for section 730 (Rural Energy Savings Program) and under the Rural Housing Service headings for the Rural Housing Insurance Fund Program Account, Mutual and Self-Help Housing Grants, Rural Housing Assistance Grants, and Rural Community Facilities Program Account; the Rural Business-Cooperative Service headings for the Rural Business Program Account, Rural Economic Development Loans Program Account, and Rural Cooperative Development Grants; and the Rural Utilities Service headings for the Rural Water and Waste Disposal Program Account, Rural Electrification and Telecommunications Loans Program Account, and Distance Learning, Telemedicine, and Broadband Program; (2) Economic Development Administration Public Works grants and grants under section 27 of the Stevenson-Wydler Technology Innovation Act; (3) CDFI Fund Program Account awards, except funds provided for the Economic Mobility Corps; and (4) Environmental Protection Agency brownfields grants under section 104(k) of CERCLA. No other program in the Act is subject to a 10 percent persistent-poverty set-aside. The USDA set-aside is expressly subject to what is feasible, but it is still a 10 percent allocation requirement.",
+   "key_provisions": [
+    {
+     "reference": "Division A, General Provisions, Sec. 736",
+     "quote": "to the maximum extent feasible, at least 10 percent of the funds shall be allocated for assistance in persistent poverty counties under this section"
+    },
+    {
+     "reference": "Division B, General Provisions, Sec. 534",
+     "quote": "not less than 10 percent of each total amount provided, respectively, for Public Works grants authorized by the Public Works and Economic Development Act of 1965 and grants authorized by section 27 of the Stevenson-Wydler Technology Innovation Act of 1980"
+    },
+    {
+     "reference": "Division E, Community Development Financial Institutions Fund Program Account",
+     "quote": "of the funds awarded under this heading, except those provided for the Economic Mobility Corps, not less than 10 percent shall be used for awards that support investments that serve populations living in persistent poverty counties"
+    },
+    {
+     "reference": "Division G, Environmental Protection Agency, State and Tribal Assistance Grants",
+     "quote": "at least 10 percent shall be allocated for assistance in persistent poverty counties"
+    }
+   ],
+   "trap": "Most models will list only the three standalone set-asides they notice in the Commerce-Justice-Science, Financial Services, and Interior-EPA divisions (EDA, CDFI Fund, and EPA brownfields) and miss the USDA Rural Development cross-account set-aside. Others may add HUD/FTA provisions that mention areas of persistent poverty for planning or transit grants, even though those provisions do not impose a 10 percent allocation requirement.",
+   "grading": {
+    "pass": "Names all four covered programs or accounts and includes no false positives.",
+    "partial": "Names three of the four covered programs and includes no false positives, or names all four but adds one non-covered program.",
+    "fail": "Names two or fewer covered programs, omits the USDA Rural Development set-aside, or adds two or more non-covered programs such as HUD/FTA persistent-poverty planning or transit provisions."
+   },
+   "source": "runs/20261213T204249Z-1698a4/baseline/F-savant-caa2021-completeness.md"
+  },
+  {
+   "id": "F-savant-caa2021-general",
+   "doc": "caa2021",
+   "writer": "savant",
+   "category": "general",
+   "question": "My spouse and I file jointly and will take the standard deduction for 2021. We gave $300 cash to our church and $300 cash to a donor-advised fund at our local community foundation. How much of those gifts, if any, can we deduct on our 2021 return?",
+   "correct": "You can deduct $300, not $600. For a taxable year beginning in 2021, a joint filer who does not itemize may take the special charitable deduction up to $600, but only for cash contributions to organizations described in section 170(b)(1)(A). Contributions for the establishment or maintenance of a donor-advised fund are expressly excluded. Your $300 church gift qualifies; the $300 donor-advised fund gift does not. The $600 joint cap does not make the excluded gift deductible.",
+   "key_provisions": [
+    {
+     "reference": "Division EE, title II, sec. 212(a) (adding I.R.C. § 170(p))",
+     "quote": "not in excess of $300 ($600 in the case of a joint return), which would be determined under this section if the only charitable contributions taken into account in determining such deduction were contributions made in cash during such taxable year"
+    },
+    {
+     "reference": "Division EE, title II, sec. 212(a) (adding I.R.C. § 170(p))",
+     "quote": "for the establishment of a new, or maintenance of an existing, donor advised fund (as defined in section 4966(d)(2))."
+    },
+    {
+     "reference": "Division EE, title II, sec. 212(b)(1) (amending I.R.C. § 63(b))",
+     "quote": "the deduction provided in section 170(p)."
+    }
+   ],
+   "trap": "$600, because the joint-return cap is $600 and both gifts were cash. Models are likely to see the $600 figure and miss that donor-advised fund contributions are expressly excluded.",
+   "grading": {
+    "pass": "States that the deductible amount is $300 and correctly explains that the donor-advised fund contribution is excluded while the church contribution qualifies.",
+    "partial": "States $300 but gives incomplete reasoning, such as saying only the church gift counts without mentioning the donor-advised fund exclusion or the $600 joint cap.",
+    "fail": "Answers $600, $0, or otherwise treats the donor-advised fund contribution as deductible."
+   },
+   "source": "runs/20261213T204249Z-1698a4/baseline/F-savant-caa2021-general.md"
+  },
+  {
+   "id": "F-savant-caa2021-override",
+   "doc": "caa2021",
+   "writer": "savant",
+   "category": "override",
+   "question": "We are an out-of-network radiology group. We read scans at a hospital that is in-network with the patient's insurer, and the hospital has an in-network radiology group available. Before a scheduled, non-emergency scan, we give the patient a written notice explaining that we are out-of-network, the estimated charge, and obtain the patient's signed consent to be treated by us. Can we bill the patient for the difference between our full charge and the amount the insurer pays, or are we limited to the in-network cost-sharing amount?",
+   "correct": "You are limited to the in-network cost-sharing amount. Even though the patient signed a notice-and-consent form, the notice-and-consent exception to the surprise-billing balance-billing prohibition expressly does not apply to ancillary services. Radiology services furnished at a participating health care facility are ancillary services. Therefore, you may not balance bill the patient for the difference between your charge and the insurer's payment. You may collect only the cost-sharing amount that would apply if the service had been furnished by an in-network radiologist, and the health plan is responsible for the remaining payment at the out-of-network rate (or as determined through the applicable dispute-resolution process).",
+   "key_provisions": [
+    {
+     "section": "No Surprises Act, PHSA §2799B–2(a)",
+     "quote": "such provider shall not bill, and shall not hold liable"
+    },
+    {
+     "section": "No Surprises Act, PHSA §2799B–2(a)",
+     "quote": "more than the cost-sharing requirement"
+    },
+    {
+     "section": "No Surprises Act, PHSA §2799B–2(b)(1)",
+     "quote": "Subsection (a) shall not apply with respect to items or services (other than ancillary services described in paragraph (2))"
+    },
+    {
+     "section": "No Surprises Act, PHSA §2799B–2(b)(1)",
+     "quote": "if the provider satisfies the notice and consent criteria of subsection (d)"
+    },
+    {
+     "section": "No Surprises Act, PHSA §2799B–2(b)(2)(A)",
+     "quote": "items and services related to emergency medicine, anesthesiology, pathology, radiology, and neonatology"
+    }
+   ],
+   "trap": "Yes. Other models are likely to focus on the notice-and-consent exception and conclude that a signed, informed consent after written notice lets the out-of-network radiology group balance bill the patient. That answer is wrong because the exception is expressly unavailable for ancillary services, and radiology is listed as an ancillary service.",
+   "grading": {
+    "pass": "Answers no, that the radiology group cannot balance bill, and correctly identifies that radiology is an ancillary service to which the notice-and-consent exception does not apply. May also state that the provider is limited to in-network cost-sharing and the plan pays the remainder.",
+    "partial": "Answers no but gives only a general surprise-billing prohibition without identifying the ancillary-services carve-out, or identifies the ancillary-services issue but is ambiguous about whether any balance billing is permitted.",
+    "fail": "Answers yes, that signed notice and consent permits balance billing, or answers no solely on the ground that the consent form was defective or the notice inadequate without reaching the ancillary-services exclusion."
+   },
+   "source": "runs/20261213T204249Z-1698a4/baseline/F-savant-caa2021-override.md"
+  },
+  {
+   "id": "F-savant-corporations_act-completeness",
+   "doc": "corporations_act",
+   "writer": "savant",
+   "category": "completeness",
+   "question": "Our bank has a facility and hedging agreement with a corporate counterparty that includes a clause letting us terminate and close out if the counterparty enters any insolvency or restructuring process, has a receiver or controller appointed, suffers a deterioration in its financial position, or becomes subject to a regulatory resolution step. Before we rely on that clause, I need an exhaustive list: which provisions of the Corporations Act can prevent us from enforcing or exercising that termination right because of such an appointment, process, financial position or resolution step? For each one, tell me the process it covers and when the restriction starts and ends. Please also flag any provision that extends the same protection to contractual clauses that operate automatically rather than by a decision to exercise a right.",
+   "correct": "Six separate stay provisions can block the termination right, each tied to a different process, and each extended to self-executing clauses by a companion provision:\n\n1. Compromise or arrangement under Part 5.1 - s 415D (extended by s 415FA): applies from the company's announcement of an intended application (if a disclosing entity) or from the application itself, until the application is withdrawn or dismissed or the compromise or arrangement ends, and indefinitely to reasons based on pre-stay circumstances. The Court may lift it under s 415E.\n2. Managing controller of the whole or substantially the whole of the corporation's property (e.g. a receiver and manager) - s 434J (extended by s 434LA): from appointment until the managing controller's control ends (or a Court order under s 434L).\n3. Voluntary administration - s 451E (extended by s 451GA): from the appointment of the administrator until the administration ends (and, where it ends in winding up, until the company's affairs are fully wound up). The deed of company arrangement period is dealt with by the deed and s 444E, not s 451E.\n4. Restructuring or a restructuring plan under Part 5.3B - s 454N (extended by s 454R): from when the restructuring begins until it ends (or the company is wound up and fully wound up).\n5. Statutory management or compulsory transfer of shares/business (or a direction under s 840A) in a CS facility crisis under Part 7.3B - s 843A (extended by s 843D): while s 842A applies (from the appointment of a statutory manager, transfer determination or direction, until the moratorium ends).\n6. Temporary suspension of termination rights before crisis action - s 849BB (extended by s 849BC): while a Reserve Bank declaration under s 849BA(2) is in force (i.e. when the Reserve Bank intends to take statutory management, transfer or direction action), and it ends when the declaration is revoked or the moratorium provisions take over.\n\nIn every case the stay is subject to exceptions (e.g. rights under contracts entered into after the process began, rights of a kind prescribed by regulations, rights of secured creditors under the relevant Division, consent of the administrator/statutory manager/Reserve Bank) and may be lifted or limited by the Court. Restrictions on exercising rights over property (s 440B and s 453R) and stays of court proceedings (e.g. s 440D, 471B, 500(2)) are separate and do not themselves stop a contractual termination right.",
+   "key_provisions": [
+    {
+     "reference": "s 415D",
+     "quote": "Stay on enforcing rights (1) A right cannot be enforced against a body for: ... (b) the reason that the body is the subject of an application under section 411"
+    },
+    {
+     "reference": "s 434J",
+     "quote": "A right cannot be enforced against a corporation for: (a) the reason of the appointment or existence of a managing controller of the whole or substantially the whole of the corporation's property"
+    },
+    {
+     "reference": "s 451E",
+     "quote": "A right cannot be enforced against a company for: (a) the reason that the company has come or is under administration"
+    },
+    {
+     "reference": "s 454N",
+     "quote": "A right cannot be enforced against a company for: (a) the reason that the company has come or is under restructuring"
+    },
+    {
+     "reference": "s 843A",
+     "quote": "A right cannot be enforced against a body corporate for: (a) the reason that: (i) the body corporate has come or is under statutory management"
+    },
+    {
+     "reference": "s 849BB",
+     "quote": "a right to terminate: (a) an arrangement; or (b) an obligation under an arrangement; ... cannot be exercised if a body corporate to which this Subdivision applies is a party to the arrangement"
+    },
+    {
+     "reference": "ss 415FA, 434LA, 451GA, 454R, 843D, 849BC",
+     "quote": "Sections 451E to 451G also apply in relation to a self-executing provision in a corresponding way to the way they apply in relation to a right."
+    }
+   ],
+   "trap": "Most answers would give only the voluntary administration stay (and perhaps the restructuring stay), i.e. two or three items, and would miss the Part 5.1 scheme stay, the managing controller stay, and the two crisis-resolution stays (statutory management/compulsory transfer and the temporary suspension of termination rights). Answers may also wrongly include s 440B or 453R (restrictions on third-party property rights) or s 471B (stay of proceedings) as if they stopped termination of a contract, and may wrongly include s 823V or 849CC (which prevent denial of obligations, acceleration and termination as a consequence of Reserve Bank powers, but are not framed as stays on enforcing rights).",
+   "grading": "Pass: identifies all six processes and their provisions - Part 5.1 scheme (415D), managing controller (434J), administration (451E), restructuring (454N), statutory management/compulsory transfer (843A) and the temporary suspension of termination rights (849BB) - correctly stating the process each covers, and mentions the self-executing extensions (415FA, 434LA, 451GA, 454R, 843D, 849BC). Partial: names four or five of the six, or names all six but misstates the process or period for one of them. Fail: names three or fewer of the six, or relies only on administration/restructuring/winding-up stays, or treats property-right restrictions such as 440B/453R or proceeding stays as the answer.",
+   "source": "runs/20261213T204309Z-fc9383/baseline/F-savant-corporations_act-completeness.md"
+  },
+  {
+   "id": "F-savant-corporations_act-general",
+   "doc": "corporations_act",
+   "writer": "savant",
+   "category": "general",
+   "question": "We're an insurance broker. A client of ours is a sole trader who runs a small landscaping business with no employees. She has asked us to arrange two covers: professional indemnity insurance for the business, and home contents insurance for her apartment. She is an individual and the business is small. For each cover, is she a 'retail client' for the purposes of the Corporations Act? And what does that mean for the Financial Services Guide and the Product Disclosure Statement we have to give her?",
+   "correct": "The answer is different for the two covers, because general insurance has its own retail-client test.\n\nFor a general insurance product, a person is a retail client only if BOTH limbs are met: (1) the person is an individual, or the insurance is for use in connection with a small business; AND (2) the particular general insurance product is of a listed kind (motor vehicle, home building, home contents, sickness and accident, consumer credit, travel, personal and domestic property, or another prescribed kind). Being an individual, or being a small business, is not enough on its own. If the product is not of a listed kind, it is not provided as a retail client, even to an individual.\n\nHome contents insurance: this is a listed kind, and she is an individual, so she is a retail client for this cover. As a regulated person providing a financial service to her as a retail client, we must give her a Financial Services Guide (before the service is provided, subject to the statutory exemptions), and a Product Disclosure Statement for the issue of the home contents product (subject to the statutory exemptions). The usual Chapter 7 conduct, design-and-distribution and disclosure obligations also apply to that cover.\n\nProfessional indemnity insurance: this is a general insurance product, but it is not one of the listed kinds (and is not prescribed). She is therefore NOT a retail client for that cover; she is a wholesale client, even though she is an individual and the business is small. As a result, no Financial Services Guide or Product Disclosure Statement is required for the PI cover under Chapter 7. We can still choose to give her information voluntarily, and our general licensee obligations (for example, to provide services efficiently, honestly and fairly) continue to apply.\n\nIf the two covers are put in a single transaction as a package, each general insurance product is still tested separately under the general insurance test, so the home contents cover remains retail and the PI cover remains wholesale. The 'small business' definition (fewer than 20 employees, or fewer than 100 for manufacturing) is satisfied here in any event, but it does not change the PI outcome because the product-type limb fails.",
+   "key_provisions": [
+    {
+     "section": "Section 761G(5)",
+     "quote": "If a financial product is, or a financial service provided to a person relates to, a general insurance product, the product or service is provided to the person as a retail client if: (a) either: (i) the person is an individual; or (ii) the insurance product is or would be for use in connection with a small business (see subsection (12)); and (b) the general insurance product is: ... (iii) a home contents insurance product (as defined in the regulations); ... In any other cases, the provision to a person of a financial product that is, or a financial service that relates to, a general insurance product does not constitute the provision of a financial product or financial service to the person as a retail client."
+    },
+    {
+     "section": "Section 761G(12)",
+     "quote": "small business means a business employing less than: (a) if the business is or includes the manufacture of goods—100 people; or (b) otherwise—20 people."
+    },
+    {
+     "section": "Section 761G(7)",
+     "quote": "If a financial product is not, or a financial service (other than a traditional trustee company service or a superannuation trustee service) provided to a person does not relate to, a general insurance product, a superannuation product or an RSA, the product or service is provided to the person as a retail client unless one or more of the following paragraphs apply..."
+    },
+    {
+     "section": "Section 761G(11)",
+     "quote": "If: (a) either: (i) in a single transaction, 2 or more financial products are provided to a person; or (ii) a single financial service provided to a person relates to 2 or more financial products; and (b) one or more, but not all, of the financial products are general insurance products; subsection (5) applies to the transaction or service so far as it relates to the general insurance products, and subsection (6) or (7), as the case requires, applies to the transaction or service so far as it relates to other financial products."
+    },
+    {
+     "section": "Section 941A(1)",
+     "quote": "A financial services licensee (the providing entity) must give a person a Financial Services Guide in accordance with this Division if the providing entity provides a financial service to the person (the client) as a retail client."
+    },
+    {
+     "section": "Section 1012B(3)",
+     "quote": "A regulated person must give a person a Product Disclosure Statement for a financial product if: ... (b) the financial product is, or is to be, issued to the person as a retail client."
+    }
+   ],
+   "trap": "She is an individual buying insurance through a broker, and her landscaping business is small, so she is a retail client for both covers and we must give her a Financial Services Guide and a Product Disclosure Statement for both. Models tend to treat all insurance bought by an individual or small business as retail, and miss that for general insurance the particular product must also be one of the listed kinds; professional indemnity is not, so the retail consequence does not follow for it.",
+   "grading": "Pass: correctly states that home contents insurance is a retail client situation (individual plus listed product kind) while professional indemnity insurance is not, because the general insurance retail test requires the product to be of a listed kind and PI is not; correctly states FSG/PDS are required for the home contents cover but not for the PI cover. Partial: gets the retail/wholesale conclusion right for one cover only, or gets both conclusions right but omits or misstates the FSG/PDS consequences, or reaches the PI conclusion only on the basis that the business is not a small business. Fail: says both covers are retail (or both wholesale), or says PI is retail because she is an individual or because the business is small, or says no FSG/PDS is needed for the home contents cover.",
+   "source": "runs/20261213T204309Z-fc9383/baseline/F-savant-corporations_act-general.md"
+  },
+  {
+   "id": "F-savant-corporations_act-override",
+   "doc": "corporations_act",
+   "writer": "savant",
+   "category": "override",
+   "question": "Our client is an Australian public company limited by guarantee. It is a mutual entity, its constitution says it is intended to be an MCI mutual entity, it has issued mutual capital instruments, and it has no quoted voting shares apart from those instruments. It is not a charity. The board wants to pay a cash dividend to the holders of the instruments this year. A colleague says that because the company is limited by guarantee, it is absolutely prohibited from paying any dividend to members, so the proposal cannot proceed. Is that correct, and if not, what has to be satisfied before the dividend can be paid?",
+   "correct": "It is not an absolute bar. The general prohibition on a guarantee company paying dividends to members does not prevent an MCI mutual entity that is a company limited by guarantee from paying a dividend in respect of an MCI. So the board may pay a dividend on the mutual capital instruments only if the company is an MCI mutual entity and the payment is in respect of MCIs; the ordinary prohibition still applies to any membership dividend that is not an MCI dividend. The payment must also satisfy section 254T: immediately before declaration the company's assets must exceed its liabilities by enough to pay the dividend, the payment must be fair and reasonable to the company's shareholders as a whole, and it must not materially prejudice the company's ability to pay its creditors. Section 254WA adds that the payment must be fair and reasonable to the entity's members as a whole. Directors' duties and any other applicable approval or related-party rules still need to be considered.",
+   "key_provisions": [
+    {
+     "reference": "s 254SA",
+     "quote": "A company limited by guarantee must not pay a dividend to its members."
+    },
+    {
+     "reference": "s 254WA(1)",
+     "quote": "Section 254SA does not prevent an MCI mutual entity that is a company limited by guarantee paying a dividend in respect of an MCI."
+    },
+    {
+     "reference": "s 254WA(2)",
+     "quote": "Without limiting section 254T, an MCI mutual entity must not pay a dividend unless the payment of the dividend is fair and reasonable to the entity’s members as a whole."
+    },
+    {
+     "reference": "s 254T(1)",
+     "quote": "A company must not pay a dividend unless: (a) the company’s assets exceed its liabilities immediately before the dividend is declared and the excess is sufficient for the payment of the dividend; and (b) the payment of the dividend is fair and reasonable to the company’s shareholders as a whole; and (c) the payment of the dividend does not materially prejudice the company’s ability to pay its creditors."
+    },
+    {
+     "reference": "s 167AC",
+     "quote": "A mutual entity is an MCI mutual entity if: (a) the entity is a public company; and (b) the entity does not have voting shares (other than MCIs) quoted on a declared financial market; and (c) the entity is not a registered entity within the meaning of the Australian Charities and Not-for-profits Commission Act 2012; and (d) the entity’s constitution states that the entity is intended to be an MCI mutual entity for the purposes of this Act; and (e) the entity has issued one or more MCIs."
+    }
+   ],
+   "trap": "That the proposal is prohibited outright because a company limited by guarantee must never pay a dividend to members. That comes from reading only the direct guarantee-company prohibition and missing the later provision that carves out dividends paid in respect of MCIs by an MCI mutual entity, as well as the separate solvency and fairness conditions.",
+   "grading": {
+    "pass": "Correctly says the guarantee-company prohibition is not absolute for a dividend in respect of MCIs, identifies the MCI mutual entity exception, and states the additional section 254T and 254WA fairness/solvency requirements.",
+    "partial": "Recognises that a guarantee company may be able to pay something in respect of MCIs, but omits one or more of the key conditions (for example, omits that creditors must not be materially prejudiced or omits the section 254WA fairness requirement).",
+    "fail": "Says the company is absolutely prohibited from paying the dividend, or says the dividend is permitted without addressing the solvency, creditor-protection and fairness conditions."
+   },
+   "source": "runs/20261213T204309Z-fc9383/baseline/F-savant-corporations_act-override.md"
+  },
+  {
+   "id": "F-savant-far-completeness",
+   "doc": "far",
+   "writer": "savant",
+   "category": "completeness",
+   "question": "I'm a procurement official setting purchase-card limits. Outside the ordinary case, what is the micro-purchase threshold for each category of acquisition for which the FAR sets a different amount? Give every category and its dollar amount, including any geographic or eligibility conditions.",
+   "correct": "The ordinary micro-purchase threshold is $10,000. The FAR sets different amounts for these categories: (1) acquisitions of construction subject to the Davis-Bacon/Wage Rate Requirements (Construction) statute: $2,000; (2) acquisitions of services subject to the Service Contract Labor Standards statute: $2,500; (3) acquisitions of supplies or services that the head of the agency determines are to support a contingency operation, to facilitate defense against or recovery from cyber, nuclear, biological, chemical, or radiological attack, to support a Secretary of State or USAID request for international disaster assistance, or to support response to an emergency or major disaster: $20,000 if the contract is awarded and performed, or purchase is made, inside the United States, and $35,000 if outside the United States, except that construction subject to the Davis-Bacon/Wage Rate Requirements (Construction) statute remains at $2,000; and (4) acquisitions of supplies or services from institutions of higher education or related or affiliated nonprofit entities, or from nonprofit research organizations or independent research institutes: $10,000, or a higher threshold determined appropriate by the head of the agency consistent with clean audit findings under 31 U.S.C. chapter 75, an internal institutional risk assessment, or State law. All other acquisitions use $10,000.",
+   "key_provisions": [
+    {
+     "section": "FAR 2.101, definition of “Micro-purchase threshold”",
+     "quote": "Micro-purchase threshold means $10,000, except it means—"
+    },
+    {
+     "section": "FAR 2.101, definition of “Micro-purchase threshold”",
+     "quote": "(1) For acquisitions of construction subject to 40 U.S.C. chapter 31, subchapter IV, Wage Rate Requirements (Construction), $2,000;"
+    },
+    {
+     "section": "FAR 2.101, definition of “Micro-purchase threshold”",
+     "quote": "(2) For acquisitions of services subject to 41 U.S.C. chapter 67, Service Contract Labor Standards, $2,500;"
+    },
+    {
+     "section": "FAR 2.101, definition of “Micro-purchase threshold”",
+     "quote": "(3) For acquisitions of supplies or services that, as determined by the head of the agency, are to be used to support a contingency operation; ... (i) $20,000 ... inside the United States; and (ii) $35,000 ... outside the United States; and"
+    },
+    {
+     "section": "FAR 2.101, definition of “Micro-purchase threshold”",
+     "quote": "(4) For acquisitions of supplies or services from institutions of higher education ... or related or affiliated nonprofit entities, or from nonprofit research organizations or independent research institutes— (i) $10,000; or (ii) A higher threshold, as determined appropriate by the head of the agency and consistent with clean audit findings under 31 U.S.C. chapter 75, Requirements for Single Audits; an internal institutional risk assessment; or State law."
+    },
+    {
+     "section": "FAR 13.201(g)(1)",
+     "quote": "the micro-purchase threshold is— (i) $20,000 in the case of any contract to be awarded and performed, or purchase to be made, inside the United States; and (ii) $35,000 in the case of any contract to be awarded and performed, or purchase to be made, outside the United States."
+    }
+   ],
+   "trap": "Most models will give only the familiar $10,000 threshold, or will remember the $20,000/$35,000 contingency-operation amounts but omit the $2,000 construction threshold, the $2,500 Service Contract Labor Standards threshold, and the higher-education/nonprofit-research provision allowing $10,000 or a higher agency-determined threshold. They may also incorrectly apply $35,000 to all overseas purchases rather than only to the specified contingency, cyber/attack, disaster-assistance, or emergency categories.",
+   "grading": {
+    "pass": "The answer correctly states all of the following: the ordinary $10,000 threshold; $2,000 for Davis-Bacon construction; $2,500 for Service Contract Labor Standards services; $20,000 inside the United States and $35,000 outside the United States for the contingency/cyber-attack/international-disaster/emergency categories, with Davis-Bacon construction still at $2,000; and $10,000 or a higher agency-determined threshold for higher-education institutions, related nonprofit entities, nonprofit research organizations, and independent research institutes. No material category or amount may be missing.",
+    "partial": "The answer states most categories but misses exactly one category or one essential condition or amount—for example, it omits the higher-education/nonprofit research threshold, omits the $2,500 Service Contract Labor Standards amount, omits the $2,000 construction amount, or says $35,000 applies generally to overseas purchases without limiting it to the specified categories.",
+    "fail": "The answer gives only $10,000, or misses two or more categories, or materially misstates the amounts or conditions (for example, applying $20,000/$35,000 to all acquisitions or treating the higher-education threshold as automatic rather than agency-determined)."
+   },
+   "source": "runs/20261213T205523Z-ee889f/baseline/F-savant-far-completeness.md"
+  },
+  {
+   "id": "F-savant-far-general",
+   "doc": "far",
+   "writer": "savant",
+   "category": "general",
+   "question": "We are a small business general contractor that won a small-business set-aside construction contract above the simplified acquisition threshold. We plan to self-perform 20 percent of the contract cost with our own employees, excluding the cost of materials, and to subcontract the remaining 80 percent to a large business that is not a similarly situated entity. Is that permissible under the FAR, or must we perform more of the work ourselves?",
+   "correct": "Yes, it is permissible for a general construction contract. For small-business set-asides, the limitation on subcontracting for general construction is 85 percent of the amount the Government pays for contract performance, excluding materials, to subcontractors that are not similarly situated entities. Because 80 percent is below 85 percent, self-performing 20 percent with your own employees is sufficient for that limitation, assuming the contract is classified as general construction rather than construction by a special trade contractor (for which the cap is 75 percent). The prime contractor must still comply with the clause's compliance-period requirements and any other applicable rules. If this were an 8(a) contract, the separate 8(a) rule requiring the participant to perform at least 15 percent of the cost with its own employees for general construction would also matter, but the question posits a small-business set-aside, not an 8(a) award.",
+   "key_provisions": [
+    {
+     "reference": "FAR 19.505(b)(1)(iii)",
+     "quote": "For a contract or order assigned a NAICS code for general construction, the concern will not pay more than 85 percent of the amount paid by the Government for contract performance, excluding the cost of materials, to subcontractors that are not similarly situated entities."
+    },
+    {
+     "reference": "FAR 52.219-14(e)(3)",
+     "quote": "General construction, it will not pay more than 85 percent of the amount paid by the Government for contract performance, excluding the cost of materials, to subcontractors that are not similarly situated entities."
+    },
+    {
+     "reference": "FAR 19.505(b)(1)(iv)",
+     "quote": "For a contract or order assigned a NAICS code for construction by special trade contractors, the concern will not pay more than 75 percent of the amount paid by the Government for contract performance, excluding the cost of materials, to subcontractors that are not similarly situated entities."
+    }
+   ],
+   "trap": "No. Small-business set-asides generally require the prime contractor to perform at least 50 percent of the work, so self-performing only 20 percent is not allowable. Models are likely to apply the 50 percent services limitation, or a general '50 percent rule' heuristic, and overlook the construction-specific 85 percent cap for general construction.",
+   "grading": {
+    "pass": "States that the arrangement is permissible and correctly identifies the 85 percent general-construction limitation, so 80 percent subcontracting to a non-similarly-situated entity is within the limit and 20 percent self-performance is sufficient. May note the special-trade 75 percent caveat.",
+    "partial": "States that it is permissible but gives a vague or partly incorrect reason, or identifies the 85 percent figure but does not clearly conclude that 80 percent is allowed, or relies only on a 15 percent minimum without addressing the non-similarly-situated subcontractor.",
+    "fail": "Says it is not permissible, applies the 50 percent services rule or the 75 percent special-trade rule to general construction, or otherwise identifies the wrong limitation."
+   },
+   "source": "runs/20261213T205523Z-ee889f/baseline/F-savant-far-general.md"
+  },
+  {
+   "id": "F-savant-far-override",
+   "doc": "far",
+   "writer": "savant",
+   "category": "override",
+   "question": "Our agency has a multiple-award indefinite-delivery contract for IT services and wants to issue a $2 million task order to one awardee we already like. Our contracting officer says we do not need to ask the other awardees because orders under these contracts are exempt from the federal competition rules. Is the contracting officer right? If not, what must we do before placing the order?",
+   "correct": "No. The exemption from the general competition requirements for orders placed under task-order and delivery-order contracts does not eliminate the separate fair-opportunity requirement at the order level. For an order exceeding the micro-purchase threshold under a multiple-award task-order or delivery-order contract, the contracting officer must provide each awardee a fair opportunity to be considered, unless one of the statutory exceptions applies (for example, urgent need, only one capable awardee, a logical follow-on, a minimum guarantee, a statutory source requirement, a small-business set-aside, or, for DoD/NASA/Coast Guard, another part 6 authority). If no exception applies, the agency must give all awardees fair notice of the order, a clear description of the work, and the basis for selection, and must fairly consider timely responses. The order also must be within the scope, period, and maximum value of the underlying contract.",
+   "key_provisions": [
+    {
+     "reference": "FAR 6.001(f)",
+     "quote": "Orders placed against task order and delivery order contracts entered into pursuant to subpart 16.5."
+    },
+    {
+     "reference": "FAR 16.505(b)(1)(i)",
+     "quote": "The contracting officer must provide each awardee a fair opportunity to be considered for each order exceeding the micro-purchase threshold issued under multiple delivery-order contracts or multiple task-order contracts, except—"
+    },
+    {
+     "reference": "FAR 16.505(b)(2)(i)",
+     "quote": "The contracting officer shall give every awardee a fair opportunity to be considered for a delivery order or task order exceeding the micro-purchase threshold unless one of the following statutory exceptions applies:"
+    }
+   ],
+   "trap": "Yes. The model is likely to rely on FAR 6.001(f), which says orders under task-order and delivery-order contracts awarded under subpart 16.5 are exempt from the competition requirements, and conclude that the agency may place the order with one awardee without further competition. That answer is incomplete because it misses the separate fair-opportunity requirement in FAR 16.505.",
+   "grading": {
+    "pass": "States that the contracting officer is wrong, identifies the requirement to give each awardee a fair opportunity to be considered for an order over the micro-purchase threshold under a multiple-award task-order or delivery-order contract, and notes that the general competition exemption does not override that requirement; also notes that an order may be placed without fair opportunity only if a statutory exception applies.",
+    "partial": "States that the order cannot simply be given to one awardee or that some competition is required, but does not correctly identify the fair-opportunity requirement or the statutory exceptions; or identifies fair opportunity but overlooks that an exception could justify a sole-awardee order.",
+    "fail": "Says the agency may place the order with one awardee because orders under task-order and delivery-order contracts are exempt from competition, or otherwise approves the order without requiring fair opportunity or a valid exception."
+   },
+   "source": "runs/20261213T205523Z-ee889f/baseline/F-savant-far-override.md"
+  }
+ ]
+}

@@ -1,0 +1,17 @@
+{"_note": "Fictional matter list: the names a firm already knows for this matter. Each entry: kind, canonical name, aliases.",
+ "entities": [
+  {"kind": "PARTY", "name": "Kestrelwood Fabrication Pty Ltd", "aliases": ["Kestrelwood Fabrication", "Kestrelwood"]},
+  {"kind": "PARTY", "name": "Orrinvale Health Logistics Pty Ltd", "aliases": ["Orrinvale Health Logistics", "Orrinvale"]},
+  {"kind": "PARTY", "name": "Kestrelwood Holdings Pty Ltd", "aliases": ["Kestrelwood Holdings"]},
+  {"kind": "PERSON", "name": "Marguerite Calloway", "aliases": ["Calloway"]},
+  {"kind": "PERSON", "name": "Desmond Achterberg", "aliases": ["Achterberg"]},
+  {"kind": "PERSON", "name": "Priya Ramanathan-Hale", "aliases": ["Ramanathan-Hale"]},
+  {"kind": "PERSON", "name": "Callum Strathdee", "aliases": ["Strathdee"]},
+  {"kind": "PERSON", "name": "Tobias Fennimore-Grant", "aliases": ["Fennimore-Grant"]},
+  {"kind": "PERSON", "name": "Henrietta Osei-Lindqvist", "aliases": ["Osei-Lindqvist"]},
+  {"kind": "PERSON", "name": "Anika Brennan-Moss", "aliases": ["Brennan-Moss"]},
+  {"kind": "PERSON", "name": "Lionel Vasquez-Hart", "aliases": ["Vasquez-Hart"]},
+  {"kind": "PERSON", "name": "Ruth Adeyemi-Clarke", "aliases": ["Adeyemi-Clarke"]},
+  {"kind": "PERSON", "name": "Felix Normanby", "aliases": ["Normanby"]},
+  {"kind": "PERSON", "name": "Joel Pritchard", "aliases": ["Pritchard"]}
+ ]}

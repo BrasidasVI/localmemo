@@ -1,0 +1,16 @@
+SAMPLE ACT (test fixture, not a real law)
+
+SEC. 1. SHORT TITLE.
+This Act may be cited as the Sample Act.
+
+SEC. 2. REFERENCES.
+Any reference to "this Act" in any division refers only to that division.
+
+DIVISION A
+SEC. 101. GRANTS.
+The Secretary shall award grants of up to $1,000,000.
+
+DIVISION B
+SEC. 201. LIMIT.
+Notwithstanding section 101, no grant may exceed $500,000.
+NOTWITHSTANDING any other provision of law, this section applies in fiscal year 2021.

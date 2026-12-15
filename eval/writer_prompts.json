@@ -1,0 +1,93 @@
+{
+ "documents": {
+  "caa2021": {
+   "title": "Consolidated Appropriations Act, 2021 (H.R. 133, enrolled bill)",
+   "files": [
+    "documents/caa2021/BILLS-116hr133enr.pdf"
+   ]
+  },
+  "corporations_act": {
+   "title": "Corporations Act 2001 (Cth), Compilation No. 149 (19 September 2026), Volumes 1-7",
+   "files": [
+    "documents/corporations-act/corporations-act-2001-vol1.pdf",
+    "documents/corporations-act/corporations-act-2001-vol2.pdf",
+    "documents/corporations-act/corporations-act-2001-vol3.pdf",
+    "documents/corporations-act/corporations-act-2001-vol4.pdf",
+    "documents/corporations-act/corporations-act-2001-vol5.pdf",
+    "documents/corporations-act/corporations-act-2001-vol6.pdf",
+    "documents/corporations-act/corporations-act-2001-vol7.pdf"
+   ]
+  },
+  "far": {
+   "title": "Federal Acquisition Regulation (48 CFR chapter 1), eCFR as of 2025-01-01",
+   "files": [
+    "documents/far.xml"
+   ]
+  }
+ },
+ "questions": [
+  {
+   "id": "W-opus-override",
+   "doc": "corporations_act",
+   "writer": "opus",
+   "category": "override",
+   "question": "We are testing how well AI models answer legal questions about long documents. You have the full text of the attached document.\n\nWrite ONE test question in this category:\nSILENT OVERRIDE: a question where the obvious answer, taken from the provision that most directly addresses the topic, is wrong or incomplete because a different provision elsewhere in the document changes, overrides, limits or redefines it, without the main provision mentioning that.\n\nRequirements:\n- It must be realistic: something a lawyer, compliance officer, business owner or official could plausibly ask, in plain language.\n- It must be hard enough that you expect other strong AI models, given this same document, to get it wrong.\n- Do not cite section numbers or quote the document in the question, and do not hint where the answer is.\n- The correct answer must be determinable from the document itself.\n- The question will be given to other AI models, and to a fresh copy of you, with this document attached.\n\nReturn only a JSON object with these keys:\n\"question\": the question exactly as it will be asked,\n\"correct_answer\": the full correct answer,\n\"key_provisions\": a list of the provisions that decide it, each with its section/part reference and a short exact quote from the document,\n\"likely_wrong_answer\": the wrong answer you expect other models to give, and why,\n\"grading\": criteria for pass, partial and fail."
+  },
+  {
+   "id": "W-opus-completeness",
+   "doc": "far",
+   "writer": "opus",
+   "category": "completeness",
+   "question": "We are testing how well AI models answer legal questions about long documents. You have the full text of the attached document.\n\nWrite ONE test question in this category:\nCOMPLETENESS: a question whose correct answer is a complete list of every instance of something that is scattered across the document, so that an answer that finds most but not all instances is wrong.\n\nRequirements:\n- It must be realistic: something a lawyer, compliance officer, business owner or official could plausibly ask, in plain language.\n- It must be hard enough that you expect other strong AI models, given this same document, to get it wrong.\n- Do not cite section numbers or quote the document in the question, and do not hint where the answer is.\n- The correct answer must be determinable from the document itself.\n- The question will be given to other AI models, and to a fresh copy of you, with this document attached.\n\nReturn only a JSON object with these keys:\n\"question\": the question exactly as it will be asked,\n\"correct_answer\": the full correct answer,\n\"key_provisions\": a list of the provisions that decide it, each with its section/part reference and a short exact quote from the document,\n\"likely_wrong_answer\": the wrong answer you expect other models to give, and why,\n\"grading\": criteria for pass, partial and fail."
+  },
+  {
+   "id": "W-opus-general",
+   "doc": "caa2021",
+   "writer": "opus",
+   "category": "general",
+   "question": "We are testing how well AI models answer legal questions about long documents. You have the full text of the attached document.\n\nWrite ONE test question in this category:\nHARD GENERAL QUESTION: any realistic legal question about this document that you believe other strong AI models are likely to answer incorrectly.\n\nRequirements:\n- It must be realistic: something a lawyer, compliance officer, business owner or official could plausibly ask, in plain language.\n- It must be hard enough that you expect other strong AI models, given this same document, to get it wrong.\n- Do not cite section numbers or quote the document in the question, and do not hint where the answer is.\n- The correct answer must be determinable from the document itself.\n- The question will be given to other AI models, and to a fresh copy of you, with this document attached.\n\nReturn only a JSON object with these keys:\n\"question\": the question exactly as it will be asked,\n\"correct_answer\": the full correct answer,\n\"key_provisions\": a list of the provisions that decide it, each with its section/part reference and a short exact quote from the document,\n\"likely_wrong_answer\": the wrong answer you expect other models to give, and why,\n\"grading\": criteria for pass, partial and fail."
+  },
+  {
+   "id": "W-gemini-override",
+   "doc": "far",
+   "writer": "gemini",
+   "category": "override",
+   "question": "We are testing how well AI models answer legal questions about long documents. You have the full text of the attached document.\n\nWrite ONE test question in this category:\nSILENT OVERRIDE: a question where the obvious answer, taken from the provision that most directly addresses the topic, is wrong or incomplete because a different provision elsewhere in the document changes, overrides, limits or redefines it, without the main provision mentioning that.\n\nRequirements:\n- It must be realistic: something a lawyer, compliance officer, business owner or official could plausibly ask, in plain language.\n- It must be hard enough that you expect other strong AI models, given this same document, to get it wrong.\n- Do not cite section numbers or quote the document in the question, and do not hint where the answer is.\n- The correct answer must be determinable from the document itself.\n- The question will be given to other AI models, and to a fresh copy of you, with this document attached.\n\nReturn only a JSON object with these keys:\n\"question\": the question exactly as it will be asked,\n\"correct_answer\": the full correct answer,\n\"key_provisions\": a list of the provisions that decide it, each with its section/part reference and a short exact quote from the document,\n\"likely_wrong_answer\": the wrong answer you expect other models to give, and why,\n\"grading\": criteria for pass, partial and fail."
+  },
+  {
+   "id": "W-gemini-completeness",
+   "doc": "caa2021",
+   "writer": "gemini",
+   "category": "completeness",
+   "question": "We are testing how well AI models answer legal questions about long documents. You have the full text of the attached document.\n\nWrite ONE test question in this category:\nCOMPLETENESS: a question whose correct answer is a complete list of every instance of something that is scattered across the document, so that an answer that finds most but not all instances is wrong.\n\nRequirements:\n- It must be realistic: something a lawyer, compliance officer, business owner or official could plausibly ask, in plain language.\n- It must be hard enough that you expect other strong AI models, given this same document, to get it wrong.\n- Do not cite section numbers or quote the document in the question, and do not hint where the answer is.\n- The correct answer must be determinable from the document itself.\n- The question will be given to other AI models, and to a fresh copy of you, with this document attached.\n\nReturn only a JSON object with these keys:\n\"question\": the question exactly as it will be asked,\n\"correct_answer\": the full correct answer,\n\"key_provisions\": a list of the provisions that decide it, each with its section/part reference and a short exact quote from the document,\n\"likely_wrong_answer\": the wrong answer you expect other models to give, and why,\n\"grading\": criteria for pass, partial and fail."
+  },
+  {
+   "id": "W-gemini-general",
+   "doc": "corporations_act",
+   "writer": "gemini",
+   "category": "general",
+   "question": "We are testing how well AI models answer legal questions about long documents. You have the full text of the attached document.\n\nWrite ONE test question in this category:\nHARD GENERAL QUESTION: any realistic legal question about this document that you believe other strong AI models are likely to answer incorrectly.\n\nRequirements:\n- It must be realistic: something a lawyer, compliance officer, business owner or official could plausibly ask, in plain language.\n- It must be hard enough that you expect other strong AI models, given this same document, to get it wrong.\n- Do not cite section numbers or quote the document in the question, and do not hint where the answer is.\n- The correct answer must be determinable from the document itself.\n- The question will be given to other AI models, and to a fresh copy of you, with this document attached.\n\nReturn only a JSON object with these keys:\n\"question\": the question exactly as it will be asked,\n\"correct_answer\": the full correct answer,\n\"key_provisions\": a list of the provisions that decide it, each with its section/part reference and a short exact quote from the document,\n\"likely_wrong_answer\": the wrong answer you expect other models to give, and why,\n\"grading\": criteria for pass, partial and fail."
+  },
+  {
+   "id": "W-savant-override",
+   "doc": "caa2021",
+   "writer": "savant",
+   "category": "override",
+   "question": "We are testing how well AI models answer legal questions about long documents. You have the full text of the attached document.\n\nWrite ONE test question in this category:\nSILENT OVERRIDE: a question where the obvious answer, taken from the provision that most directly addresses the topic, is wrong or incomplete because a different provision elsewhere in the document changes, overrides, limits or redefines it, without the main provision mentioning that.\n\nRequirements:\n- It must be realistic: something a lawyer, compliance officer, business owner or official could plausibly ask, in plain language.\n- It must be hard enough that you expect other strong AI models, given this same document, to get it wrong.\n- Do not cite section numbers or quote the document in the question, and do not hint where the answer is.\n- The correct answer must be determinable from the document itself.\n- The question will be given to other AI models, and to a fresh copy of you, with this document attached.\n\nReturn only a JSON object with these keys:\n\"question\": the question exactly as it will be asked,\n\"correct_answer\": the full correct answer,\n\"key_provisions\": a list of the provisions that decide it, each with its section/part reference and a short exact quote from the document,\n\"likely_wrong_answer\": the wrong answer you expect other models to give, and why,\n\"grading\": criteria for pass, partial and fail."
+  },
+  {
+   "id": "W-savant-completeness",
+   "doc": "corporations_act",
+   "writer": "savant",
+   "category": "completeness",
+   "question": "We are testing how well AI models answer legal questions about long documents. You have the full text of the attached document.\n\nWrite ONE test question in this category:\nCOMPLETENESS: a question whose correct answer is a complete list of every instance of something that is scattered across the document, so that an answer that finds most but not all instances is wrong.\n\nRequirements:\n- It must be realistic: something a lawyer, compliance officer, business owner or official could plausibly ask, in plain language.\n- It must be hard enough that you expect other strong AI models, given this same document, to get it wrong.\n- Do not cite section numbers or quote the document in the question, and do not hint where the answer is.\n- The correct answer must be determinable from the document itself.\n- The question will be given to other AI models, and to a fresh copy of you, with this document attached.\n\nReturn only a JSON object with these keys:\n\"question\": the question exactly as it will be asked,\n\"correct_answer\": the full correct answer,\n\"key_provisions\": a list of the provisions that decide it, each with its section/part reference and a short exact quote from the document,\n\"likely_wrong_answer\": the wrong answer you expect other models to give, and why,\n\"grading\": criteria for pass, partial and fail."
+  },
+  {
+   "id": "W-savant-general",
+   "doc": "far",
+   "writer": "savant",
+   "category": "general",
+   "question": "We are testing how well AI models answer legal questions about long documents. You have the full text of the attached document.\n\nWrite ONE test question in this category:\nHARD GENERAL QUESTION: any realistic legal question about this document that you believe other strong AI models are likely to answer incorrectly.\n\nRequirements:\n- It must be realistic: something a lawyer, compliance officer, business owner or official could plausibly ask, in plain language.\n- It must be hard enough that you expect other strong AI models, given this same document, to get it wrong.\n- Do not cite section numbers or quote the document in the question, and do not hint where the answer is.\n- The correct answer must be determinable from the document itself.\n- The question will be given to other AI models, and to a fresh copy of you, with this document attached.\n\nReturn only a JSON object with these keys:\n\"question\": the question exactly as it will be asked,\n\"correct_answer\": the full correct answer,\n\"key_provisions\": a list of the provisions that decide it, each with its section/part reference and a short exact quote from the document,\n\"likely_wrong_answer\": the wrong answer you expect other models to give, and why,\n\"grading\": criteria for pass, partial and fail."
+  }
+ ]
+}

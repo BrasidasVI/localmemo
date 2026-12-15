@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Savant Legal Research — local</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="mark" aria-hidden="true">§</span>
+    <div>
+      <h1>Savant Legal Research</h1>
+      <p class="sub">Runs on this computer. Only research memos leave it.</p>
+    </div>
+  </div>
+  <nav class="modes" role="tablist">
+    <button role="tab" data-mode="replay" aria-selected="true">Past research</button>
+    <button role="tab" data-mode="ask" aria-selected="false">Ask a question</button>
+  </nav>
+  <div class="status" id="status"></div>
+</header>
+
+<main id="replay" class="layout">
+  <aside class="sidebar">
+    <label class="filter"><span>Filter</span>
+      <input id="filter" type="search" placeholder="Words in the question…">
+    </label>
+    <div id="list" class="list" aria-live="polite"><p class="muted">Loading…</p></div>
+  </aside>
+  <section id="detail" class="detail">
+    <div class="empty">
+      <h2>Pick a question on the left</h2>
+      <p>Each one shows how the local model built its research memo, the memo itself with every
+        provision linked to the source text, and how each reader answered from the memo alone.</p>
+    </div>
+  </section>
+</main>
+
+<main id="ask" class="ask" hidden>
+  <form id="askForm" class="card">
+    <h2>Ask a question</h2>
+    <label>Document
+      <select id="askDoc" required></select>
+    </label>
+    <label>Question
+      <textarea id="askQuestion" rows="6" required
+        placeholder="e.g. Which provisions set a deadline measured in business days, and what are they?"></textarea>
+    </label>
+    <fieldset>
+      <legend>Readers (they see only the memo)</legend>
+      <label class="check"><input type="checkbox" name="reader" value="sonnet" checked> Claude Sonnet</label>
+      <label class="check"><input type="checkbox" name="reader" value="savant"> Savant (SubQ)</label>
+    </fieldset>
+    <button type="submit" class="primary" id="askGo">Start research</button>
+    <p class="muted small">The local model reads the document on this machine. A memo usually takes
+      2–10 minutes; each reader then takes up to three rounds.</p>
+  </form>
+  <section class="card log">
+    <h2>Progress</h2>
+    <ol id="events" class="events"><li class="muted">Nothing running.</li></ol>
+  </section>
+</main>
+
+<aside id="drawer" class="drawer" hidden aria-label="Source text">
+  <div class="drawer-head">
+    <div>
+      <p class="eyebrow" id="srcWhere"></p>
+      <h3 id="srcTitle"></h3>
+    </div>
+    <button class="close" id="drawerClose" aria-label="Close source">×</button>
+  </div>
+  <pre id="srcText" class="source"></pre>
+</aside>
+
+<script src="/app.js"></script>
+</body>
+</html>

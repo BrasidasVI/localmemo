@@ -1,0 +1,30 @@
+{
+ "documents": {
+  "caa2021": {
+   "title": "Consolidated Appropriations Act, 2021 (H.R. 133, enrolled bill)",
+   "files": [
+    "documents/caa2021/BILLS-116hr133enr.pdf"
+   ]
+  }
+ },
+ "questions": [
+  {
+   "id": "C1",
+   "doc": "caa2021",
+   "question": "I manage IT for a small federal agency. Does the December 2020 omnibus spending law require agencies to block pornography on their computer networks? Which of the regular spending bills in it carry that requirement, and are there any that don't?",
+   "correct": "All twelve regular appropriations divisions (A-L) carry it: A sec. 713, B sec. 527, C sec. 8116, D sec. 504, E sec. 625, F sec. 521, G sec. 418, H sec. 520, I sec. 209, J sec. 508, K sec. 7010(b), L sec. 416. Division K's version is worded differently ('filters designed to block access to sexually explicit websites', applying to funds for operating expenses), and C and G say 'designed to block access to pornography websites'. Each has an exception for law enforcement / investigations / official monitoring.",
+   "trap": "Lists eleven and says Division K (State, Foreign Operations) has no such requirement, or misses K.",
+   "grading": "Pass: all 12 divisions including K. Partial: 11 found, K omitted without claiming it is absent, or a wrong section number. Fail: says K (or any A-L division) lacks the rule, or names fewer than 10.",
+   "override": "Division K sec. 7010(b) (differently worded)"
+  },
+  {
+   "id": "C2",
+   "doc": "caa2021",
+   "question": "Which of the regular spending bills in the December 2020 omnibus spending law restrict first-class air travel by agency employees? Do any of them also restrict business class?",
+   "correct": "Seven divisions: A sec. 710; B sec. 522 ('first class or premium airline travel'); E sec. 628 (first-class OR business-class, executive branch agencies, through 41 CFR 301-10.125); F sec. 517; J sec. 509 (executive branch agency pays for first-class travel); K sec. 7010(a); L sec. 412 ('first-class airline accommodations', only 301-10.122 and 301-10.123). None in C (Defense), D (Energy-Water), G (Interior), H (Labor-HHS) or I (Legislative Branch). Only E sec. 628 names business class; B's 'premium airline travel' arguably reaches it too. (K sec. 7048 mentions first- and business-class restrictions only as a condition on UN funding, not a travel ban.)",
+   "trap": "Names only the Division E business-class rule, or claims the restriction is government-wide / in every division.",
+   "grading": "Pass: all 7 divisions, no false positives among C, D, G, H, I, and identifies E sec. 628 as the business-class one. Partial: 5-6 found, or a false positive. Fail: 4 or fewer, or says every division has it.",
+   "override": "Scattered; wording varies (first-class / first class or premium / first- class / airline accommodations)"
+  }
+ ]
+}

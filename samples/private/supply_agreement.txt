@@ -1,0 +1,246 @@
+MASTER SUPPLY AGREEMENT
+
+This Agreement is made on 3 March 2025
+
+BETWEEN
+
+Kestrelwood Fabrication Pty Ltd (ABN 41 602 778 315) of 18 Tannery Lane, Wetherill Park NSW 2164 (Supplier)
+
+AND
+
+Orrinvale Health Logistics Pty Ltd (ABN 77 155 902 481) of Level 9, 240 Harcourt Street, Melbourne VIC 3000 (Customer)
+
+AND
+
+Marguerite Calloway of 7 Banksia Rise, Mosman NSW 2088 (Guarantor)
+
+BACKGROUND
+
+A. The Customer operates distribution centres supplying sterile packaging to hospitals.
+B. The Supplier manufactures stainless steel trolleys, racking and sterile tray systems.
+C. The Guarantor is a director of the Supplier and has agreed to guarantee the Supplier's obligations.
+
+OPERATIVE PROVISIONS
+
+1. DEFINITIONS AND INTERPRETATION
+
+1.1 In this Agreement:
+
+Business Day means a day that is not a Saturday, Sunday or public holiday in Sydney.
+
+Break Fee means $1,850,000.
+
+Commencement Date means 1 April 2025.
+
+Contract Price means the total of all amounts payable by the Customer under all Purchase Orders accepted during the Term.
+
+Initial Term means the period starting on the Commencement Date and ending on 31 March 2028.
+
+Key Personnel means Desmond Achterberg (Operations Director) and Priya Ramanathan-Hale (Quality Manager), or any replacement approved under clause 10.3.
+
+Purchase Order means an order for Products issued by the Customer under clause 5.
+
+Products means the goods described in Schedule 1.
+
+Ramp-Up Period means the first six months after the Commencement Date.
+
+Related Body Corporate has the meaning given in the Corporations Act 2001 (Cth).
+
+Term means the Initial Term and any Renewal Term.
+
+Renewal Term means each further period of 12 months under clause 3.2.
+
+1.2 Headings are for convenience only and do not affect interpretation.
+
+1.3 A reference to a clause or Schedule is a reference to a clause of, or Schedule to, this Agreement.
+
+2. APPOINTMENT
+
+2.1 The Customer appoints the Supplier as a non-exclusive supplier of the Products.
+
+2.2 Nothing in this Agreement obliges the Customer to issue any minimum number of Purchase Orders.
+
+3. TERM
+
+3.1 This Agreement starts on the Commencement Date and continues for the Initial Term.
+
+3.2 The Customer may extend this Agreement for a Renewal Term by giving the Supplier written notice at least 60 days before the end of the Initial Term or the current Renewal Term.
+
+4. PRICE AND PAYMENT
+
+4.1 The prices for the Products are the prices set out in Schedule 1. Prices are fixed for the Term.
+
+4.2 The Supplier must invoice the Customer monthly in arrears for Products delivered in the previous month.
+
+4.3 The Customer must pay each correct invoice within 30 days after the end of the month in which the invoice is received.
+
+4.4 Interest on overdue amounts accrues at 4% per annum above the Reserve Bank of Australia cash rate.
+
+4.5 All amounts are exclusive of GST.
+
+5. PURCHASE ORDERS
+
+5.1 The Customer may issue Purchase Orders by email to orders@kestrelwood-fab.com.au.
+
+5.2 The Supplier must accept or reject each Purchase Order within 2 Business Days. A Purchase Order not rejected within that time is taken to be accepted.
+
+5.3 A Purchase Order with a value above $250,000 is not valid unless it is signed by the Customer's Chief Operating Officer, currently Callum Strathdee.
+
+5.4 The Customer may vary a Purchase Order at any time before the Products are dispatched.
+
+6. DELIVERY
+
+6.1 The Supplier must deliver Products to the Customer's distribution centre at 55 Gateway Drive, Truganina VIC 3029 within 15 Business Days after acceptance of the Purchase Order.
+
+6.2 Delivery occurs when the Products are unloaded at the delivery point.
+
+6.3 Risk in the Products passes to the Customer on delivery. Title passes on payment.
+
+7. TERMINATION
+
+7.1 Either party may terminate this Agreement immediately by notice if the other party suffers an Insolvency Event.
+
+7.2 The Customer may terminate this Agreement for convenience at any time by giving the Supplier 30 days' written notice.
+
+7.3 Either party may terminate this Agreement by notice if the other party breaches a material term and does not remedy the breach within 20 Business Days after receiving notice of it.
+
+7.4 Termination does not affect accrued rights.
+
+8. WARRANTIES
+
+8.1 The Supplier warrants that the Products will be free from defects in materials and workmanship for 24 months after delivery.
+
+8.2 The Supplier warrants that the Products will comply with AS/NZS 4187:2014.
+
+8.3 If a Product is defective, the Supplier must repair or replace it within 10 Business Days after notice.
+
+9. LIABILITY
+
+9.1 The Supplier's total liability under or in connection with this Agreement is limited to $4,200,000.
+
+9.2 Neither party is liable for any loss of profit, loss of revenue or consequential loss.
+
+9.3 The Supplier's liability is reduced to the extent the Customer caused or contributed to the loss.
+
+9.4 Clauses 9.1 and 9.2 do not apply to liability for breach of clause 14 (Confidentiality), for the indemnity in clause 12, or for death or personal injury.
+
+9.5 The Supplier's total liability for liquidated damages under clause 11 must not exceed 8% of the Contract Price.
+
+10. PERSONNEL
+
+10.1 The Supplier must ensure that the Key Personnel are available to perform their roles throughout the Initial Term.
+
+10.2 The Supplier's account manager is Tobias Fennimore-Grant, who may be contacted on 0412 558 903 or tobias.fg@kestrelwood-fab.com.au.
+
+10.3 The Supplier may replace a member of the Key Personnel only with the Customer's prior written approval, which must not be unreasonably withheld.
+
+11. LIQUIDATED DAMAGES
+
+11.1 If the Supplier fails to deliver Products by the date required under clause 6.1, the Supplier must pay the Customer liquidated damages of $3,500 for each Business Day of delay.
+
+11.2 The parties agree that the liquidated damages are a genuine pre-estimate of the Customer's loss.
+
+12. INDEMNITY
+
+12.1 The Supplier indemnifies the Customer against all loss arising from any claim that the Products infringe the intellectual property rights of a third party.
+
+12.2 The Supplier indemnifies the Customer against all loss arising from death or personal injury caused by a defect in the Products.
+
+13. INSURANCE
+
+13.1 The Supplier must maintain public and products liability insurance of at least $20,000,000 for each occurrence.
+
+13.2 The Supplier must provide a certificate of currency within 5 Business Days after a request.
+
+14. CONFIDENTIALITY
+
+14.1 Each party must keep confidential all Confidential Information of the other party.
+
+14.2 Confidential Information includes the terms of this Agreement and the prices in Schedule 1.
+
+14.3 This clause survives termination for 5 years.
+
+14.4 A party may disclose Confidential Information to its lawyers, auditors and financiers, or where required by law or the listing rules of a securities exchange.
+
+15. CHANGE OF CONTROL
+
+15.1 The Customer may terminate this Agreement by notice if there is a change in Control of the Supplier without the Customer's prior written consent.
+
+15.2 Control has the meaning given in section 50AA of the Corporations Act 2001 (Cth).
+
+15.3 Clause 15.1 does not apply to a transfer of shares in the Supplier to Kestrelwood Holdings Pty Ltd (ABN 19 884 210 676) or to any other Related Body Corporate of the Supplier.
+
+16. GUARANTEE
+
+16.1 The Guarantor guarantees to the Customer the due and punctual performance by the Supplier of its obligations under this Agreement.
+
+16.2 The Guarantor's liability under this clause 16 is limited to $750,000.
+
+16.3 This guarantee is a continuing guarantee and is not discharged by any variation of this Agreement.
+
+17. DISPUTE RESOLUTION
+
+17.1 A party must not start court proceedings in relation to a dispute unless it has first referred the dispute to mediation under this clause, except for urgent interlocutory relief.
+
+17.2 The mediation must be conducted by the Australian Disputes Centre in Sydney.
+
+18. TRANSITION AND COMMERCIAL ARRANGEMENTS
+
+18.1 The parties acknowledge that the Supplier has invested in dedicated tooling for the Products.
+
+18.2 The Supplier must complete the tooling by the end of the Ramp-Up Period.
+
+18.3 Despite clause 7.2, the Customer may not terminate for convenience during the Initial Term unless it pays the Supplier the Break Fee at the same time as it gives the notice of termination.
+
+18.4 During the Ramp-Up Period, clause 6.1 applies as if the reference to 15 Business Days were a reference to 25 Business Days.
+
+19. NOTICES
+
+19.1 Notices must be in writing and sent to the addresses below:
+
+Supplier: Attention: Marguerite Calloway, 18 Tannery Lane, Wetherill Park NSW 2164; email legal@kestrelwood-fab.com.au; phone (02) 9604 7731.
+
+Customer: Attention: General Counsel, Henrietta Osei-Lindqvist, Level 9, 240 Harcourt Street, Melbourne VIC 3000; email h.oseilindqvist@orrinvale.com.au; phone (03) 8611 2290.
+
+19.2 A notice sent by email is taken to be received at the time it is sent, unless the sender receives an automated message that it was not delivered.
+
+20. FORCE MAJEURE
+
+20.1 A party is not liable for a failure to perform an obligation (other than an obligation to pay money) to the extent the failure is caused by a Force Majeure Event.
+
+20.2 The Supplier's obligations under clause 6.1 are suspended for so long as a Force Majeure Event affecting the Supplier continues, and clause 11 does not apply to any delay caused by it.
+
+20.3 If a Force Majeure Event continues for more than 60 days, either party may terminate this Agreement by notice.
+
+21. GENERAL
+
+21.1 This Agreement is governed by the laws of New South Wales.
+
+21.2 This Agreement may be varied only in writing signed by both parties.
+
+21.3 Payments to the Supplier must be made to BSB 062-118, account number 1094 5521, account name Kestrelwood Fabrication Pty Ltd.
+
+SCHEDULE 1 - PRODUCTS AND PRICES
+
+Item 1: Stainless steel sterile tray trolley, model KT-400: $4,680 per unit.
+Item 2: Five-tier wire racking bay, model KR-5: $2,150 per unit.
+Item 3: Sealed tray system, model ST-12: $910 per unit.
+
+SCHEDULE 2 - PRICE ADJUSTMENT
+
+1. This Schedule applies despite clause 4.1.
+2. On each anniversary of the Commencement Date, the prices in Schedule 1 increase by the percentage change in the Consumer Price Index (All Groups, Sydney) over the previous 12 months.
+3. If the cost of 304-grade stainless steel increases by more than 15% in any quarter, the Supplier may increase the price of Item 1 by up to $380 per unit by giving 30 days' notice.
+
+SCHEDULE 3 - RAMP-UP ARRANGEMENTS
+
+1. During the Ramp-Up Period, the reference in clause 5.3 to $250,000 is to be read as a reference to $600,000, and the signature required is that of the Customer's Head of Procurement, Anika Brennan-Moss.
+2. During the Ramp-Up Period, the Customer must issue Purchase Orders with a total value of at least $1,200,000.
+
+EXECUTED as an agreement.
+
+Signed by Kestrelwood Fabrication Pty Ltd by its director Marguerite Calloway and its secretary Lionel Vasquez-Hart.
+
+Signed by Orrinvale Health Logistics Pty Ltd by its directors Ruth Adeyemi-Clarke and Felix Normanby.
+
+Signed by Marguerite Calloway in the presence of witness Joel Pritchard.
