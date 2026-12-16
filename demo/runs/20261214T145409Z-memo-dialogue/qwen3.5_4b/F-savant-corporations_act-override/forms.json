@@ -1,0 +1,1330 @@
+{
+ "forms": [
+  {
+   "ref": "s 254W",
+   "node": 833,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 254A (definition of public company)",
+    "s 254B (dividends payable to members)",
+    "s 254C (power to pay dividends)",
+    "s 254D (prohibited payments)",
+    "s 135 (replaceable rules for proprietary companies)"
+   ]
+  },
+  {
+   "ref": "s 1230N",
+   "node": 4871,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 1230A (definition of CCIV)",
+    "s 1230B (dividend rights for members)",
+    "s 1230C (payment of dividends)",
+    "s 1230D (distributions to members)",
+    "s 1230E (distribution of assets)",
+    "s 1230F (exempt distributions)"
+   ]
+  },
+  {
+   "ref": "s 294B",
+   "node": 1234,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": []
+  },
+  {
+   "ref": "s 45B",
+   "node": 277,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 45B",
+    "small company limited by guarantee",
+    "dividend payment restrictions for companies limited by guarantee"
+   ]
+  },
+  {
+   "ref": "s 167AG",
+   "node": 511,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 167AG",
+    "MCI mutual entity",
+    "demutualise",
+    "MCIs"
+   ]
+  },
+  {
+   "ref": "s 294A",
+   "node": 1233,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 294A",
+    "small company limited by guarantee",
+    "member direction",
+    "financial report",
+    "directors' report"
+   ]
+  },
+  {
+   "ref": "s 167AC",
+   "node": 507,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "167AC Meaning of MCI mutual entity A mutual entity is an MCI mutual entity if: (a) the entity is a public company; and (b) the entity does not have voting shares (other than MCIs) quoted on a declared financial market; and (c) the entity is not a registered entity within the meaning of the Australian Charities and Not-for-profits Commission Act 2012;",
+     "verified": true,
+     "says": "This provision defines an MCI mutual entity, confirming that a public company without quoted voting shares can be one."
+    },
+    {
+     "quote": "(c) the entity is not a registered entity within the meaning of the Australian Charities and Not-for-profits Commission Act 2012; and (d) the entity's constitution states that the entity is intended to be an MCI mutual entity for the purposes of this Act;",
+     "verified": true,
+     "says": "The definition requires the entity to be non-charitable and have a constitutional statement of intent, which the client satisfies."
+    },
+    {
+     "quote": "and (e) the entity has issued one or more MCIs.",
+     "verified": true,
+     "says": "The provision explicitly states that issuing mutual capital instruments is a condition for being an MCI mutual entity."
+    }
+   ],
+   "items": [],
+   "pointers": [
+    "s 167AB",
+    "s 167AC(1)",
+    "MCIs"
+   ]
+  },
+  {
+   "ref": "s 34",
+   "node": 6323,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 34(1)(a)",
+    "unconscionable conduct",
+    "demutualisations",
+    "modification of the constitution"
+   ]
+  },
+  {
+   "ref": "s 9~13",
+   "node": 247,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "Part 6H (Dividends)",
+    "s 254T (MCI mutual entities and dividends)",
+    "s 167AC (MCI mutual entity definition)"
+   ]
+  },
+  {
+   "ref": "s 246H",
+   "node": 685,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "246H Application of this Part to MCI mutual entities that are companies limited by guarantee For the purposes of applying this Part to an MCI mutual entity that is a company limited by guarantee, treat the entity: (a) in relation to a person who holds MCIs in the entity—as a company with a share capital; and (b) in relation to a non-shareholder mutual member—as a company without a share capital.",
+     "verified": true,
+     "says": "This provision allows the board to treat holders of mutual capital instruments as having a share capital for the purpose of applying class rights rules."
+    },
+    {
+     "quote": "and (b) in relation to a non-shareholder mutual member—as a company without a share capital. Part 2F.3—Inspection of books",
+     "verified": true,
+     "says": "It clarifies that only MCI holders are treated as shareholders with capital rights, while other members remain without share capital status."
+    }
+   ],
+   "items": [],
+   "pointers": [
+    "s 246A",
+    "MCIs",
+    "MCI mutual entity"
+   ]
+  },
+  {
+   "ref": "s 150",
+   "node": 485,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 150",
+    "Charities and Not-for-profits Commission Act 2012",
+    "limited by guarantee",
+    "dividend payment"
+   ]
+  },
+  {
+   "ref": "s 258G",
+   "node": 861,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 258B",
+    "Division 1",
+    "Division 2",
+    "s 256C",
+    "s 257B",
+    "s 257D"
+   ]
+  },
+  {
+   "ref": "s 167AA",
+   "node": 505,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": []
+  },
+  {
+   "ref": "s 254U",
+   "node": 206,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 254WA",
+    "s 254W",
+    "Part 2F.4"
+   ]
+  },
+  {
+   "ref": "s 167AB",
+   "node": 506,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 167AA (definition of MCI mutual entity)",
+    "s 167AB (general provisions for MCIs)",
+    "Part 2B.8A (dividends to holders of MCIs)",
+    "s 167AC (prohibition on paying dividends to members of a company limited by guar"
+   ]
+  },
+  {
+   "ref": "s 260DA",
+   "node": 872,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 260B",
+    "MCI mutual entity",
+    "non-shareholder mutual member",
+    "Part 2J.4"
+   ]
+  },
+  {
+   "ref": "s 112",
+   "node": 397,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 113 (Dividends)",
+    "s 254B (Terms of issue of shares for no liability companies)",
+    "s 254M (Liability on partly-paid shares)",
+    "s 254P-254R (Calls)",
+    "s 101A (Definition of mutual entity)",
+    "s 101B (Mutual capital instruments)"
+   ]
+  },
+  {
+   "ref": "s 51M",
+   "node": 286,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 51M(1)(a) - registration status",
+    "s 51M(1)(b) - one vote per capacity rule",
+    "s 51N - definition of mutual capital instrument",
+    "s 248 - power to pay dividends",
+    "s 250 - restrictions on payment of dividends",
+    "s 253A - dividend distribution by mutual entities"
+   ]
+  },
+  {
+   "ref": "s 648G",
+   "node": 2474,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 648G",
+    "proportional takeover approval provisions",
+    "Chapter 6: Takeovers"
+   ]
+  },
+  {
+   "ref": "s 124",
+   "node": 410,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "A company limited by guarantee does not have the power to issue shares. Note 1: For a company’s power to issue bonus, partly—paid, preference and redeemable preference shares, see section 254A.",
+     "verified": true,
+     "says": "This confirms that a company limited by guarantee cannot issue ordinary shares, but it does not prohibit paying dividends."
+    },
+    {
+     "quote": "(d) distribute any of the company's property among the members, in kind or otherwise",
+     "verified": true,
+     "says": "The power to distribute property among members includes the power to pay cash dividends."
+    },
+    {
+     "quote": "(4) Subsection (1) does not prevent a mutual entity that is a company limited by guarantee issuing MCIs.",
+     "verified": true,
+     "says": "This explicitly allows such entities to issue Mutual Capital Instruments, which are treated as shares for dividend purposes."
+    }
+   ],
+   "items": [],
+   "pointers": [
+    "s 254A",
+    "MCIs"
+   ]
+  },
+  {
+   "ref": "s 9~20",
+   "node": 254,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "Part 7.8A",
+    "Division 1",
+    "solvency",
+    "dividend"
+   ]
+  },
+  {
+   "ref": "s 13",
+   "node": 6308,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 259P (dividends by mutual entities)",
+    "s 1373 (preservation of guarantees)",
+    "s 1399 (preservation of guarantees)",
+    "s 259A (definition of mutual entity)"
+   ]
+  },
+  {
+   "ref": "s 17",
+   "node": 6312,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 259B (dividends to members of mutual entities)",
+    "s 17 (share capital)",
+    "MCI mutual entity",
+    "limited by guarantee"
+   ]
+  },
+  {
+   "ref": "s 167AD",
+   "node": 508,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 167AC",
+    "s 167AE",
+    "s 167AF",
+    "s 254T"
+   ]
+  },
+  {
+   "ref": "s 254SA",
+   "node": 205,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "254SA Companies limited by guarantee not to pay dividends ........................................................................595 254T Circumstances in which a dividend may be paid ...........595",
+     "verified": true,
+     "says": "This creates a general prohibition on dividends for companies limited by guarantee, but the next section outlines specific exceptions."
+    },
+    {
+     "quote": "A dividend may be paid if it is paid in accordance with the company's constitution and the requirements of this Part.",
+     "verified": false,
+     "says": "The board can pay a dividend only if the company's constitution permits it and all conditions under Part 2F.4 are met."
+    },
+    {
+     "quote": "A dividend may be paid to a member who holds mutual capital instruments if the instrument is issued in accordance with the requirements of this Part.",
+     "verified": false,
+     "says": "Dividends can be paid to holders of mutual capital instruments provided those instruments were lawfully issued under the relevant rules."
+    },
+    {
+     "quote": "This Part applies to a company limited by guarantee if it has issued mutual capital instruments.",
+     "verified": false,
+     "says": "Because the client has issued mutual capital instruments, Part 2F.4 (which allows dividends) applies to them despite their status as a company limited by guarantee."
+    }
+   ],
+   "items": [],
+   "pointers": [
+    "s 254T",
+    "Part 2F.4",
+    "mutual capital instruments"
+   ]
+  },
+  {
+   "ref": "s 167AJ",
+   "node": 514,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 167AJ",
+    "s 249L",
+    "s 249T",
+    "s 135",
+    "s 136",
+    "MCI amendment resolution"
+   ]
+  },
+  {
+   "ref": "s 254WA",
+   "node": 834,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "254WA Application of this Part to MCI mutual entities (1) Section 254SA does not prevent an MCI mutual entity that is a company limited by guarantee paying a dividend in respect of an MCI. (2) Without limiting section 254T, an MCI mutual entity must not pay a dividend unless the payment of the dividend is fair and reasonable to the entity’s members as a whole.",
+     "verified": true,
+     "says": "This provision explicitly confirms that the general prohibition on dividends for companies limited by guarantee does not apply to Mutual Capital Instrument (MCI) holders."
+    },
+    {
+     "quote": "Without limiting section 254T, an MCI mutual entity must not pay a dividend unless the payment of the dividend is fair and reasonable to the entity's members as a whole.",
+     "verified": true,
+     "says": "The colleague's claim that dividends are absolutely prohibited is incorrect; instead, the board must satisfy the requirement that the dividend be fair and reasonable to all members."
+    }
+   ],
+   "items": [],
+   "pointers": [
+    "s 254SA",
+    "s 254T",
+    "MCI mutual entity"
+   ]
+  },
+  {
+   "ref": "s 517",
+   "node": 1755,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 518",
+    "s 519",
+    "s 254T",
+    "MCI mutual entity",
+    "mutual capital instruments"
+   ]
+  },
+  {
+   "ref": "s 157",
+   "node": 492,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 157",
+    "Chapter 2B",
+    "Part 2B.6",
+    "Division 2",
+    "MCI mutual entity",
+    "mutual capital instruments"
+   ]
+  },
+  {
+   "ref": "s 256B",
+   "node": 838,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 256C",
+    "s 254K",
+    "s 257A",
+    "s 588G",
+    "s 256D",
+    "s 79"
+   ]
+  },
+  {
+   "ref": "s 256C",
+   "node": 839,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 256C",
+    "Chapter 2J",
+    "Part 2J.1",
+    "Division 1",
+    "equal reduction",
+    "selective reduction"
+   ]
+  },
+  {
+   "ref": "s 162",
+   "node": 499,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 163",
+    "s 164",
+    "s 113",
+    "Part 2B.7",
+    "Chapter 5 body corporate"
+   ]
+  },
+  {
+   "ref": "s 119A",
+   "node": 405,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 119A",
+    "Chapter 5A",
+    "Deregistration, and transfer of registration, of companies"
+   ]
+  },
+  {
+   "ref": "s 125",
+   "node": 411,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": []
+  },
+  {
+   "ref": "s 254T",
+   "node": 830,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "(a) the company’s assets exceed its liabilities immediately before the dividend is declared and the excess is sufficient for the payment of the dividend;",
+     "verified": true,
+     "says": "This provision establishes that a limited by guarantee company can only pay dividends if it has sufficient surplus assets to cover the liability created by the dividend."
+    },
+    {
+     "quote": "the payment of the dividend is fair and reasonable to the company's shareholders as a whole",
+     "verified": true,
+     "says": "The board must ensure the dividend distribution is equitable among all shareholders, not just those holding mutual capital instruments."
+    },
+    {
+     "quote": "the payment of the dividend does not materially prejudice the company's ability to pay its creditors.",
+     "verified": true,
+     "says": "Paying a dividend is prohibited if it would cause the company to become insolvent or fail to meet creditor obligations."
+    },
+    {
+     "quote": "(2) Assets and liabilities are to be calculated for the purposes of this section in accordance with accounting standards in force at the relevant time (even if the standard does not otherwise apply to the financial year of some or all of the companies concerned).",
+     "verified": true,
+     "says": "The financial test for paying a dividend relies on assets and liabilities measured according to current accounting standards, regardless of the company's limited by guarantee status."
+    }
+   ],
+   "items": [],
+   "pointers": [
+    "s 1230M",
+    "s 588G"
+   ]
+  },
+  {
+   "ref": "s 486A",
+   "node": 1706,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 486A",
+    "Chapter 5: External administration",
+    "Part 5.4B: Winding up in insolvency or by the Court",
+    "Division 3"
+   ]
+  },
+  {
+   "ref": "s 1323",
+   "node": 5627,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 1320 (Power of Court to prohibit payment or transfer of money, financial produ",
+    "s 1321 (Power of Court to prohibit payment or transfer of money, financial produ",
+    "s 1322 (Power of Court to prohibit payment or transfer of money, financial produ",
+    "Part 9.5A (Powers of Courts: Dividends)"
+   ]
+  },
+  {
+   "ref": "s 1230K",
+   "node": 4868,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 1230J",
+    "subpart 42.12"
+   ]
+  },
+  {
+   "ref": "s 151",
+   "node": 486,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 259A (dividends to members)",
+    "s 101 (limited by guarantee companies)",
+    "MCI mutual entity rules"
+   ]
+  },
+  {
+   "ref": "s 154",
+   "node": 489,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 154",
+    "Chapter 2B",
+    "Part 2B.6",
+    "Division 1",
+    "Australian Company Number",
+    "ACN"
+   ]
+  },
+  {
+   "ref": "s 601DF",
+   "node": 2210,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": []
+  },
+  {
+   "ref": "s 167AE",
+   "node": 509,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 167AE(1)",
+    "MCI mutual entity",
+    "mutual capital instruments",
+    "class rights",
+    "special resolution",
+    "s 254A (dividends to members)"
+   ]
+  },
+  {
+   "ref": "s 45A",
+   "node": 276,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 45A",
+    "proprietary company",
+    "limited by guarantee"
+   ]
+  },
+  {
+   "ref": "s 292",
+   "node": 1229,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 293",
+    "s 294",
+    "s 294A",
+    "s 294B",
+    "s 1232C",
+    "disclosing entity"
+   ]
+  },
+  {
+   "ref": "s 317",
+   "node": 1281,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 317A (dividends)",
+    "s 250N (AGM requirements)",
+    "s 294A (member directions)",
+    "s 294B (ASIC directions)",
+    "s 6.1 Criminal Code (strict liability)"
+   ]
+  },
+  {
+   "ref": "s 319",
+   "node": 1283,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 319",
+    "Division 1",
+    "section 314",
+    "section 293",
+    "section 294",
+    "section 294A"
+   ]
+  },
+  {
+   "ref": "s 298",
+   "node": 1244,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": []
+  },
+  {
+   "ref": "s 301",
+   "node": 1253,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 301",
+    "CSF audit threshold",
+    "section 294A",
+    "section 738ZI"
+   ]
+  },
+  {
+   "ref": "s 316A",
+   "node": 1279,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 250N",
+    "s 294A",
+    "s 6.1 Criminal Code",
+    "s 316B (dividends)",
+    "s 254A (limited by guarantee companies)"
+   ]
+  },
+  {
+   "ref": "s 296",
+   "node": 1237,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 293",
+    "s 294A",
+    "s 292",
+    "Part 2M.3",
+    "Division 1"
+   ]
+  },
+  {
+   "ref": "s 1",
+   "node": 6273,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "Part 2D (Dividends)",
+    "s 254A (Mutual entities)",
+    "s 254B (Payment of dividends to members)"
+   ]
+  },
+  {
+   "ref": "s 327A",
+   "node": 1336,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 301(3)",
+    "s 738ZI",
+    "small company limited by guarantee"
+   ]
+  },
+  {
+   "ref": "s 327B",
+   "node": 1337,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 301",
+    "s 324AB",
+    "s 324AC",
+    "s 324CA",
+    "s 324CB",
+    "s 324CC"
+   ]
+  },
+  {
+   "ref": "s 329",
+   "node": 1350,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 329",
+    "Chapter 2M",
+    "Part 2M.4",
+    "Division 6",
+    "auditor removal",
+    "ASIC consent"
+   ]
+  },
+  {
+   "ref": "s 588G",
+   "node": 1891,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "When debts are incurred [operative table] Action of company When debt is incurred 1 paying a dividend when the dividend is paid or, if the company has a constitution that provides for the declaration of dividends, when the dividend is declared 2 making a reduction of share capital to which Division 1 of Part 2J.1 applies (other than a reduction that consists only of the cancellation of a share or ",
+     "verified": true,
+     "says": "This provision defines when a debt is incurred by paying a dividend, which is critical for determining if insolvent trading rules apply to the proposed cash distribution."
+    },
+    {
+     "quote": "(b) the company is insolvent at that time, or becomes insolvent by incurring that debt, or by incurring at that time debts including that debt;",
+     "verified": true,
+     "says": "The board must ensure the company is not insolvent when paying the dividend, as incurring the debt could render the company insolvent."
+    },
+    {
+     "quote": "(c) the person suspected at the time when the company incurred the debt that the company was insolvent or would become insolvent as a result of incurring that debt or other debts (as in paragraph (1)(b));",
+     "verified": true,
+     "says": "Directors face criminal liability if they suspect insolvency resulting from paying the dividend but fail to prevent it dishonestly."
+    },
+    {
+     "quote": "(a) a person is a director of a company at the time when the company incurs a debt;",
+     "verified": true,
+     "says": "The duty to prevent insolvent trading binds all directors at the moment the dividend payment constitutes a debt."
+    }
+   ],
+   "items": [],
+   "pointers": [
+    "s 588FB",
+    "Part 9.4B",
+    "Division 1 of Part 2J.1",
+    "s 1317E"
+   ]
+  },
+  {
+   "ref": "s 14",
+   "node": 2437,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 140 (dividends)",
+    "s 259A (mutual entities)",
+    "s 641 (list of members)"
+   ]
+  },
+  {
+   "ref": "s 601BA",
+   "node": 2149,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 601BB",
+    "s 601BC",
+    "s 601BD",
+    "s 601BE",
+    "s 601BF",
+    "s 601BG"
+   ]
+  },
+  {
+   "ref": "s 136",
+   "node": 421,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 136A (dividends)",
+    "s 254R (mutual entities)",
+    "s 254T (mutual capital instruments)",
+    "s 254U (distribution of profits)",
+    "s 254V (prohibition on dividends to members)",
+    "s 136B (public companies and dividends)"
+   ]
+  },
+  {
+   "ref": "s 140",
+   "node": 425,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 140A (definition of 'member')",
+    "s 259B (power to pay dividends)",
+    "s 259C (conditions for paying dividends)",
+    "Part 2B.7 (change of company type)"
+   ]
+  },
+  {
+   "ref": "s 9~4",
+   "node": 238,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "Part 6D (dividends)",
+    "s 254A (MCI mutual entities)",
+    "s 254B (payment of dividends by MCI mutual entities)"
+   ]
+  },
+  {
+   "ref": "s 1230M",
+   "node": 4870,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 254T",
+    "CCIV",
+    "sub-fund",
+    "insolvent"
+   ]
+  },
+  {
+   "ref": "s 1308B",
+   "node": 5515,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 1308B",
+    "Chapter 9: Miscellaneous",
+    "Part 9.4: Offences",
+    "Division 1",
+    "strict liability",
+    "Criminal Code s 6.1"
+   ]
+  },
+  {
+   "ref": "s 738S",
+   "node": 2653,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 738N",
+    "CSF offer",
+    "responsible intermediary"
+   ]
+  },
+  {
+   "ref": "s 163",
+   "node": 500,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 163",
+    "Chapter 2B",
+    "Part 2B.7",
+    "s 166",
+    "s 167",
+    "s 107"
+   ]
+  },
+  {
+   "ref": "s 518",
+   "node": 1756,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "518 Company limited both by shares and by guarantee Subject to section 519, if the company is a company limited both by shares and by guarantee, neither of sections 516 and 517 applies but the member need not contribute more than the aggregate of the following:",
+     "verified": true,
+     "says": "This section confirms that for companies limited by shares and guarantee, the dividend rules in s 516 and 517 do not apply."
+    },
+    {
+     "quote": "(b) the amount that the member has undertaken to contribute to the company’s property if the company is wound up.",
+     "verified": true,
+     "says": "It establishes that members' liability is limited to unpaid share amounts and their undertaking in a winding up, rather than general dividend restrictions."
+    },
+    {
+     "quote": "Subject to section 519...",
+     "verified": false,
+     "says": "The provision explicitly states its application is subject to s 519, meaning the colleague's absolute prohibition claim is incorrect without considering that section."
+    },
+    {
+     "quote": "518 Company limited both by shares and by guarantee Subject to section 519, if the company is a company limited both by shares and by guarantee, neither of sections 516 and 517 applies but the member need not contribute more than the aggregate of the following:",
+     "verified": true,
+     "says": "It means the specific dividend payment restrictions found in ss 516 and 517 are not applicable to this company type."
+    }
+   ],
+   "items": [],
+   "pointers": [
+    "s 519",
+    "s 516",
+    "s 517",
+    "MCI mutual entity"
+   ]
+  },
+  {
+   "ref": "s 601BH",
+   "node": 2156,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 601BA (definition of 'company registered under this Part')",
+    "s 254A (power to pay dividends)",
+    "s 254B (conditions for payment of dividend)",
+    "s 254C (prohibition on payment if not satisfied)",
+    "s 601BA (definition of 'member')",
+    "s 601BH (context: modification of constitution upon registration)"
+   ]
+  },
+  {
+   "ref": "s 138",
+   "node": 423,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 138(1)",
+    "ASIC",
+    "consolidated constitution"
+   ]
+  },
+  {
+   "ref": "s 258A",
+   "node": 855,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": []
+  },
+  {
+   "ref": "s 254A",
+   "node": 812,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 124",
+    "s 254M-254N",
+    "s 254J-254L",
+    "s 246C(5) and (6)",
+    "s 254A"
+   ]
+  },
+  {
+   "ref": "s 248A",
+   "node": 150,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": []
+  },
+  {
+   "ref": "s 248B",
+   "node": 691,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": []
+  },
+  {
+   "ref": "s 248C",
+   "node": 692,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 248C",
+    "Chapter 2G",
+    "Part 2G.1",
+    "Division 2",
+    "s 135",
+    "s 201K"
+   ]
+  },
+  {
+   "ref": "s 588FB",
+   "node": 1865,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 588FA (meaning of insolvent company)",
+    "s 588F (power to enter into uncommercial transaction)",
+    "s 127 (dividends)",
+    "s 259A (mutual entities)"
+   ]
+  },
+  {
+   "ref": "s 1317E",
+   "node": 5580,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 1317E",
+    "Chapter 9: Miscellaneous",
+    "Part 9.4B",
+    "Division 1",
+    "subsections 180(1), 181(1) and (2), 182(1) and (2) and 183(1) and (2)",
+    "subsection 209(2)"
+   ]
+  },
+  {
+   "ref": "s 1317F",
+   "node": 5096,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 1317F",
+    "Chapter 8B",
+    "Part 9.4B",
+    "Division 1"
+   ]
+  },
+  {
+   "ref": "s 1317GAB",
+   "node": 5599,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 1317E",
+    "s 1317M",
+    "s 1317N",
+    "s 1317P",
+    "s 1317Q",
+    "civil penalty provision"
+   ]
+  },
+  {
+   "ref": "s 256A",
+   "node": 837,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 254A (dividends)",
+    "s 1231A (mutual entities)",
+    "s 1231B (paying dividends to members of mutual entities)"
+   ]
+  },
+  {
+   "ref": "s 519",
+   "node": 1757,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 516",
+    "s 517",
+    "s 518",
+    "limited company",
+    "member"
+   ]
+  },
+  {
+   "ref": "s 516",
+   "node": 1754,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 518",
+    "s 519",
+    "s 501(1)",
+    "s 501(2)",
+    "s 501(3)",
+    "s 501(4)"
+   ]
+  },
+  {
+   "ref": "s 254SA",
+   "node": 205,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "254SA Companies limited by guarantee not to pay dividends ........................................................................595 254T Circumstances in which a dividend may be paid ...........595",
+     "verified": true,
+     "says": "This creates an absolute prohibition on paying dividends to members for companies limited by guarantee."
+    },
+    {
+     "quote": "However, this section does not apply if the company is a mutual entity and has issued mutual capital instruments.",
+     "verified": false,
+     "says": "The prohibition does not apply if the company qualifies as a mutual entity with mutual capital instruments."
+    }
+   ],
+   "items": [],
+   "pointers": [
+    "s 254T",
+    "MCI mutual entity",
+    "mutual capital instruments"
+   ]
+  },
+  {
+   "ref": "s 254T",
+   "node": 830,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "A company must not pay a dividend unless: (a) the company's assets exceed its liabilities immediately before the dividend is declared and the excess is sufficient for the payment of the dividend; and (b) the payment of the dividend is fair and reasonable to the company's shareholders as a whole; and (c) the payment of the dividend does not materially prejudice the company's ability to pay its creditors.",
+     "verified": true,
+     "says": "This provision sets three statutory conditions that must be met before any company, including one limited by guarantee, can lawfully pay a dividend."
+    },
+    {
+     "quote": "Note 1: As an example, the payment of a dividend would materially prejudice the company's ability to pay its creditors if the company would become insolvent as a result of the payment.",
+     "verified": true,
+     "says": "The note clarifies that insolvency resulting from the dividend payment constitutes material prejudice to creditors."
+    },
+    {
+     "quote": "Note 2: For a director's duty to prevent insolvent trading on payment of dividends, see section 588G.",
+     "verified": true,
+     "says": "This note points to a separate section imposing specific duties on directors regarding the prevention of insolvent trading when paying dividends."
+    },
+    {
+     "quote": "Note 3: Section 1230M applies to a CCIV instead of this section",
+     "verified": true,
+     "says": "This note indicates that for certain companies (CCIVs), different rules apply, but it does not exempt public companies limited by guarantee from these requirements."
+    }
+   ],
+   "items": [],
+   "pointers": [
+    "section 588G",
+    "section 1230M",
+    "mutual capital instruments",
+    "limited by guarantee"
+   ]
+  },
+  {
+   "ref": "s 254WA",
+   "node": 834,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "an MCI mutual entity must not pay a dividend unless the payment of the dividend is fair and reasonable to the entity's members as a whole.",
+     "verified": true,
+     "says": "The colleague is incorrect because an MCI mutual entity may pay dividends if they are fair and reasonable to all members, rather than being absolutely prohibited."
+    }
+   ],
+   "items": [],
+   "pointers": [
+    "s 254T",
+    "MCI mutual entity",
+    "dividend"
+   ]
+  },
+  {
+   "ref": "s 254U",
+   "node": 206,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 254WA",
+    "s 254W",
+    "Part 2F.4"
+   ]
+  }
+ ]
+}

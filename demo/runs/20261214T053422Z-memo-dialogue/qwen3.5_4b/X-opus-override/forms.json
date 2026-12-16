@@ -1,0 +1,2303 @@
+{
+ "forms": [
+  {
+   "ref": "s 250N",
+   "node": 744,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 738ZI",
+    "National Greenhouse and Energy Reporting Act",
+    "managed investment scheme",
+    "super fund"
+   ]
+  },
+  {
+   "ref": "s 325",
+   "node": 1335,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "CSF audit threshold",
+    "sustainability reporting thresholds",
+    "National Greenhouse and Energy Reporting Act"
+   ]
+  },
+  {
+   "ref": "s 588FE",
+   "node": 1870,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 588FE",
+    "Chapter 5: External administration",
+    "Part 5.7B",
+    "Division 2"
+   ]
+  },
+  {
+   "ref": "s 588FF",
+   "node": 1872,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 588FE",
+    "s 588FDA",
+    "National Greenhouse and Energy Reporting Act"
+   ]
+  },
+  {
+   "ref": "s 588FGAA",
+   "node": 1874,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 588FE",
+    "s 588FF"
+   ]
+  },
+  {
+   "ref": "s 596A",
+   "node": 1938,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 596A",
+    "Chapter 5: External administration",
+    "Part 8B.6",
+    "Division 1"
+   ]
+  },
+  {
+   "ref": "s 597A",
+   "node": 1945,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 596A",
+    "s 596B",
+    "s 513C",
+    "s 513CA"
+   ]
+  },
+  {
+   "ref": "s 833E",
+   "node": 3277,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "National Greenhouse and Energy Reporting Act",
+    "sustainability reporting thresholds",
+    "Chapter 7: Financial services and markets"
+   ]
+  },
+  {
+   "ref": "s 922E",
+   "node": 3701,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 922D",
+    "subpart 42.12"
+   ]
+  },
+  {
+   "ref": "s 922F",
+   "node": 3702,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 922D",
+    "s 913C",
+    "s 921B",
+    "s 916B",
+    "s 922H",
+    "s 922G"
+   ]
+  },
+  {
+   "ref": "s 1100V",
+   "node": 4603,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 1100K",
+    "ESS interests",
+    "employee share scheme"
+   ]
+  },
+  {
+   "ref": "s 1237V",
+   "node": 4984,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "Chapter 8B: Corporate collective investment vehicles",
+    "Part 8B.6: External administration and deregistration",
+    "Division 5",
+    "subsection 1224F(1)",
+    "relation-back day"
+   ]
+  },
+  {
+   "ref": "s 1414",
+   "node": 5742,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 795B",
+    "s 796A",
+    "s 793A",
+    "Part 7.5",
+    "FSR commencement"
+   ]
+  },
+  {
+   "ref": "s 1417",
+   "node": 5745,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "section 791A",
+    "FSR commencement",
+    "National Greenhouse and Energy Reporting Act"
+   ]
+  },
+  {
+   "ref": "s 1418",
+   "node": 5746,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "section 791A",
+    "FSR commencement",
+    "declaration of exemption",
+    "Part 7.2",
+    "Part 8.2"
+   ]
+  },
+  {
+   "ref": "s 1420",
+   "node": 5748,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "section 791A",
+    "FSR commencement",
+    "old Corporations Act",
+    "subpart 42.12"
+   ]
+  },
+  {
+   "ref": "s 1421",
+   "node": 5749,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "FSR commencement",
+    "section 791A",
+    "Part 7.2",
+    "National Greenhouse and Energy Reporting Act"
+   ]
+  },
+  {
+   "ref": "s 1422",
+   "node": 5750,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "section 791A",
+    "FSR commencement",
+    "National Greenhouse and Energy Reporting Act"
+   ]
+  },
+  {
+   "ref": "s 1426",
+   "node": 5756,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "section 824B",
+    "section 825A",
+    "section 822A",
+    "FSR commencement"
+   ]
+  },
+  {
+   "ref": "s 1428",
+   "node": 5758,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "section 820A",
+    "FSR commencement",
+    "subsection 825A(2)",
+    "the amended Corporations Act"
+   ]
+  },
+  {
+   "ref": "s 1431",
+   "node": 5771,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "(other than section 992A) of the amended Corporations Act (the relevant new legislation) do not apply to a regulated principal and their regulated activities during the period (the transition period) starting on the FSR commencement and ending when the first of the following events occurs:",
+     "verified": true,
+     "says": "This provision exempts regulated principals from Parts 7.6, 7.7, and 7.8 (which contain sustainability reporting obligations) until specific events occur."
+    },
+    {
+     "quote": "(other than section 992A) of the amended Corporations Act (the relevant new legislation) do not apply to a regulated principal and their regulated activities during the period (the transition period) starting on the FSR commencement and ending when the first of the following events occurs:",
+     "verified": true,
+     "says": "The exemption from sustainability reporting applies for exactly two years from the FSR commencement date unless another event happens first."
+    },
+    {
+     "quote": "(other than section 992A) of the amended Corporations Act (the relevant new legislation) do not apply to a regulated principal and their regulated activities during the period (the transition period) starting on the FSR commencement and ending when the first of the following events occurs:",
+     "verified": true,
+     "says": "The obligation to prepare a sustainability report begins immediately if the company gets a specific licence before the two-year period ends."
+    },
+    {
+     "quote": "Because of section 1441, a regulated principal whose transition period has not ended (and so who is not required to comply with the relevant new legislation) may nonetheless be required to comply with obligations under Part 7.9 of the amended Corporations Act.",
+     "verified": true,
+     "says": "Even during the transition period, companies might still need to comply with Part 7.9 obligations if they meet certain criteria."
+    }
+   ],
+   "items": [],
+   "pointers": [
+    "FSR commencement",
+    "section 913B",
+    "subsection 911A(2)",
+    "Part 7.9",
+    "section 1441"
+   ]
+  },
+  {
+   "ref": "s 1436A",
+   "node": 5777,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "FSR commencement",
+    "Insurance (Agents and Brokers) Act 1984",
+    "section 10 of the Insurance (Agents and Brokers) Act 1984",
+    "section 913B"
+   ]
+  },
+  {
+   "ref": "s 1438",
+   "node": 5779,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "FSR commencement",
+    "Part 7.9",
+    "section 1017C",
+    "section 1017DA",
+    "section 1017E",
+    "section 1017F"
+   ]
+  },
+  {
+   "ref": "s 1482",
+   "node": 5821,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "National Greenhouse and Energy Reporting Act",
+    "s 1482G",
+    "s 1482H"
+   ]
+  },
+  {
+   "ref": "s 1510B",
+   "node": 5853,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "Schedule 1 to the amending Act",
+    "subpart 42.12"
+   ]
+  },
+  {
+   "ref": "s 1546E",
+   "node": 5902,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 921D",
+    "s 922HA",
+    "s 922HB",
+    "s 922HC",
+    "s 922N",
+    "s 922Q"
+   ]
+  },
+  {
+   "ref": "s 1546H",
+   "node": 5906,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 921ZC",
+    "s 921X"
+   ]
+  },
+  {
+   "ref": "s 1549",
+   "node": 5925,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 300A",
+    "Schedule 1 to the amending Act",
+    "Part 10.24A"
+   ]
+  },
+  {
+   "ref": "s 1671D",
+   "node": 6062,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 912DAD",
+    "Schedule 11"
+   ]
+  },
+  {
+   "ref": "s 1673C",
+   "node": 6069,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "Part 7.7A",
+    "Subdivision B of Division 3",
+    "section 962G",
+    "section 962H",
+    "section 1350"
+   ]
+  },
+  {
+   "ref": "s 250T",
+   "node": 753,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 250PA",
+    "National Greenhouse and Energy Reporting Act",
+    "s 401AA"
+   ]
+  },
+  {
+   "ref": "s 294A",
+   "node": 1233,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 294A(1)(a)",
+    "s 316A"
+   ]
+  },
+  {
+   "ref": "s 298",
+   "node": 1244,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 295",
+    "s 297",
+    "s 298A",
+    "s 301",
+    "s 406"
+   ]
+  },
+  {
+   "ref": "s 316B",
+   "node": 1280,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 316A",
+    "s 319",
+    "subpart 42.12"
+   ]
+  },
+  {
+   "ref": "s 317",
+   "node": 1281,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 317A (preparation of sustainability report)",
+    "s 317B (who must prepare the report)",
+    "s 317C (content of the report)",
+    "s 317D (timing of preparation)",
+    "s 317E (laying before AGM)",
+    "s 250N (AGM requirements for proprietary companies)"
+   ]
+  },
+  {
+   "ref": "s 318",
+   "node": 1282,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 315",
+    "National Greenhouse and Energy Reporting Act",
+    "s 407A"
+   ]
+  },
+  {
+   "ref": "s 319",
+   "node": 1283,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "Division 1",
+    "section 314",
+    "section 292(2)(c)",
+    "section 6.1 of the Criminal Code"
+   ]
+  },
+  {
+   "ref": "s 321",
+   "node": 1285,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "Division 1",
+    "Division 2",
+    "s 320",
+    "National Greenhouse and Energy Reporting Act",
+    "s 404H"
+   ]
+  },
+  {
+   "ref": "s 323B",
+   "node": 1289,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 323A",
+    "disclosing entity",
+    "controlled entity"
+   ]
+  },
+  {
+   "ref": "s 323C",
+   "node": 1290,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 323C",
+    "Chapter 2M",
+    "Part 2M.3",
+    "Division 6"
+   ]
+  },
+  {
+   "ref": "s 323DAA",
+   "node": 1293,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 323DAA",
+    "Chapter 2M",
+    "Division 7",
+    "Division 8"
+   ]
+  },
+  {
+   "ref": "s 324BB",
+   "node": 1304,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 300 (Sustainability reporting)",
+    "s 301 (Companies that must prepare sustainability report)",
+    "s 302 (Companies that must prepare climate statement)",
+    "s 304 (Reporting thresholds)",
+    "s 305 (Exemptions from reporting requirements)"
+   ]
+  },
+  {
+   "ref": "s 342C",
+   "node": 1391,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 340(1)",
+    "s 341(1)",
+    "s 296E",
+    "s 301A"
+   ]
+  },
+  {
+   "ref": "s 715",
+   "node": 2603,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "National Greenhouse and Energy Reporting Act",
+    "sustainability reporting thresholds",
+    "Chapter 6D"
+   ]
+  },
+  {
+   "ref": "s 1017C",
+   "node": 4359,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 1017C",
+    "superannuation product",
+    "RSA",
+    "concerned person",
+    "employer-sponsor",
+    "registrable superannuation entity"
+   ]
+  },
+  {
+   "ref": "s 1232G",
+   "node": 4901,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "Part 2M.3",
+    "Division 3 of Part 2M.3",
+    "section 1232C(1)",
+    "section 1232F",
+    "section 307",
+    "section 311"
+   ]
+  },
+  {
+   "ref": "s 1232L",
+   "node": 4905,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "Chapter 8B: Corporate collective investment vehicles",
+    "Part 8B.4: Corporate finance, financial reporting and sustainability reporting f",
+    "Division 4",
+    "section 318",
+    "section 315",
+    "section 1232J"
+   ]
+  },
+  {
+   "ref": "s 1707DA",
+   "node": 6233,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "section 292A",
+    "section 1707C",
+    "subpart 42.12"
+   ]
+  },
+  {
+   "ref": "s 292A",
+   "node": 1230,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "(1) Subject to subsection (2), an entity must prepare a sustainability report for a financial year if:",
+     "verified": true,
+     "says": "The CFO is correct that the company must prepare a sustainability report because it meets the thresholds in subsection (3)."
+    },
+    {
+     "quote": "This subsection applies to an entity for a financial year if it satisfies at least 2 of the following paragraphs: (a) consolidated revenue... $50 million; (b) consolidated gross assets... $25 million; (c)... 100 employees.",
+     "verified": false,
+     "says": "The company exceeds all three thresholds ($140m revenue, $90m assets, 220 employees), satisfying the requirement to prepare a report."
+    },
+    {
+     "quote": "Note: For financial years commencing before 1 July 2027, only certain entities are required to prepare a sustainability report: see Part 10.77. (2) Despite subsection (1), if: (a) the accounting standards require an entity (the parent) to prepare financial statements in relation to a consolidated entity for the financial year;",
+     "verified": true,
+     "says": "The provision explicitly states that for the current year (commencing 1 July 2026), the general threshold rules apply."
+    },
+    {
+     "quote": "then: (c) the parent is the only entity in the consolidated entity that must prepare a sustainability report for the financial year;",
+     "verified": true,
+     "says": "Since the company is a large proprietary group, the parent company alone bears the obligation to prepare the consolidated sustainability report."
+    }
+   ],
+   "items": [],
+   "pointers": [
+    "Part 10.77",
+    "regulations made for the purposes of paragraph 45A(2)(a)",
+    "regulations made for the purposes of paragraph 45A(2)(b)",
+    "regulations made for the purposes of paragraph 45A(2)(c)"
+   ]
+  },
+  {
+   "ref": "s 296B",
+   "node": 1239,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 296A",
+    "National Greenhouse and Energy Reporting Act 2007"
+   ]
+  },
+  {
+   "ref": "s 285",
+   "node": 1215,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "Under this Chapter: (a) all companies... must keep financial records; and (b) some must keep sustainability records; and (c) some must prepare financial reports; and (d) some must prepare sustainability reports.",
+     "verified": false,
+     "says": "This provision states that only 'some' entities must prepare sustainability reports, implying a threshold exists rather than applying to all companies."
+    },
+    {
+     "quote": "All those that have to prepare financial reports or sustainability reports have to prepare them annually; disclosing entities have to prepare half-year financial reports as well. (1AA) The following table sets out what is involved in annual financial and sustainability reporting: Annual financial and sustainability reporting for companies, registered schemes, registrable superannuation entities and disclosing entities steps sections comments 1 prepare financial report s.",
+     "verified": true,
+     "says": "The provision confirms the annual frequency for sustainability reports but does not define who qualifies as 'some'."
+    },
+    {
+     "quote": "Application to disclosing entities (2) This Chapter covers all disclosing entities: (a) incorporated or formed in Australia; and (b) whether or not they are companies or registered schemes. Application to registered schemes (3) For the purposes of applying this Chapter to a registered scheme: (a) the scheme’s responsible entity is responsible for the performance of obligations in respect of the scheme;",
+     "verified": true,
+     "says": "It confirms the company is covered by the Chapter but does not specify the reporting thresholds for sustainability reports."
+    }
+   ],
+   "items": [],
+   "pointers": [
+    "s. 285A",
+    "National Greenhouse and Energy Reporting Act"
+   ]
+  },
+  {
+   "ref": "s 296D",
+   "node": 1241,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 296B",
+    "National Greenhouse and Energy Reporting Act",
+    "Climate Change Act 2022"
+   ]
+  },
+  {
+   "ref": "s 301A",
+   "node": 1254,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "Part 10.77",
+    "Division 3",
+    "s 409M"
+   ]
+  },
+  {
+   "ref": "s 301",
+   "node": 1253,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 301ZC (Sustainability reporting)",
+    "s 301ZA (Thresholds for sustainability reporting)",
+    "s 301ZB (Companies required to prepare sustainability report)"
+   ]
+  },
+  {
+   "ref": "s 10",
+   "node": 383,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "section 45A",
+    "sections 286—301",
+    "National Greenhouse and Energy Reporting Act"
+   ]
+  },
+  {
+   "ref": "s 1707B",
+   "node": 6230,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 292A",
+    "s 296B",
+    "National Greenhouse and Energy Reporting Act 2007"
+   ]
+  },
+  {
+   "ref": "s 314",
+   "node": 1274,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "(1) A company, registered scheme or disclosing entity must report to members for a financial year by providing either of the following in accordance with subsection (1AE) or (1AF):",
+     "verified": true,
+     "says": "This section mandates that companies provide both a financial report and a sustainability report to members."
+    },
+    {
+     "quote": "(1) A company, registered scheme or disclosing entity must report to members for a financial year by providing either of the following in accordance with subsection (1AE) or (1AF):",
+     "verified": true,
+     "says": "The obligation applies to all companies, including proprietary ones, regardless of size or employee count."
+    },
+    {
+     "quote": "(2) A concise report for a financial year consists of:",
+     "verified": true,
+     "says": "Even if a company chooses the 'concise report' option, it must still include a sustainability report."
+    }
+   ],
+   "items": [],
+   "pointers": [
+    "s 314A (thresholds)",
+    "s 298 to 300A (directors' report)",
+    "s 738ZI (public company definition)",
+    "CSF shareholders"
+   ]
+  },
+  {
+   "ref": "s 292",
+   "node": 1229,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "A financial report and a directors' report must be prepared for each financial year by: (a) all disclosing entities; and (b) all public companies; and (c) all large proprietary companies;",
+     "verified": true,
+     "says": "This provision mandates that all large proprietary companies prepare annual financial reports and directors' reports, but does not mention sustainability reports or climate statements."
+    },
+    {
+     "quote": "The rest of this Part does not apply to any other small proprietary company. Small companies limited by guarantee (3) Despite subsection (1), a small company limited by guarantee has to prepare the financial report and directors’ report only if it is directed to do so under section 294A or 294B.",
+     "verified": true,
+     "says": "This text explicitly excludes small proprietary companies from the general reporting requirements in this Division, implying they are subject to different rules."
+    }
+   ],
+   "items": [],
+   "pointers": [
+    "s 293",
+    "s 294",
+    "s 285(2)",
+    "disclosing entity",
+    "large proprietary company"
+   ]
+  },
+  {
+   "ref": "s 45A",
+   "node": 276,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 45B",
+    "National Greenhouse and Energy Reporting Act"
+   ]
+  },
+  {
+   "ref": "s 296A",
+   "node": 1238,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 296B (thresholds)",
+    "s 296C (compliance with sustainability standards)",
+    "s 296D (climate statement disclosures)",
+    "sustainability standards"
+   ]
+  },
+  {
+   "ref": "s 4",
+   "node": 221,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": []
+  },
+  {
+   "ref": "s 295",
+   "node": 1235,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "National Greenhouse and Energy Reporting Act",
+    "sustainability reporting thresholds",
+    "subpart 42.12"
+   ]
+  },
+  {
+   "ref": "s 307AA",
+   "node": 1262,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 296C",
+    "s 296D",
+    "National Greenhouse and Energy Reporting Act"
+   ]
+  },
+  {
+   "ref": "s 1707E",
+   "node": 6235,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 307AA",
+    "s 309A",
+    "Part 2M.3",
+    "AUASB"
+   ]
+  },
+  {
+   "ref": "s 293",
+   "node": 1231,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": []
+  },
+  {
+   "ref": "s 342",
+   "node": 1385,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 340",
+    "s 340A",
+    "s 341",
+    "s 341A",
+    "Part 2M.2",
+    "Part 2M.3"
+   ]
+  },
+  {
+   "ref": "s 254C",
+   "node": 814,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": []
+  },
+  {
+   "ref": "s 315",
+   "node": 1277,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "section 314",
+    "section 293",
+    "disclosing entity",
+    "registered scheme"
+   ]
+  },
+  {
+   "ref": "s 316",
+   "node": 1278,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 315",
+    "subpart 42.12"
+   ]
+  },
+  {
+   "ref": "s 1232H",
+   "node": 4902,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "Chapter 8B: Corporate collective investment vehicles",
+    "Part 2M.3: Financial and sustainability reporting",
+    "Division 4",
+    "Section 314",
+    "retail CCIV",
+    "sub-fund"
+   ]
+  },
+  {
+   "ref": "s 111L",
+   "node": 387,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 111L",
+    "Chapter 1",
+    "Part 1.6",
+    "Australian Charities and Not-for-profits Commission Act 2012"
+   ]
+  },
+  {
+   "ref": "s 1069H",
+   "node": 4541,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "Financial Services Compensation Scheme of Last Resort Levy Act 2023",
+    "CSLR operator",
+    "section 1069F(3)",
+    "subsection 8(3)",
+    "section 9"
+   ]
+  },
+  {
+   "ref": "s 963BA",
+   "node": 3842,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 963BA",
+    "Chapter 7: Financial services and markets",
+    "Part 7.7A",
+    "section 961C",
+    "Subdivision B (asset-ba › Division 4]",
+    "life risk insurance product"
+   ]
+  },
+  {
+   "ref": "s 588FA",
+   "node": 1864,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": []
+  },
+  {
+   "ref": "s 601VBI",
+   "node": 2338,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "National Greenhouse and Energy Reporting Act",
+    "s 601VBB",
+    "s 601VBE",
+    "s 601VBG"
+   ]
+  },
+  {
+   "ref": "s 851H",
+   "node": 3374,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 851A",
+    "s 851E",
+    "s 851G"
+   ]
+  },
+  {
+   "ref": "s 1707D",
+   "node": 6232,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "sustainability reporting thresholds",
+    "National Greenhouse and Energy Reporting Act",
+    "start date"
+   ]
+  },
+  {
+   "ref": "s 9~20",
+   "node": 254,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "Part 7.8A",
+    "sustainability standards"
+   ]
+  },
+  {
+   "ref": "s 9~8",
+   "node": 242,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 900A (Sustainability reporting thresholds)",
+    "s 900B (Companies that must prepare a sustainability report)",
+    "s 900C (Companies that must prepare a climate statement)"
+   ]
+  },
+  {
+   "ref": "s 302",
+   "node": 1255,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 301",
+    "s 285",
+    "s 320",
+    "s 318"
+   ]
+  },
+  {
+   "ref": "s 1681",
+   "node": 6098,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 1681",
+    "Part 10.55"
+   ]
+  },
+  {
+   "ref": "s 1682",
+   "node": 6099,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 1017BB",
+    "Treasury Laws Amendment (Your Future, Your Super) Act 2021",
+    "Part 10.56"
+   ]
+  },
+  {
+   "ref": "s 2020",
+   "node": 6453,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 2020",
+    "Chapter 5: External administration",
+    "Part 7: Transitional provisions",
+    "Division 3"
+   ]
+  },
+  {
+   "ref": "s 738H",
+   "node": 2644,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 738H",
+    "Chapter 6D",
+    "Part 6D.3A",
+    "Division 2",
+    "National Greenhouse and Energy Reporting Act"
+   ]
+  },
+  {
+   "ref": "s 9~9",
+   "node": 243,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "Part 7.8A",
+    "s 908BE",
+    "s 908CA",
+    "s 292",
+    "s 293",
+    "s 294"
+   ]
+  },
+  {
+   "ref": "s 1693B",
+   "node": 6161,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 319(1)",
+    "ASIC Corporations (Exempt Proprietary Companies) Instrument 2015/840",
+    "Chapter 10: Transitional provisions"
+   ]
+  },
+  {
+   "ref": "s 113",
+   "node": 398,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "section 45A",
+    "Part 2M.3",
+    "Chapter 6D",
+    "CSF offer"
+   ]
+  },
+  {
+   "ref": "s 287",
+   "node": 1223,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 287A (Reporting thresholds)",
+    "s 287B (Sustainability reporting obligations)",
+    "National Greenhouse and Energy Reporting Act"
+   ]
+  },
+  {
+   "ref": "s 316A",
+   "node": 1279,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 316A(1)(aa)",
+    "s 294A",
+    "s 250N",
+    "s 6.1 Criminal Code"
+   ]
+  },
+  {
+   "ref": "s 289A",
+   "node": 1226,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "section 319",
+    "subpart 42.12"
+   ]
+  },
+  {
+   "ref": "s 286A",
+   "node": 1222,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 905A (thresholds for preparing sustainability reports)",
+    "s 286B (obligation to prepare sustainability report)"
+   ]
+  },
+  {
+   "ref": "s 1232D",
+   "node": 4898,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "Chapter 8B: Corporate collective investment vehicles",
+    "Part 8B.4: Corporate finance, financial reporting and sustainability reporting f",
+    "Division 4",
+    "subsection 1232C(1)",
+    "subsection 1232C(2)",
+    "paragraph 295(4)(c)"
+   ]
+  },
+  {
+   "ref": "s 1232C",
+   "node": 4897,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "Part 2M.3",
+    "Division 1 of Part 2M.3",
+    "sub-fund",
+    "retail CCIV",
+    "National Greenhouse and Energy Reporting Act"
+   ]
+  },
+  {
+   "ref": "s 307B",
+   "node": 1264,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 307A",
+    "s 307C",
+    "National Greenhouse and Energy Reporting Act"
+   ]
+  },
+  {
+   "ref": "s 322",
+   "node": 1286,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "Division 6—Special provisions about consolidated financial and climate statement",
+    "s 320A (Reporting thresholds)",
+    "s 321 (Preparation of sustainability report)"
+   ]
+  },
+  {
+   "ref": "s 308",
+   "node": 1266,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 307",
+    "s 296",
+    "s 297",
+    "s 295",
+    "s 300A",
+    "s 300C"
+   ]
+  },
+  {
+   "ref": "s 314AA",
+   "node": 1275,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "registrable superannuation entity",
+    "National Greenhouse and Energy Reporting Act",
+    "sustainability reporting thresholds"
+   ]
+  },
+  {
+   "ref": "s 314A",
+   "node": 1276,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 110E",
+    "Passport Rules",
+    "subpart 42.12"
+   ]
+  },
+  {
+   "ref": "s 303",
+   "node": 1256,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 305 (true and fair view)",
+    "s 304 (compliance with accounting standards)",
+    "Part 2M.3 (Financial and sustainability reporting)",
+    "National Greenhouse and Energy Reporting Act"
+   ]
+  },
+  {
+   "ref": "s 309A",
+   "node": 1268,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 296A",
+    "s 296B",
+    "s 296C",
+    "s 296D",
+    "s 307AA"
+   ]
+  },
+  {
+   "ref": "s 1224A",
+   "node": 4769,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "CCIV",
+    "secretary",
+    "employees",
+    "agent"
+   ]
+  },
+  {
+   "ref": "s 1410",
+   "node": 5737,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 1410 (Definitions)",
+    "FSR commencement",
+    "old Corporations Act",
+    "amended Corporations Act"
+   ]
+  },
+  {
+   "ref": "s 913B",
+   "node": 3629,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 913BA",
+    "Division 8",
+    "section 921C"
+   ]
+  },
+  {
+   "ref": "s 911A",
+   "node": 3606,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": []
+  },
+  {
+   "ref": "s 2",
+   "node": 6504,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": []
+  },
+  {
+   "ref": "s 949B",
+   "node": 3779,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "National Greenhouse and Energy Reporting Act",
+    "sustainability reporting thresholds",
+    "Chapter 7",
+    "Part 7.9",
+    "Division 4"
+   ]
+  },
+  {
+   "ref": "s 1010B",
+   "node": 4289,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 1010B",
+    "Division 5A",
+    "Part 7.9"
+   ]
+  },
+  {
+   "ref": "s 1010BA",
+   "node": 3962,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "National Greenhouse and Energy Reporting Act",
+    "s 1010BA"
+   ]
+  },
+  {
+   "ref": "s 1441",
+   "node": 5782,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "Part 7.9",
+    "regulated persons",
+    "Parts 7.6, 7.7 and 7.8"
+   ]
+  },
+  {
+   "ref": "s 992A",
+   "node": 3937,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "National Greenhouse and Energy Reporting Act",
+    "sustainability report",
+    "climate statements",
+    "financial services",
+    "retail client"
+   ]
+  },
+  {
+   "ref": "s 1707A",
+   "node": 6229,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 289A",
+    "Schedule 4 to the Treasury Laws Amendment (Corporate Sustainability Reporting Re"
+   ]
+  },
+  {
+   "ref": "s 1707C",
+   "node": 6231,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 296A(6)",
+    "Schedule 4 to the Treasury Laws Amendment (Corporate Sustainability Reporting Re"
+   ]
+  },
+  {
+   "ref": "s 285A",
+   "node": 882,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 285A Overview of obligations of companies limited by guarantee",
+    "Part 2M.3—Financial and sustainability reporting",
+    "Division 1—Annual financial reports, sustainability reports and directors' repor"
+   ]
+  },
+  {
+   "ref": "s 300A",
+   "node": 1249,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 300B",
+    "National Greenhouse and Energy Reporting Act",
+    "managed investment scheme",
+    "super fund"
+   ]
+  },
+  {
+   "ref": "s 738ZI",
+   "node": 2669,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "Part 6D.2",
+    "Schedule 1 to the Corporations Amendment (Crowd-sourced Funding for Proprietary ",
+    "Part 1 of Schedule 1"
+   ]
+  },
+  {
+   "ref": "s 294",
+   "node": 1232,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": []
+  },
+  {
+   "ref": "s 9~7",
+   "node": 241,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "Part 7.8A",
+    "s 901A",
+    "s 1270M",
+    "s 1317AC",
+    "s 1317AD",
+    "s 1317ADA"
+   ]
+  },
+  {
+   "ref": "s 9~11",
+   "node": 245,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 9~11 | Chapter 1: Introductory › Part 7.8A: Design and distribution requiremen"
+   ]
+  },
+  {
+   "ref": "s 294B",
+   "node": 1234,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": []
+  },
+  {
+   "ref": "s 292A",
+   "node": 1230,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "This subsection applies to an entity for a financial year if it satisfies at least 2 of the following paragraphs: (a) consolidated revenue... $50 million; (b) consolidated gross assets... $25 million; (c) ...100 employees",
+     "verified": false,
+     "says": "The provision sets the thresholds requiring a sustainability report but does not specify when this obligation first applies to an entity."
+    },
+    {
+     "quote": "(a) the accounting standards require an entity (the parent) to prepare financial statements in relation to a consolidated entity for the financial year;",
+     "verified": true,
+     "says": "This subsection allows a parent company to voluntarily prepare a consolidated sustainability report even if thresholds aren't met, but it doesn't define the start date for such elections."
+    },
+    {
+     "quote": "The provision lists revenue ($50m), assets ($25m), and employees (100) as criteria for applying subsection (3), yet contains no language defining the initial year of application.",
+     "verified": false,
+     "says": "While it confirms the company meets the current thresholds, the text provides no information on when the obligation first becomes effective."
+    },
+    {
+     "quote": "(3) This subsection applies to an entity for a financial year if it satisfies at least 2 of the following paragraphs: (a) the consolidated revenue for the financial year of the entity and the entities it controls (if any) is the following amount or more: (i) the amount prescribed by regulations made for the purposes of paragraph 45A(2)(a);",
+     "verified": true,
+     "says": "The provision establishes the condition for applying the rule but fails to state whether this applies from the date of enactment or immediately upon meeting thresholds."
+    }
+   ],
+   "items": [],
+   "pointers": [
+    "s 45A",
+    "regulations made for the purposes of paragraph 45A(2)(a)",
+    "regulations made for the purposes of paragraph 45A(2)(b)",
+    "regulations made for the purposes of paragraph 45A(2)(c)"
+   ]
+  },
+  {
+   "ref": "s 3",
+   "node": 376,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "National Greenhouse and Energy Reporting Act",
+    "sustainable reporting obligations",
+    "large proprietary company thresholds"
+   ]
+  },
+  {
+   "ref": "s 2",
+   "node": 6504,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "sustainability reporting thresholds",
+    "National Greenhouse and Energy Reporting Act",
+    "managed investment scheme",
+    "super fund"
+   ]
+  },
+  {
+   "ref": "s 2",
+   "node": 6504,
+   "part": 1,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": []
+  },
+  {
+   "ref": "s 1707A",
+   "node": 6229,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 289A",
+    "Schedule 4 to the Treasury Laws Amendment (Corporate Sustainability Reporting Re"
+   ]
+  },
+  {
+   "ref": "s 1707B",
+   "node": 6230,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 292A",
+    "s 296B",
+    "National Greenhouse and Energy Reporting Act 2007"
+   ]
+  },
+  {
+   "ref": "s 1707C",
+   "node": 6231,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 296A(6)",
+    "Schedule 4 to the Treasury Laws Amendment (Corporate Sustainability Reporting Re"
+   ]
+  },
+  {
+   "ref": "s 1707D",
+   "node": 6232,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "sustainability reporting thresholds",
+    "National Greenhouse and Energy Reporting Act",
+    "start date"
+   ]
+  },
+  {
+   "ref": "s 1707A",
+   "node": 6229,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 289A",
+    "Schedule 4 to the Treasury Laws Amendment (Corporate Sustainability Reporting Re"
+   ]
+  },
+  {
+   "ref": "s 1707B",
+   "node": 6230,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 292A",
+    "s 296B",
+    "National Greenhouse and Energy Reporting Act 2007"
+   ]
+  },
+  {
+   "ref": "s 1707C",
+   "node": 6231,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 296A(6)",
+    "Schedule 4 to the Treasury Laws Amendment (Corporate Sustainability Reporting Re"
+   ]
+  },
+  {
+   "ref": "s 1707D",
+   "node": 6232,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "sustainability reporting thresholds",
+    "National Greenhouse and Energy Reporting Act",
+    "start date"
+   ]
+  },
+  {
+   "ref": "s 296B",
+   "node": 1239,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 296B(3)",
+    "National Greenhouse and Energy Reporting Act 2007"
+   ]
+  },
+  {
+   "ref": "s 2",
+   "node": 6504,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "sustainability reporting thresholds",
+    "National Greenhouse and Energy Reporting Act",
+    "managed investment scheme",
+    "super fund"
+   ]
+  },
+  {
+   "ref": "s 2",
+   "node": 6504,
+   "part": 1,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": []
+  },
+  {
+   "ref": "s 1707A",
+   "node": 6229,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 289A",
+    "Schedule 4 to the Treasury Laws Amendment (Corporate Sustainability Reporting Re"
+   ]
+  },
+  {
+   "ref": "s 1707B",
+   "node": 6230,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 292A",
+    "s 296B",
+    "National Greenhouse and Energy Reporting Act 2007"
+   ]
+  },
+  {
+   "ref": "s 1707C",
+   "node": 6231,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 296A(6)",
+    "Schedule 4 to the Treasury Laws Amendment (Corporate Sustainability Reporting Re"
+   ]
+  },
+  {
+   "ref": "s 1707D",
+   "node": 6232,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "sustainability reporting thresholds",
+    "National Greenhouse and Energy Reporting Act",
+    "start date"
+   ]
+  },
+  {
+   "ref": "s 292A",
+   "node": 1230,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "(1) Subject to subsection (2), an entity must prepare a sustainability report for a financial year if:",
+     "verified": true,
+     "says": "The CFO is correct that exceeding two thresholds triggers the obligation to prepare a sustainability report alongside the financial report."
+    },
+    {
+     "quote": "This subsection applies to an entity for a financial year if it satisfies at least 2 of the following paragraphs: (a) revenue... $50 million; (b) assets... $25 million; (c) employees... 100.",
+     "verified": false,
+     "says": "The company meets all three thresholds, satisfying the requirement to prepare a sustainability report for the year ending 30 June 2027."
+    },
+    {
+     "quote": "(1) Subject to subsection (2), an entity must prepare a sustainability report for a financial year if:",
+     "verified": true,
+     "says": "The provision establishes the core rule that entities meeting specific size criteria must produce a sustainability report."
+    },
+    {
+     "quote": "For financial years commencing before 1 July 2027, only certain entities are required to prepare a sustainability report:",
+     "verified": true,
+     "says": "This note clarifies that the strict application of these thresholds applies to financial years starting on or after 1 July 2027."
+    }
+   ],
+   "items": [],
+   "pointers": [
+    "Part 10.77",
+    "Chapter 2M",
+    "Division 4",
+    "paragraph 45A(2)(a)",
+    "paragraph 45A(2)(b)",
+    "paragraph 45A(2)(c)"
+   ]
+  },
+  {
+   "ref": "s 1707A",
+   "node": 6229,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 289A",
+    "Schedule 4 to the Treasury Laws Amendment (Corporate Sustainability Reporting Re"
+   ]
+  },
+  {
+   "ref": "s 1707B",
+   "node": 6230,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 292A",
+    "s 296B",
+    "National Greenhouse and Energy Reporting Act 2007"
+   ]
+  },
+  {
+   "ref": "s 1707C",
+   "node": 6231,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 296A(6)",
+    "Schedule 4 to the Treasury Laws Amendment (Corporate Sustainability Reporting Re"
+   ]
+  },
+  {
+   "ref": "s 1707D",
+   "node": 6232,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "sustainability reporting thresholds",
+    "National Greenhouse and Energy Reporting Act",
+    "start date"
+   ]
+  },
+  {
+   "ref": "s 1707A",
+   "node": 6229,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 289A",
+    "Schedule 4 to the Treasury Laws Amendment (Corporate Sustainability Reporting Re"
+   ]
+  },
+  {
+   "ref": "s 1707B",
+   "node": 6230,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 292A",
+    "s 296B",
+    "National Greenhouse and Energy Reporting Act 2007"
+   ]
+  },
+  {
+   "ref": "s 1707C",
+   "node": 6231,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 296A(6)",
+    "Schedule 4 to the Treasury Laws Amendment (Corporate Sustainability Reporting Re"
+   ]
+  },
+  {
+   "ref": "s 1707D",
+   "node": 6232,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "sustainability reporting thresholds",
+    "National Greenhouse and Energy Reporting Act",
+    "start date"
+   ]
+  },
+  {
+   "ref": "s 1707A",
+   "node": 6229,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 289A",
+    "Schedule 4 to the Treasury Laws Amendment (Corporate Sustainability Reporting Re"
+   ]
+  },
+  {
+   "ref": "s 1707B",
+   "node": 6230,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 292A",
+    "s 296B",
+    "National Greenhouse and Energy Reporting Act 2007"
+   ]
+  },
+  {
+   "ref": "s 1707C",
+   "node": 6231,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 296A(6)",
+    "Schedule 4 to the Treasury Laws Amendment (Corporate Sustainability Reporting Re"
+   ]
+  },
+  {
+   "ref": "s 1707D",
+   "node": 6232,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "sustainability reporting thresholds",
+    "National Greenhouse and Energy Reporting Act",
+    "start date"
+   ]
+  },
+  {
+   "ref": "s 296B",
+   "node": 1239,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 296B(3)",
+    "National Greenhouse and Energy Reporting Act 2007"
+   ]
+  },
+  {
+   "ref": "s 1707A",
+   "node": 6229,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 289A",
+    "Schedule 4 to the Treasury Laws Amendment (Corporate Sustainability Reporting Re"
+   ]
+  },
+  {
+   "ref": "s 1707B",
+   "node": 6230,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 292A",
+    "s 296B",
+    "National Greenhouse and Energy Reporting Act 2007"
+   ]
+  },
+  {
+   "ref": "s 1707C",
+   "node": 6231,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 296A(6)",
+    "Schedule 4 to the Treasury Laws Amendment (Corporate Sustainability Reporting Re"
+   ]
+  },
+  {
+   "ref": "s 1707D",
+   "node": 6232,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "sustainability reporting thresholds",
+    "National Greenhouse and Energy Reporting Act",
+    "start date"
+   ]
+  },
+  {
+   "ref": "s 1707A",
+   "node": 6229,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 289A",
+    "Schedule 4 to the Treasury Laws Amendment (Corporate Sustainability Reporting Re"
+   ]
+  },
+  {
+   "ref": "s 1707B",
+   "node": 6230,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 292A",
+    "s 296B",
+    "National Greenhouse and Energy Reporting Act 2007"
+   ]
+  },
+  {
+   "ref": "s 1707C",
+   "node": 6231,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 296A(6)",
+    "Schedule 4 to the Treasury Laws Amendment (Corporate Sustainability Reporting Re"
+   ]
+  },
+  {
+   "ref": "s 1707D",
+   "node": 6232,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "sustainability reporting thresholds",
+    "National Greenhouse and Energy Reporting Act",
+    "start date"
+   ]
+  },
+  {
+   "ref": "s 45A",
+   "node": 276,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "s 45A (full section)",
+    "National Greenhouse and Energy Reporting Act",
+    "subpart 42.12"
+   ]
+  },
+  {
+   "ref": "s 292A",
+   "node": 1230,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "(3) This subsection applies to an entity for a financial year if it satisfies at least 2 of the following paragraphs:",
+     "verified": true,
+     "says": "The provision states that a sustainability reporting obligation arises when an entity meets at least two of three thresholds: $50m revenue, $25m assets, or 100 employees."
+    },
+    {
+     "quote": "(a) the consolidated revenue for the financial year of the entity and the entities it controls (if any) is the following amount or more:",
+     "verified": true,
+     "says": "The CFO's claim that exceeding all three thresholds triggers the obligation is incorrect because meeting any two is sufficient; however, this provision confirms the specific monetary and numerical thresholds."
+    },
+    {
+     "quote": "(c) the entity and the entities it controls (if any) have the following number of employees or more at the end of the financial year:",
+     "verified": true,
+     "says": "The provision explicitly sets the employee threshold at 100, which your company meets, but does not specify a deadline for when this obligation first applies."
+    },
+    {
+     "quote": "(3) This subsection applies to an entity for a financial year if it satisfies at least 2 of the following paragraphs: (a) the consolidated revenue for the financial year of the entity and the entities it controls (if any) is the following amount or more: (i) the amount prescribed by regulations made for the purposes of paragraph 45A(2)(a);",
+     "verified": true,
+     "says": "The provision defines the criteria for applicability but relies on external regulations or definitions to determine the exact timing of the first application."
+    }
+   ],
+   "items": [],
+   "pointers": [
+    "regulations made for the purposes of paragraph 45A(2)(a)",
+    "regulations made for the purposes of paragraph 45A(2)(b)",
+    "regulations made for the purposes of paragraph 45A(2)(c)",
+    "paragraph 45A",
+    "Chapter 2M",
+    "Part 2M.3"
+   ]
+  },
+  {
+   "ref": "s 3",
+   "node": 376,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "National Greenhouse and Energy Reporting Act",
+    "sustainable reporting obligations",
+    "large proprietary company thresholds"
+   ]
+  }
+ ]
+}

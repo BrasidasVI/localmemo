@@ -1,0 +1,3980 @@
+{
+ "forms": [
+  {
+   "ref": "3.1004",
+   "node": 184,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "FAR 52.203-13",
+    "FAR 52.203-14"
+   ]
+  },
+  {
+   "ref": "4.604",
+   "node": 216,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "The CAR must then be completed in FPDS within three business days after contract award.",
+     "verified": true,
+     "says": "This sets a specific deadline of three business days for completing the Contract Action Report (CAR) after award."
+    },
+    {
+     "quote": "(3) For any action awarded in accordance with 6.302-2 or pursuant to any of the authorities listed at subpart 18.2, the CAR must be completed in FPDS within 30 days after contract award. (4) When the contracting office receives written notification that a contractor has changed its size status in accordance with the clause at 52.219-28, Post-Award Small Business Program Rerepresentation, the contracting officer shall update the size status in FPDS within 30 days after receipt of contractor's notification of rerepresentation.",
+     "verified": true,
+     "says": "This establishes a longer deadline of 30 business days for specific types of contract actions."
+    },
+    {
+     "quote": "(4) When the contracting office receives written notification that a contractor has changed its size status in accordance with the clause at 52.219-28, Post-Award Small Business Program Rerepresentation, the contracting officer shall update the size status in FPDS within 30 days after receipt of contractor's notification of rerepresentation.",
+     "verified": true,
+     "says": "This requires updating the size status report within 30 business days after receiving a change in small business status."
+    },
+    {
+     "quote": "(c) The chief acquisition officer of each agency required to report its contract actions must submit to the General Services Administration (GSA), in accordance with FPDS guidance, within 120 days after the end of each fiscal year, an annual certification of whether, and to what degree, agency CAR data for the preceding fiscal year is complete and accurate.",
+     "verified": true,
+     "says": "This mandates an annual certification submission deadline of 120 days after the fiscal year ends."
+    }
+   ],
+   "items": [
+    {
+     "what": "Contract Action Report (CAR) completion",
+     "who": "contracting officer",
+     "to_whom": "FPDS",
+     "deadline": "within three business days after contract award",
+     "follow_up": "",
+     "quote": "The CAR must then be completed in FPDS within three business days after contract award.",
+     "verified": true,
+     "ref": "4.604"
+    },
+    {
+     "what": "Contract Action Report (CAR) completion for specific actions",
+     "who": "contracting officer",
+     "to_whom": "FPDS",
+     "deadline": "within 30 days after contract award",
+     "follow_up": "",
+     "quote": "(3) For any action awarded in accordance with 6.302-2 or pursuant to any of the authorities listed at subpart 18.2, the CAR must be completed in FPDS within 30 days after contract award.",
+     "verified": true,
+     "ref": "4.604"
+    },
+    {
+     "what": "Size status update",
+     "who": "contracting officer",
+     "to_whom": "FPDS",
+     "deadline": "within 30 days after receipt of contractor's notification of rerepresentation",
+     "follow_up": "",
+     "quote": "(4) When the contracting office receives written notification that a contractor has changed its size status in accordance with the clause at 52.219-28, Post-Award Small Business Program Rerepresentation, the contracting officer shall update the size status in FPDS within 30 days after receipt of contractor's notification of rerepresentation.",
+     "verified": true,
+     "ref": "4.604"
+    },
+    {
+     "what": "Annual certification submission",
+     "who": "chief acquisition officer",
+     "to_whom": "GSA",
+     "deadline": "within 120 days after the end of each fiscal year",
+     "follow_up": "",
+     "quote": "(c) The chief acquisition officer of each agency required to report its contract actions must submit to the General Services Administration (GSA), in accordance with FPDS guidance, within 120 days after the end of each fiscal year, an annual certification of whether, and to what degree, agency CAR data for the preceding fiscal year is complete and accurate.",
+     "verified": true,
+     "ref": "4.604"
+    }
+   ],
+   "pointers": [
+    "6.302-2",
+    "subpart 18.2",
+    "52.219-28",
+    "FPDS",
+    "GSA"
+   ]
+  },
+  {
+   "ref": "4.1102",
+   "node": 264,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "subpart 42.12",
+    "EFT clause",
+    "Suspension of Payment"
+   ]
+  },
+  {
+   "ref": "5.303",
+   "node": 347,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "5.202(a)(1)",
+    "15.503(b)"
+   ]
+  },
+  {
+   "ref": "7.107-5",
+   "node": 424,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "(1) The contracting officer shall notify each small business performing a contract that it intends to bundle the requirement at least 30 days prior to the issuance of the solicitation for the bundled requirement. (2) The notification shall provide the name, phone number and address of the applicable SBA procurement center representative (PCR), or if an SBA PCR is not assigned to the procuring activity, the SBA Office of Government Contracting Area Office serving the area in which the buying activity is located.",
+     "verified": true,
+     "says": "Contracting officers must notify current small business contractors of their intent to bundle requirements at least 30 days before issuing the solicitation."
+    },
+    {
+     "quote": "For each follow-on bundled or consolidated requirement, the contracting officer shall obtain the following from the requiring activity and notify the SBA PCR no later than 30 days prior to issuance of the solicitation:",
+     "verified": true,
+     "says": "Contracting officers must notify the Small Business Procurement Center representative about follow-on bundled or consolidated requirements at least 30 days before issuing the solicitation."
+    },
+    {
+     "quote": "The agency is encouraged to provide notification of the rationale for any bundled requirement to the GPE, before issuance of the solicitation (see 5.201).",
+     "verified": true,
+     "says": "Agencies are encouraged (but not required) to notify the Governmentwide Public Electronic Marketplace of the rationale for bundled requirements before issuing the solicitation."
+    },
+    {
+     "quote": "The notification shall be made annually within 30 days of the agency's data certification regarding the validity and verification of data entered in the Federal Procurement Data System to the Office of Federal Procurement Policy (see 4.604).",
+     "verified": true,
+     "says": "Agencies must publish an annual list and rationale for bundled requirements within 30 days of their data certification to the Office of Federal Procurement Policy."
+    }
+   ],
+   "items": [
+    {
+     "what": "Notification of intent to bundle",
+     "who": "The contracting officer",
+     "to_whom": "Each small business performing a contract",
+     "deadline": "at least 30 days prior to the issuance of the solicitation for the bundled requirement",
+     "follow_up": "",
+     "quote": "(1) The contracting officer shall notify each small business performing a contract that it intends to bundle the requirement at least 30 days prior to the issuance of the solicitation for the bundled requirement.",
+     "verified": true,
+     "ref": "7.107-5"
+    },
+    {
+     "what": "Notification of follow-on bundled or consolidated requirements",
+     "who": "The contracting officer",
+     "to_whom": "the SBA PCR",
+     "deadline": "no later than 30 days prior to issuance of the solicitation",
+     "follow_up": "",
+     "quote": "For each follow-on bundled or consolidated requirement, the contracting officer shall obtain the following from the requiring activity and notify the SBA PCR no later than 30 days prior to issuance of the solicitation: (1) The amount of savings and benefits achieved under the prior consolidation or bundling.",
+     "verified": true,
+     "ref": "7.107-5"
+    },
+    {
+     "what": "Annual notification of rationale for bundled requirements",
+     "who": "The agency",
+     "to_whom": "the public (on its website)",
+     "deadline": "within 30 days of the agency's data certification regarding the validity and verification of data entered in the Federal Procurement Data System to the Office of Federal Procurement Policy",
+     "follow_up": "",
+     "quote": "The notification shall be made annually within 30 days of the agency's data certification regarding the validity and verification of data entered in the Federal Procurement Data System to the Office of Federal Procurement Policy (see 4.604).",
+     "verified": true,
+     "ref": "7.107-5"
+    }
+   ],
+   "pointers": [
+    "7.107-2",
+    "7.107-4",
+    "5.201",
+    "4.604",
+    "15 U.S.C. 644(q)(2)(A)(ii)",
+    "GPE"
+   ]
+  },
+  {
+   "ref": "9.105-2",
+   "node": 538,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "subpart 19.6",
+    "FAPIIS",
+    "section 3010 of the Supplemental Appropriations Act, 2010",
+    "subpart 42.15"
+   ]
+  },
+  {
+   "ref": "19.201",
+   "node": 1140,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "7.107-4(a)(1)",
+    "7.104(d)",
+    "7.107",
+    "15 U.S.C. 644(k)",
+    "19.702(a)",
+    "19.5"
+   ]
+  },
+  {
+   "ref": "19.202-1",
+   "node": 1142,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "7.107-5(a)",
+    "7.107-4",
+    "19.402(a)",
+    "19.502-8",
+    "13 CFR 115.10",
+    "15 U.S.C. 694b"
+   ]
+  },
+  {
+   "ref": "19.301-2",
+   "node": 1152,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "Within 30 days after execution of a novation agreement or within 30 days after modification of the contract to include the clause at 52.219-28, Post-Award Small Business Program Rerepresentation, if the novation agreement was executed prior to inclusion of this clause in the contract; (ii) Within 30 days after a merger or acquisition (whether the contractor acquires or is acquired by another company) of the contractor that does not require novation or within 30 days after modification of the contract to include the clause at …",
+     "verified": true,
+     "says": "Contractors must rerepresent their size status within 30 days after a novation or modification adding the rerepresentation clause if it occurred before the clause was included."
+    },
+    {
+     "quote": "(ii) Within 30 days after a merger or acquisition (whether the contractor acquires or is acquired by another company) of the contractor that does not require novation or within 30 days after modification of the contract to include the clause at 52.219-28, Post-Award Small Business Program Rerepresentation, if the merger or acquisition occurred prior to inclusion of this clause in the contract; (iii) For long-term contracts— (A) Within 60 to 120 days prior to the end of the fifth year of the contract;",
+     "verified": true,
+     "says": "Contractors must rerepresent their size status within 30 days after a merger or acquisition that did not require novation or after modification adding the rerepresentation clause if it occurred before inclusion."
+    },
+    {
+     "quote": "(iii) For long-term contracts— (A) Within 60 to 120 days prior to the end of the fifth year of the contract; and (B) Within 60 to 120 days prior to the date specified in the contract for exercising any option thereafter;",
+     "verified": true,
+     "says": "For long-term contracts, contractors must rerepresent their size status between 60 and 120 days before the fifth year ends."
+    },
+    {
+     "quote": "and (B) Within 60 to 120 days prior to the date specified in the contract for exercising any option thereafter; or (2) For the NAICS code assigned to an order under a multiple-award contract, if the contracting officer requires contractors to rerepresent their size and socioeconomic status for that order.",
+     "verified": true,
+     "says": "For long-term contracts, contractors must rerepresent their size status between 60 and 120 days before the date specified for exercising any option."
+    }
+   ],
+   "items": [
+    {
+     "what": "Rerepresentation after novation",
+     "who": "Contractor",
+     "to_whom": "Government (contracting officer or reporting website)",
+     "deadline": "within 30 days after execution of a novation agreement",
+     "follow_up": "",
+     "quote": "(b) A contractor that represented itself as any of the small business concerns identified in 19.000(a)(3) before contract award is required to rerepresent its size and socioeconomic status— (1) For the NAICS code(s) in the contract— (i) Within 30 days after execution of a novation agreement or within 30 days after modification of the contract to include the clause at 52.219-28, Post-Award Small Business Program Rerepresentation, if the novation agreement was executed prior to inclusion of this clause in the contract;",
+     "verified": true,
+     "ref": "19.301-2"
+    },
+    {
+     "what": "Rerepresentation after modification adding clause",
+     "who": "Contractor",
+     "to_whom": "Government (contracting officer or reporting website)",
+     "deadline": "within 30 days after modification of the contract to include the clause at 52.219-28, Post-Award Small Business Program Rerepresentation",
+     "follow_up": "",
+     "quote": "(i) Within 30 days after execution of a novation agreement or within 30 days after modification of the contract to include the clause at 52.219-28, Post-Award Small Business Program Rerepresentation, if the novation agreement was executed prior to inclusion of this clause in the contract;",
+     "verified": true,
+     "ref": "19.301-2"
+    },
+    {
+     "what": "Rerepresentation after merger or acquisition",
+     "who": "Contractor",
+     "to_whom": "Government (contracting officer or reporting website)",
+     "deadline": "within 30 days after a merger or acquisition of the contractor that does not require novation",
+     "follow_up": "",
+     "quote": "(ii) Within 30 days after a merger or acquisition (whether the contractor acquires or is acquired by another company) of the contractor that does not require novation or within 30 days after modification of the contract to include the clause at 52.219-28, Post-Award Small Business Program Rerepresentation, if the merger or acquisition occurred prior to inclusion of this clause in the contract;",
+     "verified": true,
+     "ref": "19.301-2"
+    },
+    {
+     "what": "Rerepresentation for long-term contract before fifth year end",
+     "who": "Contractor",
+     "to_whom": "Government (contracting officer or reporting website)",
+     "deadline": "Within 60 to 120 days prior to the end of the fifth year of the contract",
+     "follow_up": "",
+     "quote": "(iii) For long-term contracts— (A) Within 60 to 120 days prior to the end of the fifth year of the contract;",
+     "verified": true,
+     "ref": "19.301-2"
+    },
+    {
+     "what": "Rerepresentation for long-term contract before option exercise",
+     "who": "Contractor",
+     "to_whom": "Government (contracting officer or reporting website)",
+     "deadline": "Within 60 to 120 days prior to the date specified in the contract for exercising any option thereafter",
+     "follow_up": "",
+     "quote": "and (B) Within 60 to 120 days prior to the date specified in the contract for exercising any option thereafter;",
+     "verified": true,
+     "ref": "19.301-2"
+    }
+   ],
+   "pointers": [
+    "52.219-28, Post-Award Small Business Program Rerepresentation",
+    "19.000(a)(3)",
+    "52.217-8, Option to Extend Services"
+   ]
+  },
+  {
+   "ref": "19.302",
+   "node": 1154,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "13 CFR part 121",
+    "13 CFR 121.1001(a)",
+    "13 CFR 121.1004",
+    "13 CFR part 124, subpart B",
+    "15.503(a)(2)",
+    "8.405"
+   ]
+  },
+  {
+   "ref": "19.302",
+   "node": 1154,
+   "part": 1,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "SBA Government Contracting Area Office",
+    "award"
+   ]
+  },
+  {
+   "ref": "19.306",
+   "node": 1158,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "13 CFR 126.103",
+    "13 CFR 126.800",
+    "13 CFR 126.805",
+    "19.302",
+    "13 CFR 126.200",
+    "13 CFR 126.616"
+   ]
+  },
+  {
+   "ref": "19.306~2",
+   "node": 1159,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "Part 19: Small Business Programs",
+    "Subpart 19.3: Determination of Small Business Size and Status for Small Business",
+    "HUBZone Program Director",
+    "AA/GC&BD",
+    "DSBS",
+    "FPDS"
+   ]
+  },
+  {
+   "ref": "19.307",
+   "node": 1160,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "13 CFR 134.1002(b)",
+    "13 CFR 128.500",
+    "13 CFR part 134",
+    "19.302",
+    "13 CFR 125.1",
+    "13 CFR 121.103(h)(2)"
+   ]
+  },
+  {
+   "ref": "19.307",
+   "node": 1160,
+   "part": 1,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "FPDS",
+    "System for Award Management (SAM)",
+    "SBA Veteran Small Business Certification Program database"
+   ]
+  },
+  {
+   "ref": "19.308",
+   "node": 1162,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "13 CFR 127.102",
+    "13 CFR 127.600 through 127.605",
+    "19.302",
+    "13 CFR 125.1",
+    "13 CFR 121.103(h)(2)",
+    "13 CFR part 134"
+   ]
+  },
+  {
+   "ref": "19.308",
+   "node": 1162,
+   "part": 1,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "FPDS",
+    "DSBS",
+    "OHA",
+    "SBA",
+    "EDWOSB",
+    "WOSB"
+   ]
+  },
+  {
+   "ref": "19.308~2",
+   "node": 1163,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "(2) OHA must receive the appeal no later than 10 business days after the date of receipt of the protest determination. SBA will dismiss an untimely appeal.",
+     "verified": true,
+     "says": "The appellant has a strict 10-business-day deadline to submit an appeal of a WOSB or EDWOSB status protest determination to OHA."
+    },
+    {
+     "quote": "(m) OHA will make its decision within 15 business days of the receipt of the appeal, if practicable. SBA will provide a copy of the decision to the contracting officer, the protester, and the protested EDWOSB concern or WOSB concern eligible under the WOSB program.",
+     "verified": true,
+     "says": "OHA must issue its final decision on the appeal within 15 business days after receiving it, though this is subject to practical constraints."
+    },
+    {
+     "quote": "The appeal must identify the protest determination being appealed and must set forth a full and specific statement as to why the EDWOSB concern or WOSB concern eligible under the WOSB program protest determination is alleged to be based on a clear error of fact or law, together with an argument supporting such allegation. (l) The party appealing the decision must provide notice of the appeal to— (1) The contracting officer;",
+     "verified": true,
+     "says": "The appeal must be in writing and include a specific factual and legal argument identifying the clear error in the original protest determination."
+    },
+    {
+     "quote": "The party appealing the decision must provide notice of the appeal to the contracting officer, Director, Office of Government Contracting, U.S. Small Business Administration by email at wosbprotest@sba.gov, the protested EDWOSB concern or WOSB concern eligible under the WOSB program, or the original protester, as appropriate, and SBA's Office of General Counsel.",
+     "verified": false,
+     "says": "The appellant must notify multiple parties, including the contracting officer and specific SBA offices, by providing written notice to their designated addresses."
+    }
+   ],
+   "items": [
+    {
+     "what": "File appeal with OHA",
+     "who": "protester or contracting officer",
+     "to_whom": "OHA",
+     "deadline": "no later than 10 business days after the date of receipt of the protest determination",
+     "follow_up": "",
+     "quote": "(2) OHA must receive the appeal no later than 10 business days after the date of receipt of the protest determination. SBA will dismiss an untimely appeal.",
+     "verified": true,
+     "ref": "19.308~2"
+    },
+    {
+     "what": "Make decision on appeal",
+     "who": "OHA",
+     "to_whom": "contracting officer, protester, and protested concern",
+     "deadline": "within 15 business days of the receipt of the appeal, if practicable",
+     "follow_up": "",
+     "quote": "(m) OHA will make its decision within 15 business days of the receipt of the appeal, if practicable. SBA will provide a copy of the decision to the contracting officer, the protester, and the protested EDWOSB concern or WOSB concern eligible under the WOSB program.",
+     "verified": true,
+     "ref": "19.308~2"
+    }
+   ],
+   "pointers": [
+    "13 CFR 134.701 through 134.715"
+   ]
+  },
+  {
+   "ref": "19.402",
+   "node": 1167,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "13 CFR 125.2(b)",
+    "19.202-1(e)",
+    "19.502-8"
+   ]
+  },
+  {
+   "ref": "19.502-5",
+   "node": 1175,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "Part 19: Small Business Programs",
+    "Subpart 19.5: Small Business Total Set-Asides, Partial Set-Asides, and Reserves"
+   ]
+  },
+  {
+   "ref": "19.502-8",
+   "node": 1178,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "(a) If the contracting officer rejects a recommendation of the SBA, written notice shall be furnished to the appropriate SBA representative within 5 working days of the contracting officer's receipt of the recommendation. (b) The SBA PCR (or, if a PCR is not assigned, see 19.402(a)) may appeal the contracting officer's rejection to the head of the contracting activity within 2 working days after receiving the notice (except see 19.1305(d), 19.1405(e), and 19.1505(i)).",
+     "verified": true,
+     "says": "The contracting officer must send written notice to the SBA rep within 5 working days after receiving a rejection recommendation."
+    },
+    {
+     "quote": "(b) The SBA PCR (or, if a PCR is not assigned, see 19.402(a)) may appeal the contracting officer's rejection to the head of the contracting activity within 2 working days after receiving the notice (except see 19.1305(d), 19.1405(e), and 19.1505(i)).",
+     "verified": true,
+     "says": "The SBA PCR can appeal the rejection to the head of the contracting activity within 2 working days after getting the notice."
+    },
+    {
+     "quote": "The head of the contracting activity shall render a decision in writing, and provide it to the SBA representative within 7 working days. Pending issuance of a decision to the SBA representative, the contracting officer shall suspend action on the acquisition.",
+     "verified": true,
+     "says": "The head of the contracting activity must provide its written decision to the SBA rep within 7 working days."
+    },
+    {
+     "quote": "(1) Within 2 working days, the SBA procurement center representative (or, if a procurement center representative is not assigned, see 19.402(a)) may request the contracting officer to suspend action on the acquisition until the SBA Administrator appeals to the agency head (see paragraph (f) of this section);",
+     "verified": true,
+     "says": "If the head agrees with the rejection, the SBA PCR can request suspension of the acquisition within 2 working days."
+    }
+   ],
+   "items": [
+    {
+     "what": "Notice of rejection",
+     "who": "contracting officer",
+     "to_whom": "appropriate SBA representative",
+     "deadline": "within 5 working days of the contracting officer's receipt of the recommendation",
+     "follow_up": "",
+     "quote": "(a) If the contracting officer rejects a recommendation of the SBA, written notice shall be furnished to the appropriate SBA representative within 5 working days of the contracting officer's receipt of the recommendation.",
+     "verified": true,
+     "ref": "19.502-8"
+    },
+    {
+     "what": "Appeal to head of contracting activity",
+     "who": "SBA PCR (or designated person)",
+     "to_whom": "head of the contracting activity",
+     "deadline": "within 2 working days after receiving the notice",
+     "follow_up": "",
+     "quote": "(b) The SBA PCR (or, if a PCR is not assigned, see 19.402(a)) may appeal the contracting officer's rejection to the head of the contracting activity within 2 working days after receiving the notice (except see 19.1305(d), 19.1405(e), and 19.1505(i)).",
+     "verified": true,
+     "ref": "19.502-8"
+    },
+    {
+     "what": "Decision on appeal",
+     "who": "head of the contracting activity",
+     "to_whom": "SBA representative",
+     "deadline": "within 7 working days",
+     "follow_up": "",
+     "quote": "The head of the contracting activity shall render a decision in writing, and provide it to the SBA representative within 7 working days.",
+     "verified": true,
+     "ref": "19.502-8"
+    },
+    {
+     "what": "Request to suspend acquisition",
+     "who": "SBA procurement center representative (or designated person)",
+     "to_whom": "contracting officer",
+     "deadline": "Within 2 working days",
+     "follow_up": "",
+     "quote": "(1) Within 2 working days, the SBA procurement center representative (or, if a procurement center representative is not assigned, see 19.402(a)) may request the contracting officer to suspend action on the acquisition until the SBA Administrator appeals to the agency head (see paragraph (f) of this section);",
+     "verified": true,
+     "ref": "19.502-8"
+    },
+    {
+     "what": "Notification of appeal to Secretary",
+     "who": "SBA Administrator",
+     "to_whom": "contracting officer",
+     "deadline": "within 15 working days after making such a written request",
+     "follow_up": "",
+     "quote": "and (ii) Must notify the contracting officer whether the further appeal has, in fact, been taken.",
+     "verified": true,
+     "ref": "19.502-8"
+    },
+    {
+     "what": "Reply on appeal",
+     "who": "agency head",
+     "to_whom": "SBA",
+     "deadline": "within 30 working days after receiving the appeal",
+     "follow_up": "",
+     "quote": "(e) The agency head shall reply to the SBA within 30 working days after receiving the appeal.",
+     "verified": true,
+     "ref": "19.502-8"
+    }
+   ],
+   "pointers": [
+    "19.402(a)",
+    "19.1305(d)",
+    "19.1405(e)",
+    "19.1505(i)"
+   ]
+  },
+  {
+   "ref": "19.602-1",
+   "node": 1190,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "28.101-3(f)",
+    "28.203-1(e)",
+    "9.104-1(g)",
+    "Executive Order 11246",
+    "subpart 9.4"
+   ]
+  },
+  {
+   "ref": "19.602-2",
+   "node": 1191,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "Part 19: Small Business Programs",
+    "Subpart 19.6: Certificates of Competency and Determinations of Responsibility",
+    "19.602-3"
+   ]
+  },
+  {
+   "ref": "19.602-3",
+   "node": 1192,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "Part 19.602-2",
+    "COCs valued between $100,000 and $25,000,000",
+    "COCs valued over $25,000,000"
+   ]
+  },
+  {
+   "ref": "19.602-4",
+   "node": 1193,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "(c) The contracting officer shall proceed with the acquisition and award the contract to another appropriately selected and responsible offeror if the SBA has not issued a COC within 15 business days (or a longer period of time agreed to with the SBA) after receiving the referral.",
+     "verified": true,
+     "says": "This provision establishes a specific deadline for the Small Business Administration to issue a Certificate of Competency after receiving a referral."
+    },
+    {
+     "quote": "(c) The contracting officer shall proceed with the acquisition and award the contract to another appropriately selected and responsible offeror if the SBA has not issued a COC within 15 business days (or a longer period of time agreed to with the SBA) after receiving the referral.",
+     "verified": true,
+     "says": "The 15 business day deadline is subject to extension if an agreement exists between the SBA and the contracting officer."
+    }
+   ],
+   "items": [
+    {
+     "what": "Awarding contract to another offeror",
+     "who": "contracting officer",
+     "to_whom": "another appropriately selected and responsible offeror",
+     "deadline": "within 15 business days (or a longer period of time agreed to with the SBA) after receiving the referral",
+     "follow_up": "",
+     "quote": "(c) The contracting officer shall proceed with the acquisition and award the contract to another appropriately selected and responsible offeror if the SBA has not issued a COC within 15 business days (or a longer period of time agreed to with the SBA) after receiving the referral.",
+     "verified": true,
+     "ref": "19.602-4"
+    }
+   ],
+   "pointers": [
+    "SBA",
+    "COC",
+    "referral"
+   ]
+  },
+  {
+   "ref": "19.705-6",
+   "node": 1206,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "(1) Ensure that subcontracting reports are submitted into the eSRS within 30 days after the report ending date (e.g., by October 30th for the fiscal year ended September 30th).",
+     "verified": true,
+     "says": "The contracting officer must ensure prime contractors submit subcontracting reports to eSRS within 30 days of the report's end date."
+    },
+    {
+     "quote": "(2) Review ISRs, and where applicable, SSRs, in eSRS within 60 days of the report ending date (e.g., by November 30th for a report submitted for the fiscal year ended September 30th).",
+     "verified": true,
+     "says": "The contracting officer must review Initial Subcontracting Reports (ISRs) and Small Business Set-Aside Reports (SSRs) in eSRS within 60 days of the report's end date."
+    },
+    {
+     "quote": "(3) Either acknowledge receipt of or reject the reports in accordance with subpart 19.7, 52.219-9, Small Business Subcontracting Plan, and the eSRS instructions (www.esrs.gov ).",
+     "verified": true,
+     "says": "The contracting officer must either acknowledge receipt of or reject reports based on specific FAR clauses and eSRS instructions."
+    },
+    {
+     "quote": "(j) Acknowledge receipt of or reject the ISR and the SSR in the eSRS. Acknowledging receipt does not mean acceptance or approval of the report. The report shall be rejected if it is not adequately completed, for instance, if there are errors, omissions, or incomplete data.",
+     "verified": true,
+     "says": "The contracting officer must formally acknowledge or reject reports in eSRS, noting that acknowledgment is not equivalent to approval."
+    }
+   ],
+   "items": [],
+   "pointers": [
+    "subpart 19.7",
+    "52.219-9",
+    "19.705-7",
+    "19.706(f)",
+    "eSRS instructions"
+   ]
+  },
+  {
+   "ref": "19.804-3",
+   "node": 1219,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "SBA's decision whether to accept the requirement will be transmitted to the contracting office in writing within 10 working days of receipt of the offer if the contract is likely to exceed the simplified acquisition threshold and within two working days of receipt if the contract is at or below the simplified acquisition threshold. The contracting office may grant an extension of these time periods, if requested by SBA.",
+     "verified": true,
+     "says": "SBA must send its written acceptance decision to the contracting officer within 10 business days for large contracts or 2 business days for small contracts."
+    },
+    {
+     "quote": "The contracting office may assume that SBA has accepted the requirement into the 8(a) program if it does not receive a reply from the Associate Administrator for Business Development within five calendar days of receipt of the contracting office's request. (2) For acquisitions not exceeding the simplified acquisition threshold, when the contracting office makes an offer to the 8(a) program on behalf of a specific 8(a) participant and does not receive a reply to its offering letter within two working …",
+     "verified": true,
+     "says": "For large contracts, the contractor can assume acceptance after 5 calendar days if SBA fails to respond."
+    },
+    {
+     "quote": "(2) For acquisitions not exceeding the simplified acquisition threshold, when the contracting office makes an offer to the 8(a) program on behalf of a specific 8(a) participant and does not receive a reply to its offering letter within two working days, the contracting office may assume the offer is accepted and proceed with award of an 8(a) contract.",
+     "verified": true,
+     "says": "For small contracts without a named participant, the contractor can assume acceptance after 2 business days if no reply is received."
+    }
+   ],
+   "items": [
+    {
+     "what": "SBA written decision transmission",
+     "who": "SBA",
+     "to_whom": "contracting office",
+     "deadline": "within 10 working days of receipt of the offer",
+     "follow_up": "",
+     "quote": "SBA's decision whether to accept the requirement will be transmitted to the contracting office in writing within 10 working days of receipt of the offer if the contract is likely to exceed the simplified acquisition threshold and within two working days of receipt if the contract is at or below the simplified acquisition threshold.",
+     "verified": true,
+     "ref": "19.804-3"
+    },
+    {
+     "what": "SBA written decision transmission (small contract)",
+     "who": "SBA",
+     "to_whom": "contracting office",
+     "deadline": "within two working days of receipt",
+     "follow_up": "",
+     "quote": "SBA's decision whether to accept the requirement will be transmitted to the contracting office in writing within 10 working days of receipt of the offer if the contract is likely to exceed the simplified acquisition threshold and within two working days of receipt if the contract is at or below the simplified acquisition threshold.",
+     "verified": true,
+     "ref": "19.804-3"
+    },
+    {
+     "what": "Assumed acceptance (large contract)",
+     "who": "contracting office",
+     "to_whom": "SBA (via Associate Administrator)",
+     "deadline": "five calendar days of receipt of the contracting office's request",
+     "follow_up": "",
+     "quote": "The contracting office may assume that SBA has accepted the requirement into the 8(a) program if it does not receive a reply from the Associate Administrator for Business Development within five calendar days of receipt of the contracting office's request.",
+     "verified": true,
+     "ref": "19.804-3"
+    },
+    {
+     "what": "Assumed acceptance (small contract, unnamed participant)",
+     "who": "contracting office",
+     "to_whom": "SBA",
+     "deadline": "two working days",
+     "follow_up": "",
+     "quote": "SBA's decision whether to accept the requirement will be transmitted to the contracting office in writing within 10 working days of receipt of the offer if the contract is likely to exceed the simplified acquisition threshold and within two working days of receipt if the contract is at or below the simplified acquisition threshold.",
+     "verified": true,
+     "ref": "19.804-3"
+    }
+   ],
+   "pointers": [
+    "simplified acquisition threshold",
+    "13 CFR 124.503(c)(1)",
+    "13 CFR 124.513(e)",
+    "13 CFR 124.503(d)(1)"
+   ]
+  },
+  {
+   "ref": "19.810",
+   "node": 1234,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "13 CFR 124.504(d)(1)",
+    "19.815(a)",
+    "19.815(d)(1)"
+   ]
+  },
+  {
+   "ref": "19.812",
+   "node": 1239,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "(d) For 8(a) contracts exceeding 5 years including options, the contracting officer shall verify in DSBS or SAM that the concern is an SBA-certified 8(a) participant no more than 120 days prior to the end of the fifth year of the contract. If the concern is not an SBA-certified 8(a) participant, the contracting officer shall not exercise the option (see 13 CFR 124.521(e)(2)).",
+     "verified": true,
+     "says": "The contracting officer must verify the contractor's certification status within 120 days before the fifth year ends."
+    },
+    {
+     "quote": "Moreover, a waiver of the requirement for termination is permitted only if the 8(a) contractor's request for waiver is made to the SBA prior to the actual relinquishment of ownership or control, except in the case of death or incapacity where the waiver must be submitted within 60 calendar days after such an occurrence.",
+     "verified": true,
+     "says": "Requests for termination waivers generally must be made before ownership transfer, but can be made within 60 calendar days if death or incapacity occurs."
+    },
+    {
+     "quote": "Within 15 business days thereafter, or such longer period as agreed to by the agency and the SBA, the agency head must either confirm or withdraw the request for waiver. Unless a waiver is approved by the SBA, the contracting officer must terminate the contract for convenience upon receipt of a written request by the SBA.",
+     "verified": true,
+     "says": "The agency head has 15 business days to confirm or withdraw a termination waiver request after receiving it."
+    },
+    {
+     "quote": "Unless a waiver is approved by the SBA, the contracting officer must terminate the contract for convenience upon receipt of a written request by the SBA. This requirement for a convenience termination does not affect the Government's right to terminate for default if the cause for termination of an 8(a) contract is other than the transfer of ownership or control.",
+     "verified": true,
+     "says": "The contracting officer must terminate the contract immediately upon receiving a written termination request from the SBA if no waiver is approved."
+    }
+   ],
+   "items": [
+    {
+     "what": "Certification verification",
+     "who": "contracting officer",
+     "to_whom": "DSBS or SAM",
+     "deadline": "no more than 120 days prior to the end of the fifth year of the contract",
+     "follow_up": "",
+     "quote": "(d) For 8(a) contracts exceeding 5 years including options, the contracting officer shall verify in DSBS or SAM that the concern is an SBA-certified 8(a) participant no more than 120 days prior to the end of the fifth year of the contract.",
+     "verified": true,
+     "ref": "19.812"
+    },
+    {
+     "what": "Waiver request submission (death/incapacity)",
+     "who": "8(a) contractor",
+     "to_whom": "SBA",
+     "deadline": "within 60 calendar days after such an occurrence",
+     "follow_up": "",
+     "quote": "Moreover, a waiver of the requirement for termination is permitted only if the 8(a) contractor's request for waiver is made to the SBA prior to the actual relinquishment of ownership or control, except in the case of death or incapacity where the waiver must be submitted within 60 calendar days after such an occurrence.",
+     "verified": true,
+     "ref": "19.812"
+    },
+    {
+     "what": "Agency head waiver decision",
+     "who": "agency head",
+     "to_whom": "SBA request",
+     "deadline": "Within 15 business days thereafter",
+     "follow_up": "",
+     "quote": "Within 15 business days thereafter, or such longer period as agreed to by the agency and the SBA, the agency head must either confirm or withdraw the request for waiver.",
+     "verified": true,
+     "ref": "19.812"
+    }
+   ],
+   "pointers": [
+    "4.201",
+    "13 CFR 124.521(e)(2)",
+    "13 CFR 124.515",
+    "Special 8(a) Contract Conditions",
+    "Special 8(a) Subcontract Conditions"
+   ]
+  },
+  {
+   "ref": "19.814",
+   "node": 1241,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "(b) SBA's Government Contracting Area Director will issue a formal size determination within 15 business days, if possible, after SBA receives the request for a formal size determination. (c) An appeal of an SBA size determination shall follow the procedures at 19.302.",
+     "verified": true,
+     "says": "This sets a 15-business-day deadline for SBA to issue a formal size determination when requested."
+    }
+   ],
+   "items": [
+    {
+     "what": "Issuing a formal size determination",
+     "who": "SBA's Government Contracting Area Director",
+     "to_whom": "The requester of the formal size determination",
+     "deadline": "within 15 business days, if possible",
+     "follow_up": "",
+     "quote": "(b) SBA's Government Contracting Area Director will issue a formal size determination within 15 business days, if possible, after SBA receives the request for a formal size determination. (c) An appeal of an SBA size determination shall follow the procedures at 19.302.",
+     "verified": true,
+     "ref": "19.814"
+    }
+   ],
+   "pointers": [
+    "13 CFR 121.1001(b)(2)(ii)",
+    "19.302"
+   ]
+  },
+  {
+   "ref": "19.815",
+   "node": 1242,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "13 CFR 124.3",
+    "13 CFR 124.504(d)",
+    "8.002",
+    "8.003",
+    "19.810(a)(4)",
+    "19.402(a)"
+   ]
+  },
+  {
+   "ref": "19.1305",
+   "node": 1248,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "19.203",
+    "19.1306",
+    "subpart 19.5",
+    "19.202-1",
+    "19.402"
+   ]
+  },
+  {
+   "ref": "19.1505",
+   "node": 1265,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "19.203",
+    "13 CFR 127.300",
+    "13 CFR 127.504(a)",
+    "subpart 19.5"
+   ]
+  },
+  {
+   "ref": "25.603",
+   "node": 1607,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "The head of the contracting activity may determine that a particular construction material is not mined, produced, or manufactured in the United States in sufficient and reasonably available commercial quantities of a satisfactory quality. The determinations of nonavailability of the articles listed at 25.104(a) and the procedures at 25.103(b)(1) also apply if any of those articles are acquired as construction materials.",
+     "verified": true,
+     "says": "This defines the nonavailability exception allowing foreign materials when domestic supply is insufficient."
+    },
+    {
+     "quote": "The contracting officer concludes that the cost of domestic construction material is unreasonable in accordance with 25.605. (iii) Inconsistent with public interest.",
+     "verified": true,
+     "says": "This establishes the unreasonable cost exception based on a specific FAR section."
+    },
+    {
+     "quote": "The head of the agency may determine that application of the restrictions of section 1605 of the Recovery Act to a particular manufactured construction material, or the restrictions of the Buy American statute to a particular unmanufactured construction material would be inconsistent with the public interest.",
+     "verified": true,
+     "says": "This sets forth the public interest exception for both manufactured and unmanufactured materials."
+    },
+    {
+     "quote": "(2) For determinations with regard to the inapplicability of section 1605 of the Recovery Act, unless the construction material has already been determined to be domestically nonavailable (see list at 25.104), the head of the agency shall provide a notice to the Federal Register within three business days after the determination is made, with a copy to the Administrator for Federal Procurement Pol",
+     "verified": true,
+     "says": "This mandates a specific reporting deadline for certain exceptions under the Recovery Act."
+    }
+   ],
+   "items": [
+    {
+     "what": "Federal Register notice",
+     "who": "head of the agency",
+     "to_whom": "Federal Register (with copies to Administrator and Board)",
+     "deadline": "within three business days after the determination is made",
+     "follow_up": "",
+     "quote": "and (2) For determinations with regard to the inapplicability of section 1605 of the Recovery Act, unless the construction material has already been determined to be domestically nonavailable (see list at 25.104), the head of the agency shall provide a notice to the Federal Register within three business days after the determination is made, with a copy to the Administrator for Federal Procurement Policy and to the Recovery Accountability and Transparency Board.",
+     "verified": true,
+     "ref": "25.603"
+    }
+   ],
+   "pointers": [
+    "25.104(a)",
+    "25.103(b)(1)",
+    "25.605",
+    "section 1605 of the Recovery Act",
+    "Buy American statute"
+   ]
+  },
+  {
+   "ref": "28.203-1",
+   "node": 1787,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "31 U.S.C. 9310",
+    "Treasury's Bureau of the Fiscal Service",
+    "SF 24",
+    "SF 25",
+    "SF 25A",
+    "SF 28"
+   ]
+  },
+  {
+   "ref": "32.009-1",
+   "node": 1989,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "31 U.S.C. 3903(a)",
+    "10 U.S.C. 3801(b)",
+    "Prompt Payment Act"
+   ]
+  },
+  {
+   "ref": "32.411",
+   "node": 2053,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "Part 32.4",
+    "advance payments"
+   ]
+  },
+  {
+   "ref": "33.101",
+   "node": 2159,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "Part 33",
+    "Subpart 33.1",
+    "FAR clauses"
+   ]
+  },
+  {
+   "ref": "33.104~2",
+   "node": 2163,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "Part 15",
+    "Subpart 32.6",
+    "section 3(a) of the Small Business Act",
+    "5 U.S.C. 3109",
+    "5 CFR 304.105"
+   ]
+  },
+  {
+   "ref": "42.1601",
+   "node": 2534,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "41 U.S.C. chapter 71"
+   ]
+  },
+  {
+   "ref": "52.203-13",
+   "node": 3009,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "(1) Within 30 days after contract award, unless the Contracting Officer establishes a longer time period, the Contractor shall—",
+     "verified": true,
+     "says": "The contractor must create a written code within 30 days of award."
+    },
+    {
+     "quote": "The Contractor shall establish the following within 90 days after contract award, unless the Contracting Officer establishes a longer time period:",
+     "verified": true,
+     "says": "The contractor must establish an ongoing awareness and compliance program within 90 days of award."
+    },
+    {
+     "quote": "(3)(i) The Contractor shall timely disclose, in writing, to the agency Office of the Inspector General (OIG), with a copy to the Contracting Officer, whenever, in connection with the award, performance, or closeout of this contract or any subcontract thereunder, the Contractor has credible evidence that a principal, employee, agent, or subcontractor of the Contractor has committed— (A) A violation",
+     "verified": true,
+     "says": "The contractor must timely disclose credible evidence of specific violations in writing to the OIG."
+    },
+    {
+     "quote": "(3 ) The disclosure requirement for an individual contract continues until at least 3 years after final payment on the contract. (4 ) The Government will safeguard such disclosures in accordance with paragraph (b)(3)(ii) of this clause.",
+     "verified": true,
+     "says": "Disclosures regarding individual contracts must continue for at least three years after final payment."
+    }
+   ],
+   "items": [
+    {
+     "what": "Written code of business ethics and conduct",
+     "who": "Contractor",
+     "to_whom": "Each employee engaged in performance",
+     "deadline": "Within 30 days after contract award, unless the Contracting Officer establishes a longer time period",
+     "follow_up": "",
+     "quote": "(1) Within 30 days after contract award, unless the Contracting Officer establishes a longer time period, the Contractor shall— (i) Have a written code of business ethics and conduct;",
+     "verified": true,
+     "ref": "52.203-13"
+    },
+    {
+     "what": "Ongoing business ethics awareness and compliance program",
+     "who": "Contractor",
+     "to_whom": "Not specified (internal requirement)",
+     "deadline": "Within 90 days after contract award, unless the Contracting Officer establishes a longer time period",
+     "follow_up": "",
+     "quote": "The Contractor shall establish the following within 90 days after contract award, unless the Contracting Officer establishes a longer time period:",
+     "verified": true,
+     "ref": "52.203-13"
+    },
+    {
+     "what": "Timely disclosure of credible evidence of violations",
+     "who": "Contractor",
+     "to_whom": "Agency Office of the Inspector General (OIG)",
+     "deadline": "Timely",
+     "follow_up": "Continues until at least 3 years after final payment on the contract",
+     "quote": "(3 ) The disclosure requirement for an individual contract continues until at least 3 years after final payment on the contract.",
+     "verified": true,
+     "ref": "52.203-13"
+    }
+   ],
+   "pointers": [
+    "FAR 2.101",
+    "Title 18 of the United States Code",
+    "31 U.S.C. 3729-3733",
+    "5 U.S.C. Section 552"
+   ]
+  },
+  {
+   "ref": "52.203-13",
+   "node": 3009,
+   "part": 1,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "FAR 3.1004(a)",
+    "subpart 52.2"
+   ]
+  },
+  {
+   "ref": "52.204-13",
+   "node": 3028,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "(d)(1)(i) If a Contractor has legally changed its business name or “doing business as” name (whichever is shown on the contract), or has transferred the assets used in performing the contract, but has not completed the necessary requirements regarding novation and change-of-name agreements in subpart 42.12, the Contractor shall provide the responsible Contracting Officer a minimum of one business ",
+     "verified": true,
+     "says": "This clause requires notifying the Contracting Officer within one business day if changing the name or transferring assets before completing novation."
+    },
+    {
+     "quote": "The Contractor shall communicate any change to the unique entity identifier to the Contracting Officer within 30 days after the change, so an appropriate modification can be issued to update the data on the contract.",
+     "verified": true,
+     "says": "This clause requires reporting a change in the unique entity identifier to the Contracting Officer within 30 days."
+    }
+   ],
+   "items": [
+    {
+     "what": "Notification of name or asset transfer intention",
+     "who": "Contractor",
+     "to_whom": "responsible Contracting Officer",
+     "deadline": "within one business day's written notification",
+     "follow_up": "",
+     "quote": "(d)(1)(i) If a Contractor has legally changed its business name or “doing business as” name (whichever is shown on the contract), or has transferred the assets used in performing the contract, but has not completed the necessary requirements regarding novation and change-of-name agreements in subpart 42.12, the Contractor shall provide the responsible Contracting Officer a minimum of one business ",
+     "verified": true,
+     "ref": "52.204-13"
+    },
+    {
+     "what": "Communication of unique entity identifier change",
+     "who": "Contractor",
+     "to_whom": "Contracting Officer",
+     "deadline": "within 30 days after the change",
+     "follow_up": "",
+     "quote": "The Contractor shall communicate any change to the unique entity identifier to the Contracting Officer within 30 days after the change, so an appropriate modification can be issued to update the data on the contract.",
+     "verified": true,
+     "ref": "52.204-13"
+    }
+   ],
+   "pointers": [
+    "subpart 42.12",
+    "FAR subpart 32.8, Assignment of Claims",
+    "electronic funds transfer (EFT) clause"
+   ]
+  },
+  {
+   "ref": "52.204-23",
+   "node": 3038,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "Within 3 business days from the date of such identification or notification: The contract number; the order number(s), if applicable; supplier name; brand; model number...",
+     "verified": false,
+     "says": "The contractor must report identified Kaspersky Lab covered articles to the Contracting Officer within 3 business days."
+    },
+    {
+     "quote": "(ii) Within 10 business days of submitting the report pursuant to paragraph (c)(1) of this clause: Any further available information about mitigation actions undertaken or recommended. In addition, the Contractor shall describe the efforts it undertook to prevent use or submission of a Kaspersky Lab covered article, any reasons that led to the use or submission of the Kaspersky Lab covered article, and any additional efforts that will be incorporated to prevent future use or submission of Kaspersky Lab covered articles.",
+     "verified": true,
+     "says": "The contractor must submit additional mitigation information within 10 business days after the initial report."
+    }
+   ],
+   "items": [
+    {
+     "what": "Initial reporting obligation",
+     "who": "Contractor",
+     "to_whom": "Contracting Officer or DIBNET website",
+     "deadline": "within 3 business days from the date of such identification or notification",
+     "follow_up": "",
+     "quote": "(2) The Contractor shall report the following information pursuant to paragraph (c)(1) of this clause: (i) Within 3 business days from the date of such identification or notification: The contract number;",
+     "verified": true,
+     "ref": "52.204-23"
+    },
+    {
+     "what": "Follow-up reporting obligation",
+     "who": "Contractor",
+     "to_whom": "Contracting Officer or DIBNET website",
+     "deadline": "within 10 business days of submitting the report pursuant to paragraph (c)(1) of this clause",
+     "follow_up": "",
+     "quote": "(ii) Within 10 business days of submitting the report pursuant to paragraph (c)(1) of this clause: Any further available information about mitigation actions undertaken or recommended.",
+     "verified": true,
+     "ref": "52.204-23"
+    }
+   ],
+   "pointers": [
+    "Section 1634 of Division A of the National Defense Authorization Act for Fiscal ",
+    "Kaspersky Lab covered article",
+    "Kaspersky Lab covered entity"
+   ]
+  },
+  {
+   "ref": "52.204-25",
+   "node": 3040,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "(i) Within one business day from the date of such identification or notification:",
+     "verified": true,
+     "says": "The contractor must report identified covered telecommunications equipment to the Contracting Officer within one business day."
+    },
+    {
+     "quote": "(ii) Within 10 business days of submitting the information in paragraph (d)(2)(i) of this clause: Any further available information about mitigation actions undertaken or recommended. In addition, the Contractor shall describe the efforts it undertook to prevent use or submission of covered telecommunications equipment or services, and any additional efforts that will be incorporated to prevent future use or submission of covered telecommunications equipment or services.",
+     "verified": true,
+     "says": "The contractor must submit additional mitigation information within 10 business days after the initial report."
+    }
+   ],
+   "items": [
+    {
+     "what": "Initial reporting",
+     "who": "Contractor",
+     "to_whom": "Contracting Officer (or DIBNET for DoD)",
+     "deadline": "within one business day from the date of such identification or notification",
+     "follow_up": "",
+     "quote": "(2) The Contractor shall report the following information pursuant to paragraph (d)(1) of this clause: (i) Within one business day from the date of such identification or notification: The contract number;",
+     "verified": true,
+     "ref": "52.204-25"
+    },
+    {
+     "what": "Follow-up reporting",
+     "who": "Contractor",
+     "to_whom": "Contracting Officer (or DIBNET for DoD)",
+     "deadline": "Within 10 business days of submitting the information in paragraph (d)(2)(i) of this clause",
+     "follow_up": "",
+     "quote": "(ii) Within 10 business days of submitting the information in paragraph (d)(2)(i) of this clause: Any further available information about mitigation actions undertaken or recommended.",
+     "verified": true,
+     "ref": "52.204-25"
+    }
+   ],
+   "pointers": [
+    "FAR 4.2104",
+    "Section 889(a)(1)(A)",
+    "Section 889(a)(1)(B)"
+   ]
+  },
+  {
+   "ref": "52.204-30~2",
+   "node": 3046,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "Within 3 business days from the date of such identification or notification: ... (I) Any readily available information about mitigation actions undertaken or recommended.",
+     "verified": false,
+     "says": "The contractor must report specific details within 3 business days if a covered article is identified as subject to a FASCSA order."
+    },
+    {
+     "quote": "Within 10 business days of submitting the information in paragraph (c)(4)(i) of this clause: ... (B) In addition, the Contractor shall describe the efforts it undertook to prevent submission or use...",
+     "verified": false,
+     "says": "The contractor must provide further details on mitigation and prevention efforts within 10 business days after the initial report."
+    },
+    {
+     "quote": "For Federal Supply Schedules, Governmentwide acquisition contracts, multi-agency contracts or any other procurement instrument intended for use by multiple agencies, upon notification from the Contracting Officer, during the performance of the contract, the Contractor shall promptly make any necessary changes or modifications to remove any product or service produced or provided by a source that i",
+     "verified": true,
+     "says": "Contractors on specific contract types must promptly modify their offerings if notified of a FASCSA order."
+    },
+    {
+     "quote": "(2) The Contractor shall search for the phrase “FASCSA order” in the System for Award Management (SAM) at https://www.sam.gov to locate applicable FASCSA orders identified in paragraph (b)(1) of this clause.",
+     "verified": true,
+     "says": "Contractors must actively search SAM to identify and avoid using articles subject to FASCSA orders."
+    }
+   ],
+   "items": [
+    {
+     "what": "Initial reporting of covered article identification",
+     "who": "The Contractor",
+     "to_whom": "the Contracting Officer",
+     "deadline": "Within 3 business days from the date of such identification or notification",
+     "follow_up": "",
+     "quote": "(4) The Contractor shall report the following information for each covered article or each product or service produced or provided by a source, where the covered article or source is subject to a FASCSA order, pursuant to paragraph (c)(3)(i) of this clause: (i) Within 3 business days from the date of such identification or notification: (A) Contract number;",
+     "verified": true,
+     "ref": "52.204-30~2"
+    },
+    {
+     "what": "Follow-up reporting on mitigation and prevention efforts",
+     "who": "The Contractor",
+     "to_whom": "the Contracting Officer",
+     "deadline": "Within 10 business days of submitting the information in paragraph (c)(4)(i) of this clause",
+     "follow_up": "",
+     "quote": "(ii) Within 10 business days of submitting the information in paragraph (c)(4)(i) of this clause: (A) Any further available information about mitigation actions undertaken or recommended.",
+     "verified": true,
+     "ref": "52.204-30~2"
+    },
+    {
+     "what": "Removal of covered products from contract performance",
+     "who": "The Contractor",
+     "to_whom": "the Contracting Officer (upon notification)",
+     "deadline": "promptly",
+     "follow_up": "",
+     "quote": "For Federal Supply Schedules, Governmentwide acquisition contracts, multi-agency contracts or any other procurement instrument intended for use by multiple agencies, upon notification from the Contracting Officer, during the performance of the contract, the Contractor shall promptly make any necessary changes or modifications to remove any product or service produced or provided by a source that is subject to an applicable FASCSA order.",
+     "verified": true,
+     "ref": "52.204-30~2"
+    }
+   ],
+   "pointers": [
+    "FASCSA order",
+    "covered article",
+    "paragraph (c)(3)(i) of this clause",
+    "System for Award Management (SAM)",
+    "FAR 4.2304(c)"
+   ]
+  },
+  {
+   "ref": "52.209-10",
+   "node": 3066,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "(d) In the event the Contractor becomes either an inverted domestic corporation, or a subsidiary of an inverted domestic corporation during contract performance, the Contractor shall give written notice to the Contracting Officer within five business days from the date of the inversion event. (End of clause) [76 FR 31414, May 31, 2011, as amended at 77 FR 27548, May 10, 2012;",
+     "verified": true,
+     "says": "The contractor must notify the contracting officer in writing within five business days if it becomes an inverted domestic corporation or its subsidiary."
+    }
+   ],
+   "items": [
+    {
+     "what": "Notice of Inversion",
+     "who": "Contractor",
+     "to_whom": "Contracting Officer",
+     "deadline": "within five business days from the date of the inversion event",
+     "follow_up": "",
+     "quote": "(d) In the event the Contractor becomes either an inverted domestic corporation, or a subsidiary of an inverted domestic corporation during contract performance, the Contractor shall give written notice to the Contracting Officer within five business days from the date of the inversion event.",
+     "verified": true,
+     "ref": "52.209-10"
+    }
+   ],
+   "pointers": [
+    "6 U.S.C. 395(b)",
+    "6 U.S.C. 395(c)",
+    "9.108-2"
+   ]
+  },
+  {
+   "ref": "52.209-13",
+   "node": 3069,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "9.109-5",
+    "2.101",
+    "22 U.S.C. 2593a",
+    "22 U.S.C. 2593e(d)",
+    "22 U.S.C. 2593e(e)",
+    "22 U.S.C. 2593e(g)(2)"
+   ]
+  },
+  {
+   "ref": "52.219-28",
+   "node": 3229,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "19.309(c)(1)",
+    "19.000(a)(3)",
+    "52.217-8, Option to Extend Services",
+    "13 CFR part 121",
+    "System for Award Management (SAM)"
+   ]
+  },
+  {
+   "ref": "52.219-28",
+   "node": 3229,
+   "part": 1,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "NAICS code",
+    "small business size status"
+   ]
+  },
+  {
+   "ref": "52.222-54",
+   "node": 3290,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "FAR 2.101",
+    "46 U.S.C. 40102(4)",
+    "46 CFR 525.1(c)(2)",
+    "8 U.S.C. 1101(a)(38)",
+    "20 U.S.C. 1001(a)",
+    "FAR 22.1803"
+   ]
+  },
+  {
+   "ref": "52.228-14",
+   "node": 3391,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "Part 52: Solicitation Provisions And Contract Clauses",
+    "Subpart 52.2: Text of Provisions and Clauses",
+    "40 U.S.C. chapter 31, subchapter III, Bonds"
+   ]
+  },
+  {
+   "ref": "52.228-14",
+   "node": 3391,
+   "part": 1,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "UCP",
+    "Article 17"
+   ]
+  },
+  {
+   "ref": "52.232-8",
+   "node": 3426,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "32.111(b)(1)",
+    "FAR Part 52: Solicitation Provisions And Contract Clauses"
+   ]
+  },
+  {
+   "ref": "52.232-40",
+   "node": 3468,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "31 U.S.C. 3903",
+    "10 U.S.C. 3801"
+   ]
+  },
+  {
+   "ref": "52.242-5",
+   "node": 3534,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "42.1504"
+   ]
+  },
+  {
+   "ref": "52.244-6",
+   "node": 3549,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "FAR 2.101",
+    "FAR 3.1004(a)",
+    "FAR 19.702(a)",
+    "FAR 3.900(a)",
+    "FAR clause 52.204-21",
+    "FAR clause 52.222-40"
+   ]
+  },
+  {
+   "ref": "52.246-26",
+   "node": 3582,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "(2) Provide written notification to the Contracting Officer within 60 days of becoming aware or having reason to suspect, such as through inspection, testing, record review, or notification from another source (e.g., seller, customer, third party) that any end item, component, subassembly, part, or material contained in supplies purchased by the Contractor for delivery to, or for, the Government i",
+     "verified": true,
+     "says": "The contractor must notify the Contracting Officer within 60 days if they discover a counterfeit or suspect counterfeit item."
+    },
+    {
+     "quote": "(4) Except as provided in paragraph (c) of this clause, submit a report to GIDEP at www.gidep.org within 60 days of becoming aware or having reason to suspect, such as through inspection, testing, record review, or notification from another source (e.g., seller, customer, third party) that an item purchased by the Contractor for delivery to, or for, the Government is—",
+     "verified": true,
+     "says": "The contractor must submit a report to the Government Industry Data Exchange Program within 60 days for specific counterfeit or nonconforming items."
+    }
+   ],
+   "items": [
+    {
+     "what": "Written notification of counterfeit/suspect counterfeit item",
+     "who": "Contractor",
+     "to_whom": "Contracting Officer",
+     "deadline": "within 60 days of becoming aware or having reason to suspect",
+     "follow_up": "",
+     "quote": "(2) Provide written notification to the Contracting Officer within 60 days of becoming aware or having reason to suspect, such as through inspection, testing, record review, or notification from another source (e.g., seller, customer, third party) that any end item, component, subassembly, part, or material contained in supplies purchased by the Contractor for delivery to, or for, the Government is counterfeit or suspect counterfeit;",
+     "verified": true,
+     "ref": "52.246-26"
+    },
+    {
+     "what": "Report to GIDEP for counterfeit/suspect counterfeit item",
+     "who": "Contractor",
+     "to_whom": "GIDEP at www.gidep.org",
+     "deadline": "within 60 days of becoming aware or having reason to suspect",
+     "follow_up": "",
+     "quote": "(4) Except as provided in paragraph (c) of this clause, submit a report to GIDEP at www.gidep.org within 60 days of becoming aware or having reason to suspect, such as through inspection, testing, record review, or notification from another source (e.g., seller, customer, third party) that an item purchased by the Contractor for delivery to, or for, the Government is—",
+     "verified": true,
+     "ref": "52.246-26"
+    },
+    {
+     "what": "Report to GIDEP for common item with major/critical nonconformance",
+     "who": "Contractor",
+     "to_whom": "GIDEP at www.gidep.org",
+     "deadline": "within 60 days of becoming aware or having reason to suspect",
+     "follow_up": "",
+     "quote": "(4) Except as provided in paragraph (c) of this clause, submit a report to GIDEP at www.gidep.org within 60 days of becoming aware or having reason to suspect, such as through inspection, testing, record review, or notification from another source (e.g., seller, customer, third party) that an item purchased by the Contractor for delivery to, or for, the Government is—",
+     "verified": true,
+     "ref": "52.246-26"
+    }
+   ],
+   "pointers": [
+    "FAR 52.246-11",
+    "FAR 2.101",
+    "section 818 of the National Defense Authorization Act for Fiscal Year 2012 (Pub.",
+    "21 CFR 803"
+   ]
+  },
+  {
+   "ref": "12.102",
+   "node": 686,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "FAR 2.101",
+    "Part 13",
+    "Part 14",
+    "Part 15",
+    "subpart 30.2",
+    "15.403"
+   ]
+  },
+  {
+   "ref": "15.403-1",
+   "node": 906,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "FAR 2.101",
+    "15.403-4(a)(1)",
+    "12.102(f)(1)"
+   ]
+  },
+  {
+   "ref": "22.1003-4~2",
+   "node": 1382,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "29 CFR 4.123(e)(2)(ii)(C)",
+    "FAR 15.306(c)",
+    "FAR 15.306(a)",
+    "29 CFR 4.123(e)(2)(iii)",
+    "29 CFR 4.5(c)",
+    "41 U.S.C. chapter 85"
+   ]
+  },
+  {
+   "ref": "30.201-4",
+   "node": 1853,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "FAR 52.230-2",
+    "48 CFR part 9904",
+    "48 CFR 9903.201-1",
+    "48 CFR 9903.201-2"
+   ]
+  },
+  {
+   "ref": "31.603",
+   "node": 1968,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "OMB Uniform Guidance at 2 CFR part 200, subpart E and appendices V and VII",
+    "10 U.S.C. 3744",
+    "41 U.S.C. 4304",
+    "31 U.S.C. 3730",
+    "41 U.S.C. 4310",
+    "31.205-47(c)"
+   ]
+  },
+  {
+   "ref": "45.103",
+   "node": 2588,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "FAR 11.101(b)",
+    "FAR clauses"
+   ]
+  },
+  {
+   "ref": "45.201",
+   "node": 2594,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "FAR clause 52.245-1, Government Property",
+    "FAR 52.245-9, Use and Charges",
+    "Part 45: Government Property",
+    "Subpart 45.2: Solicitation and Evaluation Procedures"
+   ]
+  },
+  {
+   "ref": "52.203-12~2",
+   "node": 3008,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "Contractor shall complete and submit OMB Standard Form LLL to provide the name of the lobbying registrants, including the individuals performing the services. (2) If the Contractor did submit OMB Standard Form LLL disclosure pursuant to paragraph (d) of the provision at FAR 52.203-11, Certification and Disclosure Regarding Payments to Influence Certain Federal Transactions, and a change occurs that …",
+     "verified": true,
+     "says": "The contractor must submit a lobbying disclosure form if new lobbying contacts occur after the initial offer submission."
+    },
+    {
+     "quote": "(2) If the Contractor did submit OMB Standard Form LLL disclosure pursuant to paragraph (d) of the provision at FAR 52.203-11, Certification and Disclosure Regarding Payments to Influence Certain Federal Transactions, and a change occurs that affects Block 10 of the OMB Standard Form LLL (name and address of lobbying registrant or individuals performing services), the Contractor shall, at the end of the calendar quarter in which the change occurs, submit to the Contracting Officer within 30 days an updated disclosure using OMB Standard Form LLL. (e) Penalties.",
+     "verified": true,
+     "says": "If lobbying registrant details change, the contractor must update and submit the form by the end of the quarter plus 30 days."
+    },
+    {
+     "quote": "(1) The Contractor shall obtain a declaration, including the certification and disclosure in paragraphs (c) and (d) of the provision at FAR 52.203-11, Certification and Disclosure Regarding Payments to Influence Certain Federal Transactions, from each person requesting or receiving a subcontract under this contract that exceeds the threshold specified in FAR 3.808 on the date of subcontract award.",
+     "verified": true,
+     "says": "The contractor must get lobbying declarations from subcontractors exceeding the FAR 3.808 threshold at the time of award."
+    },
+    {
+     "quote": "The prime Contractor shall, at the end of the calendar quarter in which the disclosure form is submitted by the subcontractor, submit to the Contracting Officer within 30 days a copy of all disclosures. Each subcontractor certification shall be retained in the subcontract file of the awarding Contractor.",
+     "verified": true,
+     "says": "The prime contractor must forward subcontractor disclosures to the government within 30 days after the end of the quarter they were received."
+    }
+   ],
+   "items": [
+    {
+     "what": "Updated lobbying disclosure submission",
+     "who": "Contractor",
+     "to_whom": "Contracting Officer",
+     "deadline": "within 30 days",
+     "follow_up": "",
+     "quote": "(2) If the Contractor did submit OMB Standard Form LLL disclosure pursuant to paragraph (d) of the provision at FAR 52.203-11, Certification and Disclosure Regarding Payments to Influence Certain Federal Transactions, and a change occurs that affects Block 10 of the OMB Standard Form LLL (name and address of lobbying registrant or individuals performing services), the Contractor shall, at the end of the calendar quarter in which the change occurs, submit to the Contracting Officer within 30 days an updated disclosure using OMB Standard Form LLL.",
+     "verified": true,
+     "ref": "52.203-12~2"
+    },
+    {
+     "what": "Forwarding subcontractor disclosures to government",
+     "who": "Prime Contractor",
+     "to_whom": "Contracting Officer",
+     "deadline": "within 30 days",
+     "follow_up": "",
+     "quote": "(2) If the Contractor did submit OMB Standard Form LLL disclosure pursuant to paragraph (d) of the provision at FAR 52.203-11, Certification and Disclosure Regarding Payments to Influence Certain Federal Transactions, and a change occurs that affects Block 10 of the OMB Standard Form LLL (name and address of lobbying registrant or individuals performing services), the Contractor shall, at the end of the calendar quarter in which the change occurs, submit to the Contracting Officer within 30 days an updated disclosure using OMB Standard Form LLL.",
+     "verified": true,
+     "ref": "52.203-12~2"
+    }
+   ],
+   "pointers": [
+    "FAR 52.203-11",
+    "FAR 3.808",
+    "31 U.S.C. 1352",
+    "OMB Standard Form LLL"
+   ]
+  },
+  {
+   "ref": "52.204-8",
+   "node": 3023,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "52.204-7, System for Award Management",
+    "Part 13",
+    "simplified acquisition threshold",
+    "two-step sealed bidding procedures",
+    "utility services",
+    "HUBZone price evaluation preference"
+   ]
+  },
+  {
+   "ref": "52.204-8",
+   "node": 3023,
+   "part": 1,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "FAR 4.1201",
+    "SAM"
+   ]
+  },
+  {
+   "ref": "52.212-3~2",
+   "node": 3094,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "Part 52: Solicitation Provisions And Contract Clauses",
+    "Subpart 52.2: Text of Provisions and Clauses",
+    "FAR 4.1201",
+    "13 CFR part 127",
+    "13 CFR 128.402",
+    "13 CFR 126.616(a) through (c)"
+   ]
+  },
+  {
+   "ref": "52.212-5~2",
+   "node": 3105,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": []
+  },
+  {
+   "ref": "52.212-5~2",
+   "node": 3105,
+   "part": 1,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "FAR clause 52.222-40",
+    "subpart 42.12"
+   ]
+  },
+  {
+   "ref": "52.212-5~3",
+   "node": 3106,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "52.203-13",
+    "52.203-15",
+    "52.203-17",
+    "52.204-23",
+    "52.204-25",
+    "52.204-27"
+   ]
+  },
+  {
+   "ref": "52.213-4",
+   "node": 3110,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "52.203-19",
+    "52.204-23",
+    "52.204-25",
+    "52.204-27",
+    "52.204-30",
+    "52.222-3"
+   ]
+  },
+  {
+   "ref": "52.213-4",
+   "node": 3110,
+   "part": 1,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "52.222-6",
+    "52.222-41",
+    "FAR 23.109(d)(1)",
+    "2.101",
+    "19.502-2",
+    "13.302-5(d)(4)"
+   ]
+  },
+  {
+   "ref": "52.222-48",
+   "node": 3282,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "FAR 22.1006(e)(1)",
+    "FAR 22.1003-4(c)(3)",
+    "52.222-51"
+   ]
+  },
+  {
+   "ref": "52.222-52",
+   "node": 3288,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "FAR 22.1006(e)(3)",
+    "FAR 22.1003-4(d)(3)",
+    "52.222-53"
+   ]
+  },
+  {
+   "ref": "52.225-10",
+   "node": 3325,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "FAR clause 52.225-9",
+    "Buy American statute"
+   ]
+  },
+  {
+   "ref": "52.225-12",
+   "node": 3329,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "FAR clause 52.225-11",
+    "paragraphs (c) and (d) of FAR clause 52.225-11",
+    "paragraph (b)(3) of FAR clause 52.225-11"
+   ]
+  },
+  {
+   "ref": "52.225-22",
+   "node": 3338,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "FAR clause 52.225-21",
+    "FAR 25.604",
+    "FAR 25.1102(e)",
+    "section 1605 of the American Recovery and Reinvestment Act of 2009"
+   ]
+  },
+  {
+   "ref": "52.225-24",
+   "node": 3341,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "111-5) (Recovery Act) or the Buy American statute should submit the request to the Contracting Officer in time to allow a determination before submission of offers.",
+     "verified": true,
+     "says": "Offerors must submit requests for inapplicability determinations before submitting their offers."
+    },
+    {
+     "quote": "If an Offeror has not requested a determination regarding the inapplicability of section 1605 of the Recovery Act or the Buy American statute before submitting its offer, or has not received a response to a previous request, the Offeror shall include the information and supporting data in the offer.",
+     "verified": true,
+     "says": "Offerors must include required data in their offers if they haven't received a prior determination."
+    },
+    {
+     "quote": "(1) If the Government determines that an exception based on unreasonable cost of domestic construction material applies in accordance with FAR 25.604, the Government will evaluate an offer requesting exception to the requirements of section 1605 of the Recovery Act or the Buy American statute by adding to the offered price of the contract—",
+     "verified": true,
+     "says": "The Government adjusts offer prices by adding 25% or 20% if an exception for unreasonable costs is granted."
+    },
+    {
+     "quote": "(2) If an alternate offer is submitted, the Offeror shall submit a separate Standard Form 1442 for the alternate offer and a separate cost comparison table prepared in accordance with paragraphs (c) and (d) of FAR clause 52.225-23 for the offer that is based on the use of any foreign construction material for which the Government has not yet determined an exception applies.",
+     "verified": true,
+     "says": "Offerors must submit specific forms and tables when submitting alternate offers involving foreign construction materials."
+    }
+   ],
+   "items": [],
+   "pointers": [
+    "FAR clause 52.225-23",
+    "FAR 25.604",
+    "FAR 25.1102(e)",
+    "section 1605 of the American Recovery and Reinvestment Act of 2009"
+   ]
+  },
+  {
+   "ref": "52.228-11",
+   "node": 3388,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "FAR 28.203-1",
+    "FAR 28.102-1(b)(1)",
+    "40 U.S.C. 3131"
+   ]
+  },
+  {
+   "ref": "52.228-17",
+   "node": 3395,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "FAR 28.203-1",
+    "FAR 52.228-1"
+   ]
+  },
+  {
+   "ref": "52.230-1",
+   "node": 3409,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "30.201-4(b)",
+    "9903.201-1",
+    "9903.202",
+    "9903.201-2(c)(5)",
+    "9903.201-2(c)(6)",
+    "9903.202-1"
+   ]
+  },
+  {
+   "ref": "52.230-6",
+   "node": 3414,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "FAR 30.201-4(d)(1)",
+    "FAR 52.230-2",
+    "FAR 52.230-3",
+    "FAR 52.230-4",
+    "FAR 52.230-5",
+    "FAR 16.202"
+   ]
+  },
+  {
+   "ref": "52.230-6",
+   "node": 3414,
+   "part": 1,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "paragraph (b)(1)",
+    "paragraph (b)(2)",
+    "paragraph (b)(3)",
+    "paragraph (f)",
+    "DCI proposal",
+    "CAS-covered contract"
+   ]
+  },
+  {
+   "ref": "52.219-9~4",
+   "node": 3216,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "FAR 19.704(c)",
+    "FAR 19.702(a)(1)(iii)",
+    "FAR 19.301-2(e)",
+    "FAR 19.708(b)(1)(i)",
+    "FAR 19.708(b)(1)(ii)",
+    "FAR 19.708(b)(1)(iii)"
+   ]
+  },
+  {
+   "ref": "52.219-9~4",
+   "node": 3216,
+   "part": 1,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "52.219-9"
+   ]
+  },
+  {
+   "ref": "52.222-8",
+   "node": 3243,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "(b)(1) The Contractor shall submit weekly for each week in which any contract work is performed a copy of all payrolls to the Contracting Officer. The payrolls submitted shall set out accurately and completely all of the information required to be maintained under paragraph (a) of this clause, except that full social security numbers and home addresses shall not be included on weekly transmittals.",
+     "verified": true,
+     "says": "This clause requires submitting payrolls weekly, but does not specify a deadline in business days."
+    },
+    {
+     "quote": "3141(2)(B) (Construction Wage Rate Requirement statute)), daily and weekly number of hours worked, deductions made, and actual wages paid.",
+     "verified": true,
+     "says": "Records must include specific data points for laborers and mechanics, but no submission deadline is set."
+    },
+    {
+     "quote": "(4) The falsification of any of the certifications in this clause may subject the Contractor or subcontractor to civil or criminal prosecution under section 1001 of title 18 and section 3729 of title 31 of the United States Code.",
+     "verified": true,
+     "says": "False certification carries legal penalties, yet no specific reporting timeline is defined."
+    },
+    {
+     "quote": "If the Contractor or subcontractor fails to submit required records or to make them available, the Contracting Officer may, after written notice to the Contractor, take such action as may be necessary to cause the suspension of any further payment.",
+     "verified": true,
+     "says": "Non-compliance risks payment suspension, but no exact deadline for submission is provided."
+    }
+   ],
+   "items": [],
+   "pointers": [
+    "40 U.S.C. 3141(2)(B)",
+    "29 CFR part 3",
+    "29 CFR 5.12"
+   ]
+  },
+  {
+   "ref": "52.219-9",
+   "node": 3213,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "19.708(b)",
+    "43 U.S.C. 1626(e)(1)",
+    "43 U.S.C. 1626(e)(2)",
+    "FAR 2.101",
+    "13 CFR 121.411",
+    "126.900"
+   ]
+  },
+  {
+   "ref": "52.219-9",
+   "node": 3213,
+   "part": 1,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "52.219-9 part 2"
+   ]
+  },
+  {
+   "ref": "52.219-9~5",
+   "node": 3217,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "FAR 19.704(c)",
+    "FAR 19.702(a)(1)(iii)",
+    "FAR 19.301-2(e)",
+    "FAR 19.708(b)(1)(iv)",
+    "FAR 19.702(a)",
+    "43 U.S.C. 1626"
+   ]
+  },
+  {
+   "ref": "52.219-9~3",
+   "node": 3215,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "This written explanation must be submitted to the Contracting Officer within 30 days of contract completion. (14) Assurances that the Contractor will not prohibit a subcontractor from discussing with the Contracting Officer any material matter pertaining to payment to or utilization of a subcontractor.",
+     "verified": true,
+     "says": "The contractor must submit a written explanation for failure to acquire items within 30 days after contract completion."
+    },
+    {
+     "quote": "This report shall be submitted within 30 days after the end of the Government's fiscal year. (h) Prior compliance of the offeror with other such subcontracting plans under previous contracts will be considered by the Contracting Officer in determining the responsibility of the offeror for award of the contract.",
+     "verified": true,
+     "says": "The Small Business Report (SSR) must be submitted within 30 days after the end of the Government's fiscal year."
+    }
+   ],
+   "items": [
+    {
+     "what": "Written explanation for failure to acquire",
+     "who": "Contractor",
+     "to_whom": "Contracting Officer",
+     "deadline": "within 30 days of contract completion",
+     "follow_up": "",
+     "quote": "This written explanation must be submitted to the Contracting Officer within 30 days of contract completion. (14) Assurances that the Contractor will not prohibit a subcontractor from discussing with the Contracting Officer any material matter pertaining to payment to or utilization of a subcontractor.",
+     "verified": true,
+     "ref": "52.219-9~3"
+    },
+    {
+     "what": "Small Business Report (SSR)",
+     "who": "Contractor",
+     "to_whom": "Contracting Officer via eSRS",
+     "deadline": "within 30 days after the end of the Government's fiscal year",
+     "follow_up": "",
+     "quote": "This report shall be submitted within 30 days after the end of the Government's fiscal year. (h) Prior compliance of the offeror with other such subcontracting plans under previous contracts will be considered by the Contracting Officer in determining the responsibility of the offeror for award of the contract.",
+     "verified": true,
+     "ref": "52.219-9~3"
+    }
+   ],
+   "pointers": [
+    "FAR 19.702(a)",
+    "FAR 52.242-5",
+    "FAR 2.101",
+    "eSRS"
+   ]
+  },
+  {
+   "ref": "52.219-9~3",
+   "node": 3215,
+   "part": 1,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "(i) The report shall be submitted semi-annually during contract performance for the periods ending March 31 and September 30. A report is also required for each contract within 30 days of contract completion.",
+     "verified": true,
+     "says": "This provision requires a Subcontracting Plan Report (ISR) to be sent twice a year, covering specific calendar end dates."
+    },
+    {
+     "quote": "Reports are due 30 days after the close of each reporting period, unless otherwise directed by the Contracting Officer. Reports are required when due, regardless of whether there has been any subcontracting activity since the inception of the contract or the previous reporting period.",
+     "verified": true,
+     "says": "The deadline for submitting these reports is exactly 30 days after the reporting period ends."
+    },
+    {
+     "quote": "When the Contracting Officer rejects an ISR, the Contractor shall submit a corrected report within 30 days of receiving the notice of ISR rejection.",
+     "verified": true,
+     "says": "If a report is rejected, there is a follow-up deadline of 30 days to submit a corrected version."
+    }
+   ],
+   "items": [
+    {
+     "what": "Semi-annual ISR submission",
+     "who": "Contractor",
+     "to_whom": "Government (Contracting Officer or designated website)",
+     "deadline": "30 days after the close of each reporting period",
+     "follow_up": "",
+     "quote": "Reports are due 30 days after the close of each reporting period, unless otherwise directed by the Contracting Officer.",
+     "verified": true,
+     "ref": "52.219-9~3"
+    },
+    {
+     "what": "Corrected ISR submission",
+     "who": "Contractor",
+     "to_whom": "Government (Contracting Officer)",
+     "deadline": "within 30 days of receiving the notice of ISR rejection",
+     "follow_up": "",
+     "quote": "When the Contracting Officer rejects an ISR, the Contractor shall submit a corrected report within 30 days of receiving the notice of ISR rejection.",
+     "verified": true,
+     "ref": "52.219-9~3"
+    }
+   ],
+   "pointers": [
+    "individual subcontracting plan",
+    "contract completion",
+    "subpart 52.219-9"
+   ]
+  },
+  {
+   "ref": "52.219-9~6",
+   "node": 3218,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "(ii) Submit periodic reports so that the Government can determine the extent of compliance by the Contractor with the subcontracting plan; (iii) After November 30, 2017, include subcontracting data for each order when reporting subcontracting achievements for an indefinite-delivery, indefinite-quantity contract with an individual subcontracting plan where the contract is intended for use by multiple agencies;",
+     "verified": true,
+     "says": "The contractor must submit periodic reports to allow the government to assess compliance with the subcontracting plan."
+    },
+    {
+     "quote": "(iv) Submit the Individual Subcontract Report (ISR) and/or the Summary Subcontract Report (SSR), in accordance with paragraph (l) of this clause using the Electronic Subcontracting Reporting System (eSRS) at http://www.esrs.gov.",
+     "verified": true,
+     "says": "The contractor must submit ISR and/or SSR reports via eSRS, but the specific deadline is referenced in paragraph (l) which is not provided here."
+    },
+    {
+     "quote": "(iii) After November 30, 2017, include subcontracting data for each order when reporting subcontracting achievements for an indefinite-delivery, indefinite-quantity contract with an individual subcontracting plan where the contract is intended for use by multiple agencies;",
+     "verified": true,
+     "says": "For IDIQ contracts intended for multiple agencies, the contractor must include subcontracting data for each order starting after November 30, 2017."
+    },
+    {
+     "quote": "(3) A description of the principal types of supplies and services to be subcontracted, and an identification of the types planned for subcontracting to—",
+     "verified": true,
+     "says": "The contractor must describe the principal types of supplies and services planned for subcontracting."
+    }
+   ],
+   "items": [],
+   "pointers": [
+    "FAR 19.702(a)",
+    "FAR 2.101",
+    "paragraph (l) of this clause",
+    "FAR 52.219-9"
+   ]
+  },
+  {
+   "ref": "52.219-9~6",
+   "node": 3218,
+   "part": 1,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "small business subcontracting plan",
+    "subcontractor"
+   ]
+  },
+  {
+   "ref": "42.1504",
+   "node": 2532,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "52.242-5, Payments to Small Business Subcontractors",
+    "52.219-9, Small Business Subcontracting Plan"
+   ]
+  },
+  {
+   "ref": "19.103",
+   "node": 1138,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "13 CFR 121.1103",
+    "13 CFR part 134"
+   ]
+  },
+  {
+   "ref": "28.102-3",
+   "node": 1763,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "52.228-15",
+    "52.228-13",
+    "28.102-2(b)",
+    "28.102-2(c)",
+    "28.102-1(b)(1)"
+   ]
+  },
+  {
+   "ref": "13.003",
+   "node": 731,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "19.000",
+    "19.203",
+    "subpart 19.5",
+    "19.8",
+    "19.1305",
+    "19.14"
+   ]
+  },
+  {
+   "ref": "15.506",
+   "node": 939,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "15.503(b)",
+    "15.505(a)(2)"
+   ]
+  },
+  {
+   "ref": "52.249-12",
+   "node": 3670,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "Part 37",
+    "49.505(a)"
+   ]
+  },
+  {
+   "ref": "49.109-7",
+   "node": 2847,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "49.109-1 through 49.109-6",
+    "49.203",
+    "49.602-1",
+    "49.603",
+    "Disputes clause"
+   ]
+  },
+  {
+   "ref": "49.505",
+   "node": 2904,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "Part 37",
+    "52.249-12",
+    "52.249-14"
+   ]
+  },
+  {
+   "ref": "19.705-2",
+   "node": 1202,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "19.702(a)",
+    "19.301-2(e)",
+    "ISR",
+    "SF-294"
+   ]
+  },
+  {
+   "ref": "53.300",
+   "node": 3739,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "Part 53",
+    "GSA Forms Library",
+    "business days"
+   ]
+  },
+  {
+   "ref": "53.219",
+   "node": 3722,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "Part 19",
+    "SF 294"
+   ]
+  },
+  {
+   "ref": "52.236-13",
+   "node": 3489,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "36.513",
+    "29 CFR part 1926",
+    "29 CFR part 1910",
+    "EM 385-1-1"
+   ]
+  },
+  {
+   "ref": "PART 1",
+   "node": 1,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": []
+  },
+  {
+   "ref": "1.000",
+   "node": 2,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "Subparts 1.2, 1.3, and 1.4",
+    "FAR clauses"
+   ]
+  },
+  {
+   "ref": "1.101",
+   "node": 4,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "Part 1: Federal Acquisition Regulations System",
+    "Subpart 1.1: Purpose, Authority, Issuance"
+   ]
+  },
+  {
+   "ref": "1.103",
+   "node": 11,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "41 U.S.C. chapter 13",
+    "Acquisition Councils"
+   ]
+  },
+  {
+   "ref": "1.501-1",
+   "node": 42,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": []
+  },
+  {
+   "ref": "16.203-4",
+   "node": 974,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "52.216-2",
+    "52.216-3",
+    "52.216-4",
+    "16.203-3",
+    "31.205-6(m)"
+   ]
+  },
+  {
+   "ref": "48.201",
+   "node": 2812,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "52.248-1, Value Engineering",
+    "52.248-2, Value Engineering—Architect-Engineer",
+    "subpart 37.1",
+    "part 11",
+    "48.104-1(c)",
+    "simplified acquisition threshold"
+   ]
+  },
+  {
+   "ref": "52.100",
+   "node": 2988,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": []
+  },
+  {
+   "ref": "17.109",
+   "node": 1056,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "52.217-2, Cancellation Under Multiyear Contracts",
+    "16.203",
+    "52.222-43, Fair Labor Standards Act and Service Contract Labor Standards—Price A",
+    "52.222-41, Service Contract Labor Standards"
+   ]
+  },
+  {
+   "ref": "27.405-1",
+   "node": 1736,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "52.227-17, Rights in Data—Special Works"
+   ]
+  },
+  {
+   "ref": "22.1605",
+   "node": 1453,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "52.222-40",
+    "22.1603(b)",
+    "simplified acquisition threshold",
+    "Secretary"
+   ]
+  },
+  {
+   "ref": "15.407-4",
+   "node": 928,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "Part 34",
+    "subpart 7.1",
+    "FPRA"
+   ]
+  },
+  {
+   "ref": "44.305-3",
+   "node": 2575,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "15.403",
+    "48 CFR chapter 99",
+    "44.204",
+    "subpart 19.7"
+   ]
+  },
+  {
+   "ref": "27.305-2",
+   "node": 1719,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "27.304-2",
+    "4.801(c)(3)"
+   ]
+  },
+  {
+   "ref": "22.1021",
+   "node": 1408,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "22.1013(a)",
+    "substantial variance hearing",
+    "arm's length hearing"
+   ]
+  },
+  {
+   "ref": "22.406-4",
+   "node": 1324,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "52.222-8, Payrolls and Basic Records",
+    "52.222-9, Apprentices and Trainees"
+   ]
+  },
+  {
+   "ref": "52.222-12",
+   "node": 3247,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "29 CFR 5.12",
+    "48 CFR Part 42"
+   ]
+  },
+  {
+   "ref": "22.403-2",
+   "node": 1302,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "The Copeland Act also requires each contractor and subcontractor to furnish weekly a statement of compliance with respect to the wages paid each employee during the preceding week. Contracts subject to the Copeland Act shall contain a clause (see 52.222-10) requiring contractors and subcontractors to comply with the regulations issued by the Secretary of Labor under the Copeland Act.",
+     "verified": true,
+     "says": "Contractors must submit a weekly wage compliance statement for the prior week."
+    },
+    {
+     "quote": "Contracts subject to the Copeland Act shall contain a clause (see 52.222-10) requiring contractors and subcontractors to comply with the regulations issued by the Secretary of Labor under the Copeland Act. [53 FR 4935, Feb.",
+     "verified": true,
+     "says": "The contract must include a specific clause mandating compliance with Secretary of Labor regulations."
+    }
+   ],
+   "items": [],
+   "pointers": [
+    "52.222-10",
+    "18 U.S.C. 874",
+    "40 U.S.C. 3145"
+   ]
+  },
+  {
+   "ref": "49.601",
+   "node": 2906,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "49.601 Notice of termination for convenience. (See 49.402-3(g) for notice of termination for default.)",
+     "verified": true,
+     "says": "This provision establishes the obligation to provide notice when a contract is terminated by the Government for convenience."
+    },
+    {
+     "quote": "(See 49.402-3(g) for notice of termination for default.)",
+     "verified": true,
+     "says": "It directs users to a different section regarding notices for termination due to default, implying this section covers convenience terminations only."
+    }
+   ],
+   "items": [],
+   "pointers": [
+    "49.402-3(g)"
+   ]
+  },
+  {
+   "ref": "49.402",
+   "node": 2886,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": []
+  },
+  {
+   "ref": "Subpart 49.6",
+   "node": 2905,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": []
+  },
+  {
+   "ref": "Subpart 9.6",
+   "node": 625,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": []
+  },
+  {
+   "ref": "52.219-9~2",
+   "node": 3214,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "(ii) Submit periodic reports so that the Government can determine the extent of compliance by the Offeror with the subcontracting plan; (iii) After November 30, 2017, include subcontracting data for each order when reporting subcontracting achievements for indefinite-delivery, indefinite-quantity contracts with individual subcontracting plans where the contract is intended for use by multiple agencies;",
+     "verified": true,
+     "says": "The offeror must submit periodic reports to the Government regarding its subcontracting plan compliance."
+    },
+    {
+     "quote": "(iii) After November 30, 2017, include subcontracting data for each order when reporting subcontracting achievements for indefinite-delivery, indefinite-quantity contracts with individual subcontracting plans where the contract is intended for use by multiple agencies;",
+     "verified": true,
+     "says": "For indefinite-delivery contracts intended for multiple agencies, data must be included for each order after a specific date."
+    },
+    {
+     "quote": "(iv) Submit the Individual Subcontract Report (ISR) and/or the Summary Subcontract Report (SSR), in accordance with paragraph (l) of this clause using the Electronic Subcontracting Reporting System (eSRS) at http://www.esrs.gov.",
+     "verified": true,
+     "says": "Reports on subcontract awards to small businesses must be submitted via eSRS."
+    },
+    {
+     "quote": "(v) Ensure that its subcontractors with subcontracting plans agree to submit the ISR and/or the SSR using eSRS; (vi) Provide its prime contract number, its unique entity identifier, and the email address of the Offeror's official responsible for acknowledging receipt of or rejecting the ISRs, to all first-tier subcontractors with subcontracting plans so they can enter this information into the eSRS when submitting their ISRs;",
+     "verified": true,
+     "says": "The offeror must ensure its subcontractors also use eSRS for reporting."
+    }
+   ],
+   "items": [],
+   "pointers": [
+    "FAR 19.702(a)",
+    "FAR 2.101",
+    "paragraph (l) of this clause"
+   ]
+  },
+  {
+   "ref": "52.219-9~2",
+   "node": 3214,
+   "part": 1,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "small business concern",
+    "subcontractor",
+    "bid or proposal",
+    "associated small business subcontracting plan"
+   ]
+  },
+  {
+   "ref": "19.705-7",
+   "node": 1207,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "52.219-9, Small Business Subcontracting Plan",
+    "52.219-16, Liquidated Damages—Subcontracting Plan"
+   ]
+  },
+  {
+   "ref": "19.705-7",
+   "node": 1207,
+   "part": 1,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "Part 19.7",
+    "small business goal",
+    "liquidated damages"
+   ]
+  },
+  {
+   "ref": "19.704",
+   "node": 1198,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "(A) The ISR shall be submitted semi-annually during contract performance for the periods ending March 31 and September 30. A report is also required for each contract within 30 days of contract completion.",
+     "verified": true,
+     "says": "This establishes a recurring reporting obligation with deadlines tied to specific calendar dates, not business days."
+    },
+    {
+     "quote": "A report is also required for each contract within 30 days of contract completion. Reports are due 30 days after the close of each reporting period, unless otherwise directed by the contracting officer.",
+     "verified": true,
+     "says": "This sets a deadline based on the number of days after completion, which may or may not be business days."
+    },
+    {
+     "quote": "Reports are due 30 days after the close of each reporting period, unless otherwise directed by the contracting officer. Reports are required when due, regardless of whether there has been any subcontracting activity since the inception of the contract or the previous reporting period.",
+     "verified": true,
+     "says": "This defines the follow-up deadline for periodic reports as a fixed number of days following the period end."
+    },
+    {
+     "quote": "When a contracting officer rejects an ISR, the contractor is required to submit a revised ISR within 30 days of receiving the notice of the ISR rejection. (B) The SSR shall be submitted annually by October 30 for the twelve-month period ending September 30.",
+     "verified": true,
+     "says": "This creates a specific follow-up deadline for rejected reports, measured in days from receipt of notice."
+    },
+    {
+     "quote": "(B) The SSR shall be submitted annually by October 30 for the twelve-month period ending September 30. When an SSR is rejected, the contractor is required to submit a revised SSR within 30 days of receiving the notice of SSR rejection;",
+     "verified": true,
+     "says": "This sets a fixed calendar date for the annual summary report, not a business-day count."
+    },
+    {
+     "quote": "When an SSR is rejected, the contractor is required to submit a revised SSR within 30 days of receiving the notice of SSR rejection; (v) Ensure that its subcontractors with subcontracting plans agree to submit the ISR and/or the SSR using the eSRS;",
+     "verified": true,
+     "says": "This establishes a follow-up deadline for rejected summaries, measured in days from receipt of notice."
+    }
+   ],
+   "items": [],
+   "pointers": [
+    "19.702",
+    "52.219-8",
+    "52.219-9",
+    "52.242-5"
+   ]
+  },
+  {
+   "ref": "19.704",
+   "node": 1198,
+   "part": 1,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "paragraph (a) of this section"
+   ]
+  },
+  {
+   "ref": "1.102-4",
+   "node": 9,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "Guiding Principles",
+    "Federal Acquisition Team (Team)",
+    "customer",
+    "contractor"
+   ]
+  },
+  {
+   "ref": "9.604",
+   "node": 629,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "subpart 44.2",
+    "subpart 9.1"
+   ]
+  },
+  {
+   "ref": "1.602",
+   "node": 49,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": []
+  },
+  {
+   "ref": "44.202",
+   "node": 2562,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "Part 44",
+    "Subpart 44.2",
+    "Consent to Subcontracts"
+   ]
+  },
+  {
+   "ref": "6.302-2",
+   "node": 393,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "6.303",
+    "6.304"
+   ]
+  },
+  {
+   "ref": "Subpart 18.2",
+   "node": 1127,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": []
+  },
+  {
+   "ref": "18.201",
+   "node": 1128,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "2.101",
+    "13.201(g)",
+    "13.306",
+    "13.500(c)"
+   ]
+  },
+  {
+   "ref": "18.202",
+   "node": 1129,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "2.101",
+    "12.102(f)(1)",
+    "13.500(c)(2)",
+    "13.500(c)",
+    "23.106(c)"
+   ]
+  },
+  {
+   "ref": "4.606",
+   "node": 218,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "(1) As a minimum, agencies must report the following contract actions over the micro-purchase threshold, regardless of solicitation process used, and agencies must report any modification to these contract actions that change previously reported contract action data, regardless of dollar value:",
+     "verified": true,
+     "says": "This provision mandates reporting specific contract types above the micro-purchase threshold to FPDS but does not specify business-day deadlines."
+    },
+    {
+     "quote": "When used, Express Reporting should be done at least monthly. (b) Reporting other actions.",
+     "verified": true,
+     "says": "The only deadline mentioned is a frequency requirement for consolidated reports, not a specific business-day limit for individual submissions."
+    },
+    {
+     "quote": "Agencies may submit actions other than those listed at paragraph (a)(1) of this section only if they are able to be segregated from FAR-based actions and this is approved in writing by the FPDS Program Office.",
+     "verified": true,
+     "says": "Reporting non-standard actions requires prior written approval from the FPDS Program Office, with no deadline provided in this text."
+    },
+    {
+     "quote": "The following types of contract actions are not to be reported to FPDS:",
+     "verified": true,
+     "says": "This section lists exclusions from reporting rather than establishing new obligations or deadlines for reporting."
+    }
+   ],
+   "items": [],
+   "pointers": [
+    "micro-purchase threshold",
+    "FPDS Program Office",
+    "Subpart 16.5",
+    "13.303",
+    "16.703"
+   ]
+  },
+  {
+   "ref": "8.402",
+   "node": 459,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "Part 5",
+    "Part 6",
+    "Part 12",
+    "Parts 13, 14, and 15",
+    "Part 19",
+    "Subpart 4.10"
+   ]
+  },
+  {
+   "ref": "45.602-3",
+   "node": 2612,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "45.603",
+    "41 CFR 102-36.215",
+    "44 U.S.C. 312"
+   ]
+  },
+  {
+   "ref": "7.107-2",
+   "node": 421,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "15 U.S.C. 657q",
+    "subpart 7.1"
+   ]
+  },
+  {
+   "ref": "7.107-4",
+   "node": 423,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "7.107-3",
+    "Part 7: Acquisition Planning"
+   ]
+  },
+  {
+   "ref": "5.201",
+   "node": 337,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "5.101(a)(1)",
+    "5.202",
+    "5.205",
+    "GPE"
+   ]
+  },
+  {
+   "ref": "5.102",
+   "node": 335,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "6.302-1(c)",
+    "13.106-1(b)",
+    "13.501",
+    "6.305",
+    "36.211",
+    "15 U.S.C. 637(b)"
+   ]
+  },
+  {
+   "ref": "5.205",
+   "node": 341,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "Contracting officers may transmit to the GPE advance notices of their interest in potential R&D programs whenever market research does not produce a sufficient number of concerns to obtain adequate competition.",
+     "verified": true,
+     "says": "This requires contracting officers to send advance notices for R&D programs when competition is insufficient, but no specific business-day deadline is stated."
+    },
+    {
+     "quote": "Before establishing a Federally Funded Research and Development Center (FFRDC) (see Part 35) or before changing its basic purpose and mission, the sponsor must transmit at least three notices over a 90-day period to the GPE and the Federal Register, indicating the agency's intention to sponsor an FFRDC or change the basic purpose and mission of an FFRDC.",
+     "verified": true,
+     "says": "Establishing an FFRDC requires transmitting three notices over a 90-day period, but this is measured in days, not business days."
+    },
+    {
+     "quote": "(1) Except when exempted by 5.202, contracting officers must transmit to the GPE a synopsis of each proposed contract action for which the total fee (including phases and options) is expected to exceed $25,000.",
+     "verified": true,
+     "says": "For architect-engineering contracts over $25,000, a synopsis must be transmitted, but no specific business-day deadline is provided in this text."
+    },
+    {
+     "quote": "(1) The contracting officer shall make a formal public announcement for each streamlined or standard competition. The public announcement shall include, at a minimum, the agency, agency component, location, type of competition (streamlined or standard), activity being competed, incumbent service providers, number of Government personnel performing the activity, name of the Competitive Sourcing Official, name of the contracting officer, name of the Agency Tender Official, and projected end date of the competition.",
+     "verified": true,
+     "says": "Public-private competitions require a formal public announcement, but the text does not specify a business-day deadline."
+    }
+   ],
+   "items": [],
+   "pointers": [
+    "5.201",
+    "5.202",
+    "5.101(a)(2)",
+    "5.101(b)",
+    "Part 35",
+    "OMB Circular A-76"
+   ]
+  },
+  {
+   "ref": "19.000",
+   "node": 1134,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "2.101",
+    "19.6",
+    "19.7",
+    "15 U.S.C. 631, et seq.",
+    "10 U.S.C. 3063-3064 and 3203",
+    "41 U.S.C. 3104"
+   ]
+  },
+  {
+   "ref": "52.217-8",
+   "node": 3200,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "17.208(f)",
+    "Part 52: Solicitation Provisions And Contract Clauses",
+    "Subpart 52.2: Text of Provisions and Clauses"
+   ]
+  },
+  {
+   "ref": "19.1405",
+   "node": 1257,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "19.203",
+    "19.1406",
+    "subpart 19.5",
+    "19.202-1",
+    "19.402"
+   ]
+  },
+  {
+   "ref": "Subpart 19.7",
+   "node": 1194,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "The small business subcontractor shall submit a report to the contracting officer within 30 days after the completion of each covered contract.",
+     "verified": false,
+     "says": "This establishes a specific 30-day deadline for submitting a subcontracting plan report upon completion."
+    },
+    {
+     "quote": "The report shall be submitted in accordance with the requirements of subpart 19.8.",
+     "verified": false,
+     "says": "It directs compliance to follow detailed reporting requirements found elsewhere in the regulation."
+    }
+   ],
+   "items": [
+    {
+     "what": "Subcontracting Plan Report",
+     "who": "Small business subcontractor",
+     "to_whom": "Contracting officer",
+     "deadline": "within 30 days after the completion of each covered contract",
+     "follow_up": "",
+     "quote": "The small business subcontractor shall submit a report to the contracting officer within 30 days after the completion of each covered contract.",
+     "verified": false,
+     "ref": "Subpart 19.7"
+    }
+   ],
+   "pointers": [
+    "subpart 19.8"
+   ]
+  },
+  {
+   "ref": "19.701",
+   "node": 1195,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "Subpart 19.7: The Small Business Subcontracting Program",
+    "43 U.S.C.A. 1601, et seq.",
+    "25 U.S.C. 1452(c)",
+    "25 U.S.C. 1452(e)"
+   ]
+  },
+  {
+   "ref": "19.702",
+   "node": 1196,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "In negotiated acquisitions, each solicitation of offers to perform a contract that is expected to exceed $750,000 ($1.5 million for construction) and that has subcontracting possibilities, shall require the apparently successful offeror to submit an acceptable subcontracting plan. If the apparently successful offeror fails to negotiate a subcontracting plan acceptable to the contracting officer within the time limit prescribed by the contracting officer, the offeror will be ineligible for award. For a multiple-award contract …",
+     "verified": true,
+     "says": "This provision requires submission of a subcontracting plan for negotiated acquisitions over $750,000 but does not specify a deadline in business days."
+    },
+    {
+     "quote": "If the apparently successful offeror fails to negotiate a subcontracting plan acceptable to the contracting officer within the time limit prescribed by the contracting officer, the offeror will be ineligible for award. For a multiple-award contract with more than one North American Industry Classification System (NAICS) code, see paragraph (a)(2)(i) of this section.",
+     "verified": true,
+     "says": "The provision states that failure to submit the plan within a 'time limit prescribed by the contracting officer' results in ineligibility, but does not define that specific time limit."
+    },
+    {
+     "quote": "(iii) Each contract modification that causes the value of a contract without a subcontracting plan to exceed $750,000 ($1.5 million for construction), shall require the contractor to submit a subcontracting plan for the contract, if the contracting officer determines that subcontracting opportunities exist. For a multiple-award contract with more than one NAICS code, see paragraph (a)(2)(ii) of this section.",
+     "verified": true,
+     "says": "This provision mandates submission of a subcontracting plan upon certain contract modifications but does not set a deadline in business days."
+    },
+    {
+     "quote": "For Federal Register citations affecting section 19.702, see the List of CFR Sections Affected, which appears in the Finding Aids section of the printed volume and at www.govinfo.gov.",
+     "verified": true,
+     "says": "The editorial note points to external sources for further details on this provision but contains no deadlines itself."
+    }
+   ],
+   "items": [],
+   "pointers": [
+    "52.219-8",
+    "15 U.S.C. 637(d)",
+    "List of CFR Sections Affected"
+   ]
+  },
+  {
+   "ref": "19.706",
+   "node": 1209,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "(e) Immediate notice if, during performance, the contractor is failing to meet its commitments under the clause prescribed in 19.708(b) or the subcontracting plan; (f) Immediate notice and rationale if, during performance, the contractor is failing to comply in good faith with the subcontracting plan (see 19.705-7(b) for more information on the determination of good faith effort);",
+     "verified": true,
+     "says": "The CO must notify immediately when the contractor fails to meet commitment deadlines."
+    },
+    {
+     "quote": "(f) Immediate notice and rationale if, during performance, the contractor is failing to comply in good faith with the subcontracting plan (see 19.705-7(b) for more information on the determination of good faith effort);",
+     "verified": true,
+     "says": "The CO must notify immediately with reasons if the contractor lacks good faith effort."
+    },
+    {
+     "quote": "and (g) Immediate notice that performance under a contract is complete, that the goals were or were not met, and, if not met, whether there is any indication of a lack of a good faith effort to comply with the subcontracting plan. [48 FR 42240, Sept.",
+     "verified": true,
+     "says": "The CO must notify immediately upon completion regarding goal achievement and good faith efforts."
+    }
+   ],
+   "items": [],
+   "pointers": [
+    "19.708(b)",
+    "19.705-7(b)"
+   ]
+  },
+  {
+   "ref": "2.101~9",
+   "node": 79,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": []
+  },
+  {
+   "ref": "2.101~9",
+   "node": 79,
+   "part": 1,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "13 CFR 124.105",
+    "13 CFR 124.103",
+    "13 CFR 124.104"
+   ]
+  },
+  {
+   "ref": "52.219-1",
+   "node": 3205,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "13 CFR part 127",
+    "13 CFR part 128",
+    "13 CFR part 124",
+    "38 U.S.C. 101(2)",
+    "System for Award Management (SAM)"
+   ]
+  },
+  {
+   "ref": "52.219-1",
+   "node": 3205,
+   "part": 1,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "13 CFR 121.103(h)",
+    "13 CFR 125.8(a) and (b)",
+    "13 CFR 124.1001",
+    "13 CFR 127.506(a) through (c)",
+    "13 CFR 128.402"
+   ]
+  },
+  {
+   "ref": "52.219-18",
+   "node": 3227,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "13 CFR 124.501(g)",
+    "13 CFR 124.513(c)",
+    "19.811-3(d)"
+   ]
+  },
+  {
+   "ref": "4.201",
+   "node": 201,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "subpart 42.2",
+    "30.601(b)",
+    "42.103"
+   ]
+  },
+  {
+   "ref": "52.212-3",
+   "node": 3093,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "52.204-25",
+    "13 CFR part 127",
+    "13 CFR 127.300",
+    "6 U.S.C. 395(b)",
+    "6 U.S.C. 395(c)",
+    "13 CFR part 128"
+   ]
+  },
+  {
+   "ref": "19.811-3",
+   "node": 1238,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "52.219-11",
+    "52.219-12",
+    "52.219-17",
+    "52.219-18",
+    "52.219-14",
+    "52.219-33"
+   ]
+  },
+  {
+   "ref": "25.104",
+   "node": 1558,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "25.103(b)(1)(i)",
+    "1.502"
+   ]
+  },
+  {
+   "ref": "25.103",
+   "node": 1557,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "25.104",
+    "25.106",
+    "subpart 25.5",
+    "5.201",
+    "1.201-1"
+   ]
+  },
+  {
+   "ref": "25.605",
+   "node": 1609,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "section 25.604",
+    "paragraph (b)(3) of 52.225-21",
+    "paragraph (b)(3) of 52.225-23"
+   ]
+  },
+  {
+   "ref": "52.225-21",
+   "node": 3337,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "(1)(i) Any Contractor request to use foreign construction material in accordance with paragraph (b)(4) of this clause shall include adequate information for Government evaluation of the request, including—",
+     "verified": true,
+     "says": "The contractor must submit a request with specific data if they intend to use foreign materials after award."
+    },
+    {
+     "quote": "If the Contractor does not submit a satisfactory explanation, the Contracting Officer need not make a determination. (2) If the Government determines after contract award that an exception to section 1605 of the Recovery Act or the Buy American statute applies and the Contracting Officer and the Contractor negotiate adequate consideration, the Contracting Officer will modify the contract to allow use of the foreign construction material.",
+     "verified": true,
+     "says": "Failure to provide a valid reason for needing a post-award determination results in no action by the government."
+    }
+   ],
+   "items": [],
+   "pointers": [
+    "41 U.S.C. chapter 83",
+    "Section 1605 of the Recovery Act"
+   ]
+  },
+  {
+   "ref": "52.225-23~2",
+   "node": 3340,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "section 1605 of the Recovery Act",
+    "Buy American statute"
+   ]
+  },
+  {
+   "ref": "52.225-11~2",
+   "node": 3327,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "FAR 12.505(a)(2)",
+    "41 U.S.C. chapter 83",
+    "41 U.S.C. 1907",
+    "FAR 25.105",
+    "FAR 25.1102(c)(3)"
+   ]
+  },
+  {
+   "ref": "52.225-11~2",
+   "node": 3327,
+   "part": 1,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "41 U.S.C. chapter 83",
+    "41 U.S.C. 1907",
+    "12.505(a)(2)",
+    "WTO GPA",
+    "Free Trade Agreements",
+    "Bahrain FTA"
+   ]
+  },
+  {
+   "ref": "25.1102",
+   "node": 1639,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "52.225-9",
+    "52.225-10",
+    "52.225-11",
+    "52.225-12",
+    "25.201(c)",
+    "Buy American statute"
+   ]
+  },
+  {
+   "ref": "2.101",
+   "node": 71,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": []
+  },
+  {
+   "ref": "2.101",
+   "node": 71,
+   "part": 1,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": []
+  },
+  {
+   "ref": "3.801",
+   "node": 147,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "2.101",
+    "section 4 of the Indian Self-Determination and Education Assistance Act (25 U.S.",
+    "Title 5, United States Code",
+    "subsection 101(3), Title 37, United States Code",
+    "section 202, Title 18, United States Code",
+    "Federal Advisory Committee Act, Title 5, United States Code, appendix 2"
+   ]
+  },
+  {
+   "ref": "52.203-12",
+   "node": 3007,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "31 U.S.C. 1352",
+    "FAR 2.101",
+    "25 U.S.C. 450b",
+    "Title 5, United States Code",
+    "Federal Advisory Committee Act",
+    "Small Business Act"
+   ]
+  },
+  {
+   "ref": "9.406-2",
+   "node": 598,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "52.226-7, Drug-Free Workplace",
+    "9.104-5(a)(2)",
+    "32.001",
+    "Executive Order 12989",
+    "Executive Order 13286"
+   ]
+  },
+  {
+   "ref": "Subpart 42.12",
+   "node": 2512,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "Part 42",
+    "Subpart 42.12"
+   ]
+  },
+  {
+   "ref": "42.1200",
+   "node": 2513,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "Part 42: Contract Administration And Audit Services",
+    "Subpart 42.12: Novation and Change-of-Name Agreements"
+   ]
+  },
+  {
+   "ref": "42.1202",
+   "node": 2514,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "Part 2: The Federal Acquisition Regulation",
+    "42.202 Administrative Contracting Officers"
+   ]
+  },
+  {
+   "ref": "Subpart 32.8",
+   "node": 2112,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": []
+  },
+  {
+   "ref": "32.800",
+   "node": 2113,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "Assignment of Claims Act of 1940",
+    "31 U.S.C. 3727",
+    "41 U.S.C. 6305"
+   ]
+  },
+  {
+   "ref": "32.801",
+   "node": 2114,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "32.803(d)",
+    "the Act"
+   ]
+  },
+  {
+   "ref": "52.212-4",
+   "node": 3099,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "FAR 52.202-1, Definitions",
+    "41 U.S.C. chapter 71",
+    "FAR 52.233-1, Disputes",
+    "31 U.S.C. 3903",
+    "5 CFR part 1315",
+    "52.212-5(b)"
+   ]
+  },
+  {
+   "ref": "52.212-4",
+   "node": 3099,
+   "part": 1,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "52.212-4 part 2"
+   ]
+  },
+  {
+   "ref": "4.2002",
+   "node": 306,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "115-91) prohibits Government use on or after October 1, 2018, of any hardware, software, or services developed or provided, in whole or in part, by a covered entity. Contractors are prohibited from— (a) Providing any Kaspersky Lab covered article that the Government will use on or after October 1, 2018;",
+     "verified": true,
+     "says": "This establishes the effective date for the prohibition but does not create a reporting obligation with a business-day deadline."
+    },
+    {
+     "quote": "Contractors are prohibited from— (a) Providing any Kaspersky Lab covered article that the Government will use on or after October 1, 2018; and (b) Using any Kaspersky Lab covered article on or after October 1, 2018, in the development of data or deliverables first produced in the performance of the contract. [83 FR 28143, June 15, 2018, as amended at 88 FR 69510, Oct.",
+     "verified": true,
+     "says": "The provision lists specific prohibitions for contractors but does not specify a deadline for sending notices or reports to the Government."
+    }
+   ],
+   "items": [],
+   "pointers": [
+    "covered entity",
+    "covered article"
+   ]
+  },
+  {
+   "ref": "4.2001",
+   "node": 305,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "Kaspersky Lab covered entity",
+    "Kaspersky Lab covered article"
+   ]
+  },
+  {
+   "ref": "4.2104",
+   "node": 314,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "4.2102(a)",
+    "ODNI",
+    "FASC"
+   ]
+  },
+  {
+   "ref": "52.204-24",
+   "node": 3039,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "52.204-25",
+    "52.204-26",
+    "52.212-3"
+   ]
+  },
+  {
+   "ref": "4.2301",
+   "node": 322,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "41 U.S.C. 4713(k)",
+    "40 U.S.C. 11101",
+    "47 U.S.C. 153",
+    "32 CFR part 2002",
+    "41 CFR 201-1.303(d) and (e)",
+    "41 U.S.C. 1322(a)"
+   ]
+  },
+  {
+   "ref": "52.204-30",
+   "node": 3045,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "41 U.S.C. 4713(k)",
+    "40 U.S.C. 11101",
+    "47 U.S.C. 153",
+    "32 CFR part 2002",
+    "41 CFR 201-1.303(d) and (e)",
+    "50 U.S.C. 3003(4)"
+   ]
+  },
+  {
+   "ref": "52.204-30",
+   "node": 3045,
+   "part": 1,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": [
+    "FASCSA order(s)",
+    "covered article",
+    "subcontractor at any tier",
+    "indefinite delivery contracts"
+   ]
+  },
+  {
+   "ref": "2.101~10",
+   "node": 80,
+   "part": 0,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": []
+  },
+  {
+   "ref": "2.101~10",
+   "node": 80,
+   "part": 1,
+   "relevant": false,
+   "findings": [],
+   "items": [],
+   "pointers": []
+  },
+  {
+   "ref": "52.204-13",
+   "node": 3028,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "(d)(1)(i) If a Contractor has legally changed its business name or “doing business as” name (whichever is shown on the contract), or has transferred the assets used in performing the contract, but has not completed the necessary requirements regarding novation and change-of-name agreements in subpart 42.12, the Contractor shall provide the responsible Contracting Officer a minimum of one business ",
+     "verified": true,
+     "says": "The contractor must notify the contracting officer within one business day if its name has legally changed or assets were transferred before completing novation requirements."
+    },
+    {
+     "quote": "The Contractor shall communicate any change to the unique entity identifier to the Contracting Officer within 30 days after the change, so an appropriate modification can be issued to update the data on the contract.",
+     "verified": true,
+     "says": "A change in the unique entity identifier must be reported to the contracting officer within 30 days, but this is not a business-day deadline."
+    }
+   ],
+   "items": [
+    {
+     "what": "Notification of name or asset transfer intention",
+     "who": "Contractor",
+     "to_whom": "responsible Contracting Officer",
+     "deadline": "one business day's written notification",
+     "follow_up": "",
+     "quote": "(d)(1)(i) If a Contractor has legally changed its business name or “doing business as” name (whichever is shown on the contract), or has transferred the assets used in performing the contract, but has not completed the necessary requirements regarding novation and change-of-name agreements in subpart 42.12, the Contractor shall provide the responsible Contracting Officer a minimum of one business day's written notification of its intention to— (A) Change the name in SAM;",
+     "verified": true,
+     "ref": "52.204-13"
+    }
+   ],
+   "pointers": [
+    "subpart 42.12",
+    "FAR subpart 32.8",
+    "Suspension of Payment paragraph",
+    "electronic funds transfer (EFT) clause"
+   ]
+  },
+  {
+   "ref": "52.204-30",
+   "node": 3045,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "Within 3 business days from the date of such identification or notification: ... (I) Any readily available information about mitigation actions undertaken or recommended.",
+     "verified": false,
+     "says": "The contractor must submit initial report details within 3 business days of identifying a covered article subject to a FASCSA order."
+    },
+    {
+     "quote": "Within 10 business days of submitting the information in paragraph (c)(4)(i) of this clause: ... (B) describe the efforts it undertook to prevent submission or use...",
+     "verified": false,
+     "says": "The contractor must provide further mitigation details and prevention efforts within 10 business days of the initial report."
+    },
+    {
+     "quote": "(1) During contract performance, the Contractor shall review SAM.gov at least once every three months, or as advised by the Contracting Officer, to check for covered articles subject to FASCSA order(s), or for products or services produced by a source subject to FASCSA order(s) not currently identified under paragraph (b) of this clause.",
+     "verified": true,
+     "says": "The contractor has an ongoing obligation to review SAM.gov every three months for new FASCSA orders."
+    },
+    {
+     "quote": "(2) If the Contractor identifies a new FASCSA order(s) that could impact their supply chain, then the Contractor shall conduct a reasonable inquiry to identify whether a covered article or product or service produced or provided by a source subject to the FASCSA order(s) was provided to the Government or used during contract performance.",
+     "verified": true,
+     "says": "Upon identifying a new FASCSA order impacting the supply chain, the contractor must conduct a reasonable inquiry to check for affected items."
+    }
+   ],
+   "items": [
+    {
+     "what": "Initial report submission",
+     "who": "The Contractor",
+     "to_whom": "Contracting office (via DIBNET or Contracting Officer)",
+     "deadline": "Within 3 business days from the date of such identification or notification",
+     "follow_up": "Within 10 business days of submitting the information in paragraph (c)(4)(i) of this clause",
+     "quote": "(4) The Contractor shall report the following information for each covered article or each product or service produced or provided by a source, where the covered article or source is subject to a FASCSA order, pursuant to paragraph (c)(3)(i) of this clause: (i) Within 3 business days from the date of such identification or notification: (A) Contract number;",
+     "verified": true,
+     "ref": "52.204-30"
+    },
+    {
+     "what": "Follow-up mitigation report",
+     "who": "The Contractor",
+     "to_whom": "Contracting office (via DIBNET or Contracting Officer)",
+     "deadline": "Within 10 business days of submitting the information in paragraph (c)(4)(i) of this clause",
+     "follow_up": "",
+     "quote": "(ii) Within 10 business days of submitting the information in paragraph (c)(4)(i) of this clause: (A) Any further available information about mitigation actions undertaken or recommended.",
+     "verified": true,
+     "ref": "52.204-30"
+    },
+    {
+     "what": "Periodic SAM.gov review",
+     "who": "The Contractor",
+     "to_whom": "Self (for compliance)",
+     "deadline": "At least once every three months",
+     "follow_up": "",
+     "quote": "(1) During contract performance, the Contractor shall review SAM.gov at least once every three months, or as advised by the Contracting Officer, to check for covered articles subject to FASCSA order(s), or for products or services produced by a source subject to FASCSA order(s) not currently identified under paragraph (b) of this clause.",
+     "verified": true,
+     "ref": "52.204-30"
+    },
+    {
+     "what": "Reasonable inquiry for new orders",
+     "who": "The Contractor",
+     "to_whom": "Self (for compliance)",
+     "deadline": "Upon identification of a new FASCSA order impacting supply chain",
+     "follow_up": "",
+     "quote": "(2) If the Contractor identifies a new FASCSA order(s) that could impact their supply chain, then the Contractor shall conduct a reasonable inquiry to identify whether a covered article or product or service produced or provided by a source subject to the FASCSA order(s) was provided to the Government or used during contract performance.",
+     "verified": true,
+     "ref": "52.204-30"
+    }
+   ],
+   "pointers": [
+    "FASCSA order(s)",
+    "covered article",
+    "subcontractor at any tier",
+    "indefinite delivery contracts",
+    "SAM.gov",
+    "DIBNET"
+   ]
+  },
+  {
+   "ref": "52.204-25",
+   "node": 3040,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "Within one business day from the date of such identification or notification: The contract number; the order number(s), if applicable; supplier name; supplier unique entity identifier (if known); supplier Commercial and Government Entity (CAGE) code (if known); brand; model number (original equipment manufacturer number, manufacturer part number, or wholesaler number); item description; and any readily available information about mitigation actions undertaken or recommended. (ii) Within 10 business days of submitting the information in paragraph (d)(2)(i) of this clause: Any further available information about mitigation actions undertaken or recommended. In addition, the Contractor shall describe the efforts it …",
+     "verified": true,
+     "says": "The contractor must report specific identification details within one business day of discovering covered telecommunications equipment."
+    },
+    {
+     "quote": "(ii) Within 10 business days of submitting the information in paragraph (d)(2)(i) of this clause: Any further available information about mitigation actions undertaken or recommended. In addition, the Contractor shall describe the efforts it undertook to prevent use or submission of covered telecommunications equipment or services, and any additional efforts that will be incorporated to prevent future use or submission of covered telecommunications equipment or services",
+     "verified": true,
+     "says": "The contractor must submit additional mitigation information within 10 business days after the initial report."
+    },
+    {
+     "quote": "(1) In the event the Contractor identifies covered telecommunications equipment or services used as a substantial or essential component of any system, or as critical technology as part of any system, during contract performance, or the Contractor is notified of such by a subcontractor at any tier or by any other source, the Contractor shall report the information in paragraph (d)(2) of this claus",
+     "verified": true,
+     "says": "This obligation triggers only when the contractor identifies covered telecommunications equipment or services as a substantial or essential component or critical technology."
+    },
+    {
+     "quote": "For indefinite delivery contracts, the Contractor shall report to the Contracting Officer for the indefinite delivery contract and the Contracting Officer(s) for any affected order or, in the case of the Department of Defense, identify both the indefinite delivery contract and any affected orders in the report provided at https://dibnet.dod.mil.",
+     "verified": true,
+     "says": "Indefinite delivery contracts require reporting to both the IDIQ CO and the COs of any affected orders."
+    }
+   ],
+   "items": [
+    {
+     "what": "Initial identification report",
+     "who": "Contractor",
+     "to_whom": "Contracting Officer (or DIBNET for DoD)",
+     "deadline": "within one business day from the date of such identification or notification",
+     "follow_up": "",
+     "quote": "(2) The Contractor shall report the following information pursuant to paragraph (d)(1) of this clause: (i) Within one business day from the date of such identification or notification: The contract number;",
+     "verified": true,
+     "ref": "52.204-25"
+    },
+    {
+     "what": "Follow-up mitigation report",
+     "who": "Contractor",
+     "to_whom": "Contracting Officer (or DIBNET for DoD)",
+     "deadline": "Within 10 business days of submitting the information in paragraph (d)(2)(i) of this clause",
+     "follow_up": "",
+     "quote": "(ii) Within 10 business days of submitting the information in paragraph (d)(2)(i) of this clause: Any further available information about mitigation actions undertaken or recommended.",
+     "verified": true,
+     "ref": "52.204-25"
+    }
+   ],
+   "pointers": [
+    "covered telecommunications equipment or services",
+    "substantial or essential component",
+    "critical technology",
+    "paragraph (d)(2)(i)"
+   ]
+  },
+  {
+   "ref": "52.204-23",
+   "node": 3038,
+   "part": 0,
+   "relevant": true,
+   "findings": [
+    {
+     "quote": "Within 3 business days from the date of such identification or notification: The contract number; the order number(s), if applicable; supplier name; brand; model number (Original Equipment Manufacturer (OEM) number, manufacturer part number, or wholesaler number); item description; and any readily available information about mitigation actions undertaken or recommended. (ii) Within 10 business days of submitting the report pursuant to paragraph (c)(1) of this clause: Any further available information about mitigation actions undertaken or recommended. In addition, the Contractor shall describe the efforts it …",
+     "verified": true,
+     "says": "The contractor must report specific details about a Kaspersky Lab covered article within 3 business days of identification."
+    },
+    {
+     "quote": "(ii) Within 10 business days of submitting the report pursuant to paragraph (c)(1) of this clause: Any further available information about mitigation actions undertaken or recommended. In addition, the Contractor shall describe the efforts it undertook to prevent use or submission of a Kaspersky Lab covered article, any reasons that led to the use or submission of the Kaspersky Lab covered article, and any additional efforts that will be incorporated to prevent future use or submission of Kaspersky Lab covered articles",
+     "verified": true,
+     "says": "A follow-up report with additional mitigation information is required within 10 business days of the initial submission."
+    },
+    {
+     "quote": "In addition, the Contractor shall describe the efforts it undertook to prevent use or submission of a Kaspersky Lab covered article, any reasons that led to the use or submission of the Kaspersky Lab covered article, and any additional efforts that will be incorporated to prevent future use or submission of Kaspersky Lab covered articles",
+     "verified": true,
+     "says": "The follow-up report must also include details on prevention efforts, reasons for use, and plans to prevent future use."
+    },
+    {
+     "quote": "(1) In the event the Contractor identifies a Kaspersky Lab covered article provided to the Government during contract performance, or the Contractor is notified of such by a subcontractor at any tier or any other source, the Contractor shall report, in writing, to the Contracting Officer or, in the case of the Department of Defense, to the website at https://dibnet.dod.mil.",
+     "verified": true,
+     "says": "The obligation to report arises if the contractor identifies or is notified about a Kaspersky Lab covered article."
+    }
+   ],
+   "items": [
+    {
+     "what": "Initial reporting of Kaspersky Lab covered article",
+     "who": "Contractor",
+     "to_whom": "Contracting Officer (or DoD website)",
+     "deadline": "Within 3 business days from the date of such identification or notification",
+     "follow_up": "Within 10 business days of submitting the report pursuant to paragraph (c)(1) of this clause",
+     "quote": "(2) The Contractor shall report the following information pursuant to paragraph (c)(1) of this clause: (i) Within 3 business days from the date of such identification or notification: The contract number;",
+     "verified": true,
+     "ref": "52.204-23"
+    }
+   ],
+   "pointers": [
+    "Kaspersky Lab covered article",
+    "subcontractor at any tier",
+    "Department of Defense",
+    "indefinite delivery contracts"
+   ]
+  }
+ ]
+}

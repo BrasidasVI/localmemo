@@ -253,6 +253,21 @@ class BundleIntegrityTest(unittest.TestCase):
             if src.is_file():
                 self.assertEqual(memo.read_bytes(), src.read_bytes(), m["id"])
 
+    def test_no_demo_file_is_git_ignored(self):
+        """.gitignore has `runs/`, which would also hide demo/runs/: a fresh clone would then lack the bundle."""
+        import subprocess
+        try:
+            inside = subprocess.run(["git", "rev-parse", "--is-inside-work-tree"], cwd=ROOT,
+                                    capture_output=True, text=True, check=True).stdout.strip() == "true"
+        except (OSError, subprocess.CalledProcessError):
+            inside = False
+        if not inside:
+            self.skipTest("not inside a git work-tree")
+        files = [p.relative_to(ROOT).as_posix() for p in (ROOT / "demo").rglob("*") if p.is_file()]
+        ignored = subprocess.run(["git", "check-ignore", "--stdin"], cwd=ROOT, input="\n".join(files),
+                                 capture_output=True, text=True).stdout.split()
+        self.assertEqual(ignored, [])
+
     def test_hygiene(self):
         files = [p for p in (ROOT / "demo").rglob("*") if p.is_file()]
         self.assertTrue(files)

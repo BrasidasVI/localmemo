@@ -1,6 +1,7 @@
 .venv/
 .env
 runs/
+!demo/runs/
 matters/
 __pycache__/
 .countersign/
