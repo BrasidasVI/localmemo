@@ -1,23 +1,33 @@
 import * as React from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { AskChatView } from "@/components/AskChatView";
 import { ChatHeader } from "@/components/ChatHeader";
 import { ChatSidebar } from "@/components/ChatSidebar";
 import { ChatThread } from "@/components/ChatThread";
+import { DemoLanding } from "@/components/DemoLanding";
 import {
   InspectorPanel,
   type InspectorView,
 } from "@/components/InspectorPanel";
+import { DemoBanner, LaunchScreen } from "@/components/LaunchScreen";
 import { MatterDetailView } from "@/components/MatterDetailView";
 import { MatterDialog } from "@/components/MatterDialog";
 import { SettingsView } from "@/components/SettingsView";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { fetchEnv, fetchItem, fetchRuns } from "@/lib/api";
-import { parseHash, replaceHash, type HashState } from "@/lib/hash-route";
+import {
+  parseHash,
+  replaceHash,
+  type HashState,
+  type Scope,
+} from "@/lib/hash-route";
 import { reportUploads, useMattersStore, type Matter } from "@/lib/matters";
 import { useLocalSettings } from "@/lib/settings";
 import type { ReaderId, RunItemSummary } from "@/lib/types";
+
+const LAUNCH_SEEN_KEY = "localmemo-launch-seen";
 
 function useThemeState() {
   const [theme, setTheme] = React.useState<"light" | "dark">(() => {
@@ -54,6 +64,18 @@ export function App() {
   const [route, setRoute] = React.useState<HashState>(() =>
     parseHash(window.location.hash)
   );
+  const scope: Scope = route.scope;
+  // The launch screen is for a plain launch only: a URL that already names a view goes straight to it.
+  const launchEligible = React.useRef(
+    window.location.hash.replace(/^#/, "") === ""
+  );
+  const [launchSeen, setLaunchSeen] = React.useState(() => {
+    try {
+      return window.sessionStorage.getItem(LAUNCH_SEEN_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
   const [sidebarOpen, setSidebarOpen] = React.useState(true);
   const [inspectorOpen, setInspectorOpen] = React.useState(true);
 
@@ -70,7 +92,7 @@ export function App() {
     remapMatter,
     approveMatter,
     discardReview,
-  } = useMattersStore();
+  } = useMattersStore(scope === "workspace");
 
   const [viewingMatterId, setViewingMatterId] = React.useState<string | null>(
     null
@@ -83,9 +105,10 @@ export function App() {
     []
   );
 
+  // Query keys carry the scope, so workspace data is never shown in demo, nor the reverse.
   const runsQuery = useQuery({
-    queryKey: ["runs"],
-    queryFn: fetchRuns,
+    queryKey: ["runs", scope],
+    queryFn: () => fetchRuns(scope),
   });
 
   const envQuery = useQuery({
@@ -94,11 +117,44 @@ export function App() {
   });
 
   const itemQuery = useQuery({
-    queryKey: ["item", route.item?.run, route.item?.model, route.item?.id],
+    queryKey: [
+      "item",
+      scope,
+      route.item?.run,
+      route.item?.model,
+      route.item?.id,
+    ],
     queryFn: () =>
-      fetchItem(route.item!.run, route.item!.model, route.item!.id),
+      fetchItem(route.item!.run, route.item!.model, route.item!.id, scope),
     enabled: route.mode === "replay" && Boolean(route.item),
   });
+
+  // Switching scope, by any route, leaves no matter view, composer or dialog behind.
+  React.useEffect(() => {
+    setViewingMatterId(null);
+    setComposerMatterId(null);
+    setMatterDialogOpen(false);
+    setDialogPrefillFiles([]);
+  }, [scope]);
+
+  // A link into the demo, in a copy without the demo bundle, falls back to the workspace.
+  const envSettled = envQuery.isSuccess || envQuery.isError;
+  const demoAvailable = envQuery.data?.demo_available === true;
+  React.useEffect(() => {
+    if (scope !== "demo" || !envSettled || demoAvailable) return;
+    toast("Demo data is not available in this copy.");
+    setRoute((prev) => {
+      const next: HashState = {
+        scope: "workspace",
+        mode: prev.mode === "settings" ? "settings" : "replay",
+        item: null,
+        tab: null,
+        src: null,
+      };
+      replaceHash(next);
+      return next;
+    });
+  }, [scope, envSettled, demoAvailable]);
 
   React.useEffect(() => {
     const onHashChange = () => {
@@ -160,11 +216,13 @@ export function App() {
     []
   );
 
+  // "New research" in the workspace; in demo it opens the demo examples instead.
   const handleNewResearch = React.useCallback(() => {
     setViewingMatterId(null);
     setComposerMatterId(null);
-    updateRoute(() => ({
-      mode: "ask",
+    updateRoute((prev) => ({
+      scope: prev.scope,
+      mode: prev.scope === "demo" ? "replay" : "ask",
       item: null,
       tab: null,
       src: null,
@@ -173,7 +231,8 @@ export function App() {
 
   const handleOpenSettings = React.useCallback(() => {
     setViewingMatterId(null);
-    updateRoute(() => ({
+    updateRoute((prev) => ({
+      scope: prev.scope,
       mode: "settings",
       item: null,
       tab: null,
@@ -181,13 +240,39 @@ export function App() {
     }));
   }, [updateRoute]);
 
+  const switchScope = React.useCallback(
+    (next: Scope) => {
+      setViewingMatterId(null);
+      setComposerMatterId(null);
+      setMatterDialogOpen(false);
+      updateRoute(() => ({
+        scope: next,
+        mode: "replay",
+        item: null,
+        tab: null,
+        src: null,
+      }));
+    },
+    [updateRoute]
+  );
+
+  const dismissLaunch = React.useCallback(() => {
+    setLaunchSeen(true);
+    try {
+      window.sessionStorage.setItem(LAUNCH_SEEN_KEY, "1");
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
   const handleSelectItem = React.useCallback(
     (item: RunItemSummary) => {
       setViewingMatterId(null);
       const defaultTab = item.readers.length
         ? `reader:${item.readers[0]}`
         : "memo";
-      updateRoute(() => ({
+      updateRoute((prev) => ({
+        scope: prev.scope,
         mode: "replay",
         item: { run: item.run, model: item.model, id: item.id },
         tab: defaultTab,
@@ -206,6 +291,7 @@ export function App() {
       setComposerMatterId(matter.id);
       setViewingMatterId(null);
       updateRoute(() => ({
+        scope: "workspace",
         mode: "ask",
         item: null,
         tab: null,
@@ -283,6 +369,7 @@ export function App() {
       await queryClient.invalidateQueries({ queryKey: ["runs"] });
       setViewingMatterId(null);
       updateRoute(() => ({
+        scope: "workspace",
         mode: "replay",
         item: { run, model, id },
         tab: null,
@@ -323,18 +410,43 @@ export function App() {
       ? ((item.memo.length / item.doc_chars) * 100).toFixed(2)
       : null;
 
-  const activeView: "ask" | "replay" | "matter" | "settings" =
+  const activeView: "ask" | "replay" | "matter" | "settings" | "demo" =
     viewingMatter
       ? "matter"
       : route.mode === "settings"
         ? "settings"
         : route.mode === "replay" && Boolean(route.item)
           ? "replay"
-          : "ask";
+          : scope === "demo"
+            ? "demo"
+            : "ask";
+
+  // Hold the first paint until /api/env settles, so a launch screen never flashes over the workspace.
+  const launchPending =
+    !launchSeen && launchEligible.current && envQuery.isLoading;
+  if (launchPending) {
+    return <div className="h-screen w-screen bg-background" />;
+  }
+  const showLaunch =
+    !launchSeen &&
+    launchEligible.current &&
+    envQuery.isSuccess &&
+    demoAvailable &&
+    scope === "workspace";
 
   return (
     <TooltipProvider delay={200}>
       <div className="flex h-screen w-screen overflow-hidden bg-background text-foreground">
+        {showLaunch && (
+          <LaunchScreen
+            onWorkspace={dismissLaunch}
+            onDemo={() => {
+              dismissLaunch();
+              switchScope("demo");
+            }}
+          />
+        )}
+
         {/* Left Sidebar */}
         {sidebarOpen && (
           <ChatSidebar
@@ -342,6 +454,7 @@ export function App() {
             isLoading={runsQuery.isLoading}
             error={runsQuery.error instanceof Error ? runsQuery.error : null}
             activeView={activeView}
+            scope={scope}
             selectedItem={route.item}
             activeMatterId={viewingMatterId}
             clientMatters={clientMatters}
@@ -360,6 +473,9 @@ export function App() {
 
         {/* Center Workspace */}
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+          {scope === "demo" && (
+            <DemoBanner onExit={() => switchScope("workspace")} />
+          )}
           <ChatHeader
             activeView={activeView}
             item={item}
@@ -377,6 +493,16 @@ export function App() {
               env={envQuery.data}
               settings={settings}
               onUpdateSettings={updateSettings}
+              scope={scope}
+              onViewDemo={() => switchScope("demo")}
+              onExitDemo={() => switchScope("workspace")}
+            />
+          ) : activeView === "demo" ? (
+            <DemoLanding
+              items={allItems}
+              isLoading={runsQuery.isLoading}
+              error={runsQuery.error instanceof Error ? runsQuery.error : null}
+              onSelectItem={handleSelectItem}
             />
           ) : activeView === "matter" && viewingMatter ? (
             <MatterDetailView
@@ -405,6 +531,7 @@ export function App() {
               onOpenMemo={() => handleInspectorViewChange("memo")}
               onOpenEgress={() => handleInspectorViewChange("egress")}
               onNewResearch={handleNewResearch}
+              newResearchLabel={scope === "demo" ? "Demo examples" : "New research"}
             />
           ) : (
             <AskChatView
@@ -433,15 +560,18 @@ export function App() {
             onCloseSource={handleCloseSource}
             sentTotal={sentTotal}
             memoPct={memoPct}
+            scope={scope}
           />
         )}
 
-        <MatterDialog
-          open={matterDialogOpen}
-          onOpenChange={setMatterDialogOpen}
-          initialFiles={dialogPrefillFiles}
-          onCreate={handleCreateMatter}
-        />
+        {scope === "workspace" && (
+          <MatterDialog
+            open={matterDialogOpen}
+            onOpenChange={setMatterDialogOpen}
+            initialFiles={dialogPrefillFiles}
+            onCreate={handleCreateMatter}
+          />
+        )}
 
         <Toaster theme={theme} position="bottom-right" />
       </div>

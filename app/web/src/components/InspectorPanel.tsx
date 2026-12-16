@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import type { Scope } from "@/lib/hash-route";
 import {
   ArrowLeftIcon,
   ArrowUpRightIcon,
@@ -52,6 +53,8 @@ interface InspectorPanelProps {
   onCloseSource: () => void;
   sentTotal: number;
   memoPct: string | null;
+  /** Where source text is read from: the workspace, or the committed demo bundle. */
+  scope?: Scope;
 }
 
 export function InspectorPanel({
@@ -63,13 +66,14 @@ export function InspectorPanel({
   onCloseSource,
   sentTotal,
   memoPct,
+  scope = "workspace",
 }: InspectorPanelProps) {
   const isSourceOpen = Boolean(sourceKey);
   const wide = isSourceOpen || view === "memo" || view === "egress";
 
   const sourceQuery = useQuery({
-    queryKey: ["source", item.doc, sourceKey],
-    queryFn: () => fetchSource(item.doc, sourceKey!),
+    queryKey: ["source", scope, item.doc, sourceKey],
+    queryFn: () => fetchSource(item.doc, sourceKey!, scope),
     enabled: isSourceOpen,
     retry: false,
   });

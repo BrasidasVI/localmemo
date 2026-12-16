@@ -211,11 +211,13 @@ export function reportUploads(results: UploadResult[]) {
   }
 }
 
-export function useMattersStore() {
+/** `enabled` is false in demo scope: no matters request is made and nothing is listed. */
+export function useMattersStore(enabled = true) {
   const queryClient = useQueryClient();
   const query = useQuery({
     queryKey: ["matters"],
     queryFn: () => api<{ public: Matter[]; client: Matter[] }>("/api/matters"),
+    enabled,
   });
   const [progress, setProgress] = React.useState<Record<string, MapProgress>>({});
   const streams = React.useRef<Record<string, EventSource>>({});
@@ -304,8 +306,14 @@ export function useMattersStore() {
     [refresh]
   );
 
-  const clientMatters = React.useMemo(() => query.data?.client ?? [], [query.data]);
-  const publicAuthorities = React.useMemo(() => query.data?.public ?? [], [query.data]);
+  const clientMatters = React.useMemo(
+    () => (enabled ? query.data?.client ?? [] : []),
+    [enabled, query.data]
+  );
+  const publicAuthorities = React.useMemo(
+    () => (enabled ? query.data?.public ?? [] : []),
+    [enabled, query.data]
+  );
 
   // Reattach to a job that is still running (page reloaded mid-map).
   React.useEffect(() => {

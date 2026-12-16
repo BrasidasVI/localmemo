@@ -10,6 +10,9 @@ export interface RunItemSummary {
   question: string;
   set: QuestionSet;
   readers: ReaderId[];
+  /** Demo items only: the worked example's title and one-line summary. */
+  title?: string;
+  summary?: string;
 }
 
 export interface RunGroup {
@@ -82,6 +85,8 @@ export interface EnvironmentInfo {
   savant: boolean;
   claude_cli: boolean;
   docs: EnvDoc[];
+  /** True when the committed demo bundle is present and valid. */
+  demo_available?: boolean;
 }
 
 export interface AskJobPayload {

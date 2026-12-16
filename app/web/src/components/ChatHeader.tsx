@@ -19,7 +19,7 @@ import type { Matter } from "@/lib/matters";
 import type { ItemDetail } from "@/lib/types";
 
 interface ChatHeaderProps {
-  activeView: "ask" | "replay" | "matter" | "settings";
+  activeView: "ask" | "replay" | "matter" | "settings" | "demo";
   item?: ItemDetail;
   activeMatter?: Matter | null;
   sidebarOpen: boolean;
@@ -77,6 +77,10 @@ export function ChatHeader({
         {activeView === "ask" ? (
           <span className="px-1 text-sm font-medium text-foreground">
             New research
+          </span>
+        ) : activeView === "demo" ? (
+          <span className="px-1 text-sm font-medium text-foreground">
+            Demo examples
           </span>
         ) : activeView === "settings" ? (
           <span className="px-1 text-sm font-medium text-foreground">

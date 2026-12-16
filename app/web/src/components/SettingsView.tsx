@@ -1,4 +1,5 @@
 import {
+  BookOpenIcon,
   CpuIcon,
   DollarSignIcon,
   KeyRoundIcon,
@@ -40,6 +41,7 @@ import {
 } from "@/components/ui/table";
 import { useDictationStatus } from "@/hooks/useDictationStatus";
 import { formatNumber } from "@/lib/api";
+import type { Scope } from "@/lib/hash-route";
 import type { LocalSettings } from "@/lib/settings";
 import type { EnvironmentInfo } from "@/lib/types";
 
@@ -47,6 +49,9 @@ interface SettingsViewProps {
   env?: EnvironmentInfo;
   settings: LocalSettings;
   onUpdateSettings: (patch: Partial<LocalSettings>) => void;
+  scope: Scope;
+  onViewDemo: () => void;
+  onExitDemo: () => void;
 }
 
 const SAMPLE_SPEND_LEDGER = [
@@ -109,7 +114,11 @@ export function SettingsView({
   env,
   settings,
   onUpdateSettings,
+  scope,
+  onViewDemo,
+  onExitDemo,
 }: SettingsViewProps) {
+  const inDemo = scope === "demo";
   const localModels = env?.local_models ?? [];
   const ollamaOnline = localModels.length > 0;
   const totalSpend = SAMPLE_SPEND_LEDGER.reduce((s, r) => s + r.costUsd, 0);
@@ -133,6 +142,32 @@ export function SettingsView({
             Configure local on-device models and monitor Savant API spending.
           </p>
         </div>
+
+        {/* Demo data: the permanent way in (and out) after the launch screen is gone */}
+        {(inDemo || env?.demo_available) && (
+          <Card className="border-border bg-card shadow-2xs">
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2 text-sm font-semibold">
+                <BookOpenIcon className="size-4 text-citation" />
+                Demo data
+              </CardTitle>
+              <CardDescription className="text-xs">
+                Three worked examples on public law, read-only: memos, reader
+                rounds and sources. Nothing in your workspace is shown or
+                changed.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <button
+                type="button"
+                onClick={inDemo ? onExitDemo : onViewDemo}
+                className="h-8 cursor-pointer rounded-lg border border-border bg-secondary px-3 text-xs font-medium text-secondary-foreground transition-colors hover:bg-accent"
+              >
+                {inDemo ? "Exit demo" : "View demo data"}
+              </button>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Section 1: Local Models */}
         <Card className="border-border bg-card shadow-2xs">
@@ -420,7 +455,14 @@ export function SettingsView({
               </Table>
             </div>
 
-            <DictationRow />
+            {inDemo ? (
+              <p className="text-xs text-muted-foreground">
+                Dictation is off in the demo. See the README to set it up for
+                your workspace.
+              </p>
+            ) : (
+              <DictationRow />
+            )}
 
             <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
               <ShieldCheckIcon className="size-3.5 shrink-0 text-local" />

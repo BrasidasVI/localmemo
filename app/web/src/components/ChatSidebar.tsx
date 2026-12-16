@@ -21,7 +21,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import type { SelectedItemRef } from "@/lib/hash-route";
+import type { Scope, SelectedItemRef } from "@/lib/hash-route";
 import type { Matter } from "@/lib/matters";
 import type {
   EnvironmentInfo,
@@ -34,7 +34,9 @@ interface ChatSidebarProps {
   runs: RunGroup[];
   isLoading: boolean;
   error: Error | null;
-  activeView: "ask" | "replay" | "matter" | "settings";
+  activeView: "ask" | "replay" | "matter" | "settings" | "demo";
+  /** In demo scope the Matters section is hidden and "New research" opens the demo examples. */
+  scope: Scope;
   selectedItem: SelectedItemRef | null;
   activeMatterId: string | null;
   clientMatters: Matter[];
@@ -64,6 +66,7 @@ export function ChatSidebar({
   isLoading,
   error,
   activeView,
+  scope,
   selectedItem,
   activeMatterId,
   clientMatters,
@@ -143,13 +146,13 @@ export function ChatSidebar({
           onClick={onNewResearch}
           className={cn(
             "flex h-8 w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 text-[13px] font-medium transition-colors",
-            activeView === "ask"
+            activeView === "ask" || activeView === "demo"
               ? "bg-sidebar-accent text-sidebar-accent-foreground"
               : "text-sidebar-foreground hover:bg-sidebar-accent/70"
           )}
         >
           <PlusIcon className="size-4 text-sidebar-foreground/70" />
-          <span>New research</span>
+          <span>{scope === "demo" ? "Demo examples" : "New research"}</span>
         </button>
 
         <div className="relative flex items-center">
@@ -178,7 +181,9 @@ export function ChatSidebar({
       {/* Scrollable Matters + Recents */}
       <ScrollArea className="min-h-0 flex-1">
         <div className="flex flex-col gap-4 px-2 py-1">
-          {/* Matters & Public Authorities (Claude Projects / Gemini Notebooks style) */}
+          {/* Matters & Public Authorities (Claude Projects / Gemini Notebooks style).
+              Hidden in demo scope, so there is no way to create or open a client matter. */}
+          {scope === "workspace" && (
           <div className="flex flex-col gap-0.5">
             <div className="flex items-center justify-between px-2.5 py-1">
               <span className="text-[11px] font-medium text-sidebar-foreground/60">
@@ -275,11 +280,12 @@ export function ChatSidebar({
               );
             })}
           </div>
+          )}
 
           {/* Recents (single clean chronological history, no eval-set clutter) */}
           <div className="flex flex-col gap-0.5">
             <div className="px-2.5 py-1 text-[11px] font-medium text-sidebar-foreground/60">
-              Recents
+              {scope === "demo" ? "Examples" : "Recents"}
             </div>
 
             {isLoading ? (
@@ -319,7 +325,7 @@ export function ChatSidebar({
                     )}
                   >
                     <span className="min-w-0 flex-1 truncate">
-                      {chatTitle(it.question)}
+                      {scope === "demo" && it.title ? it.title : chatTitle(it.question)}
                     </span>
                   </button>
                 );

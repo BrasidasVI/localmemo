@@ -1,3 +1,4 @@
+import type { Scope } from "./hash-route";
 import type {
   AskJobPayload,
   DocId,
@@ -79,8 +80,13 @@ async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-export function fetchRuns(): Promise<RunGroup[]> {
-  return fetchJson<RunGroup[]>("/api/runs");
+/** Workspace routes live under /api, demo routes (read-only) under /api/demo. */
+function base(scope: Scope): string {
+  return scope === "demo" ? "/api/demo" : "/api";
+}
+
+export function fetchRuns(scope: Scope = "workspace"): Promise<RunGroup[]> {
+  return fetchJson<RunGroup[]>(`${base(scope)}/runs`);
 }
 
 export function fetchEnv(): Promise<EnvironmentInfo> {
@@ -90,16 +96,21 @@ export function fetchEnv(): Promise<EnvironmentInfo> {
 export function fetchItem(
   run: string,
   model: string,
-  id: string
+  id: string,
+  scope: Scope = "workspace"
 ): Promise<ItemDetail> {
   return fetchJson<ItemDetail>(
-    `/api/item/${encodeURIComponent(run)}/${encodeURIComponent(model)}/${encodeURIComponent(id)}`
+    `${base(scope)}/item/${encodeURIComponent(run)}/${encodeURIComponent(model)}/${encodeURIComponent(id)}`
   );
 }
 
-export function fetchSource(doc: DocId, key: string): Promise<SourceText> {
+export function fetchSource(
+  doc: DocId,
+  key: string,
+  scope: Scope = "workspace"
+): Promise<SourceText> {
   return fetchJson<SourceText>(
-    `/api/source/${encodeURIComponent(doc)}/${encodeURIComponent(key)}`
+    `${base(scope)}/source/${encodeURIComponent(doc)}/${encodeURIComponent(key)}`
   );
 }
 

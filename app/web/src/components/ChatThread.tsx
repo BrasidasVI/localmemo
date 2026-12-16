@@ -45,6 +45,8 @@ interface ChatThreadProps {
   onOpenMemo: () => void;
   onOpenEgress: () => void;
   onNewResearch: () => void;
+  /** Label for the bottom button: "New research", or "Demo examples" in demo scope. */
+  newResearchLabel?: string;
 }
 
 export function ChatThread({
@@ -58,6 +60,7 @@ export function ChatThread({
   onOpenMemo,
   onOpenEgress,
   onNewResearch,
+  newResearchLabel = "New research",
 }: ChatThreadProps) {
   const [questionExpanded, setQuestionExpanded] = React.useState(false);
   const [traceExpanded, setTraceExpanded] = React.useState(false);
@@ -473,7 +476,7 @@ export function ChatThread({
             className="h-7 shrink-0 rounded-xl px-3 text-xs"
           >
             <PlusIcon data-icon="inline-start" />
-            New research
+            {newResearchLabel}
           </Button>
         </div>
       </div>

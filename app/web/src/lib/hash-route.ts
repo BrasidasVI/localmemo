@@ -1,4 +1,17 @@
+// The page address (everything after "#") is the app's route, so any view can be linked to.
+//
+//   #                                                    workspace home
+//   #ask   #settings                                     workspace Ask / Settings
+//   #item=<run>/<model>/<id>&tab=<tab>&src=<key>         a past-research view
+//   #scope=demo                                          demo examples
+//   #scope=demo&item=...&tab=...&src=...                 a demo view
+//   #settings&scope=demo                                 Settings, while in demo
+//
+// Parameters may come in any order. Hashes without `scope` are workspace hashes, as before.
+// This file has no imports, so Node can run its tests directly (app/web/tests/hash-route.test.mjs).
+
 export type AppMode = "replay" | "ask" | "settings";
+export type Scope = "workspace" | "demo";
 
 export interface SelectedItemRef {
   run: string;
@@ -7,63 +20,70 @@ export interface SelectedItemRef {
 }
 
 export interface HashState {
+  scope: Scope;
   mode: AppMode;
   item: SelectedItemRef | null;
   tab: string | null;
   src: string | null;
 }
 
+function decode(s: string): string {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
+}
+
 export function parseHash(rawHash: string): HashState {
-  const hash = rawHash.replace(/^#/, "");
-  if (hash === "ask" || hash.startsWith("ask&")) {
-    return { mode: "ask", item: null, tab: null, src: null };
-  }
-  if (hash === "settings" || hash.startsWith("settings&")) {
-    return { mode: "settings", item: null, tab: null, src: null };
+  const body = rawHash.replace(/^#/, "");
+  const params = new Map<string, string>();
+  const flags = new Set<string>();
+  for (const token of body.split("&")) {
+    if (!token) continue;
+    const eq = token.indexOf("=");
+    if (eq === -1) flags.add(token);
+    else params.set(token.slice(0, eq), token.slice(eq + 1));
   }
 
-  const m = hash.match(
-    /item=([^/&]+)\/([^/&]+)\/([^&]+)(?:&tab=([^&]+))?(?:&src=([^&]+))?/
-  );
-  if (!m) {
-    const params = new URLSearchParams(hash);
-    const itemParam = params.get("item");
-    if (itemParam) {
-      const parts = itemParam.split("/");
-      if (parts.length >= 3) {
-        return {
-          mode: "replay",
-          item: {
-            run: parts[0],
-            model: parts[1],
-            id: parts.slice(2).join("/"),
-          },
-          tab: params.get("tab"),
-          src: params.get("src"),
-        };
-      }
+  const scope: Scope = params.get("scope") === "demo" ? "demo" : "workspace";
+  const none = { item: null, tab: null, src: null };
+
+  // Ask has no demo form: it becomes the demo landing.
+  if (flags.has("ask")) {
+    return scope === "demo"
+      ? { scope, mode: "replay", ...none }
+      : { scope, mode: "ask", ...none };
+  }
+  if (flags.has("settings")) return { scope, mode: "settings", ...none };
+
+  const itemParam = params.get("item");
+  if (itemParam) {
+    const parts = itemParam.split("/");
+    if (parts.length >= 3) {
+      return {
+        scope,
+        mode: "replay",
+        item: {
+          run: decode(parts[0]),
+          model: decode(parts[1]),
+          id: decode(parts.slice(2).join("/")),
+        },
+        tab: params.has("tab") ? decode(params.get("tab")!) : null,
+        src: params.has("src") ? decode(params.get("src")!) : null,
+      };
     }
-    return { mode: "replay", item: null, tab: null, src: null };
   }
-
-  return {
-    mode: "replay",
-    item: {
-      run: decodeURIComponent(m[1]),
-      model: decodeURIComponent(m[2]),
-      id: decodeURIComponent(m[3]),
-    },
-    tab: m[4] ? decodeURIComponent(m[4]) : null,
-    src: m[5] ? decodeURIComponent(m[5]) : null,
-  };
+  return { scope, mode: "replay", ...none };
 }
 
 export function buildHash(state: HashState): string {
-  if (state.mode === "ask") return "#ask";
-  if (state.mode === "settings") return "#settings";
-  if (!state.item) return "";
+  const demo = state.scope === "demo";
+  if (state.mode === "ask") return demo ? "#scope=demo" : "#ask";
+  if (state.mode === "settings") return demo ? "#settings&scope=demo" : "#settings";
+  if (!state.item) return demo ? "#scope=demo" : "";
   const { run, model, id } = state.item;
-  let out = `#item=${run}/${model}/${encodeURIComponent(id)}`;
+  let out = `#${demo ? "scope=demo&" : ""}item=${run}/${model}/${encodeURIComponent(id)}`;
   if (state.tab) {
     out += `&tab=${state.tab}`;
   }
