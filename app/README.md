@@ -17,6 +17,15 @@ set -a && . ./.env && set +a && .venv/bin/python app/server.py
 
 Live questions also need Ollama running with `qwen3.5:4b`. The Claude readers use the `claude` command-line tool.
 
+## Demo data (no setup needed)
+
+A fresh clone has no `runs/` (git-ignored) and no extracted documents, so its own "Past research" starts empty. The launch screen therefore offers **Go to workspace** or **View demo data**, and the demo is always reachable from **Settings → Demo data** (with **Exit demo** in the banner and in Settings).
+
+- The demo is read-only: three worked examples on public law (memos, reader rounds, clickable sources) from the committed `demo/` bundle, served under `/api/demo/*` (GET only). In demo there are no live questions, client matters or dictation, and nothing from your workspace is shown.
+- A demo view has its own address, for example `#scope=demo&item=<run>/<model>/<id>`.
+- Rebuild the bundle from the local runs with `.venv/bin/python scripts/build_demo_bundle.py`. It copies memos unchanged and pre-extracts the cited provisions into `demo/sources.json`; its citation patterns mirror `app/web/src/lib/citations.tsx`, so keep the two in step.
+- Tests: `tests/test_demo.py` (Python) and `app/web/tests/hash-route.test.mjs` (`node --test`, Node 22.18 or later).
+
 ## What it shows
 
 - **Past research:** every memo-dialogue run in `runs/`.

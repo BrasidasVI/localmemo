@@ -9,6 +9,8 @@
   - Grading references: [handoff/cross/ANSWER_KEYS.md](../../../handoff/cross/ANSWER_KEYS.md), [handoff/grading/GRADES-NEON.md](../../../handoff/grading/GRADES-NEON.md), [results/summary.json](../../summary.json)
 - **Grades (4B memo, up to 3 rounds):** Savant **PASS**, Claude Sonnet **PASS**, Gemini Neon **PASS**.
 
+- Demo: in the app, `#scope=demo&item=20261214T053422Z-memo-dialogue/qwen3.5_4b/X-opus-override` (see [demo/manifest.json](../../../demo/manifest.json)).
+
 ## Files
 
 - [memo.md](memo.md) — Verbatim research memo assembled locally by Qwen3.5 4B + deterministic Python.

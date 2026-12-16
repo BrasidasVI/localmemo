@@ -95,11 +95,13 @@ To enable Savant as a reader or map builder, export `SUBQ_API_KEY` from `.env` (
 set -a && . ./.env && set +a && .venv/bin/python app/server.py
 ```
 
+**Try it without any setup.** On a fresh clone, with no API key and no Ollama, the launch screen offers **View demo data**: three worked examples on public law (memo, each reader's rounds, and every cited provision), read-only. It stays available later under **Settings → Demo data**. The demo is a committed bundle in [demo/](demo/manifest.json); it never shows up in your own workspace, and it cannot start a live run or open a client matter.
+
 Live local research requires [Ollama](https://ollama.com) with `qwen3.5:4b` (or `qwen3.5:9b`). Optional local-only voice dictation setup is documented in [app/README.md](app/README.md).
 
 ### 3. Inspect Curated Evidence Without Running Models
 
-Browse the committed worked examples in [results/examples/](results/README.md), the structured scorecard in [results/summary.json](results/summary.json), and the redaction proof in [results/redaction-report.json](results/redaction-report.json).
+Open the demo (above), or browse the committed worked examples in [results/examples/](results/README.md), the structured scorecard in [results/summary.json](results/summary.json), and the redaction proof in [results/redaction-report.json](results/redaction-report.json).
 
 ---
 

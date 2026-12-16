@@ -9,6 +9,8 @@
   - Grading references: [handoff/cross/ANSWER_KEYS.md](../../../handoff/cross/ANSWER_KEYS.md), [handoff/grading/CROSS_FRONTIER.md](../../../handoff/grading/CROSS_FRONTIER.md), [handoff/grading/GRADES.md](../../../handoff/grading/GRADES.md), [results/summary.json](../../summary.json)
 - **Grades (4B memo):** Savant **PASS**, Claude Sonnet **PASS**, Gemini Neon **PASS** (1-round consumer chat apps: ChatGPT/Gemini/Z Chat/Mistral all **PASS**).
 
+- Demo: in the app, `#scope=demo&item=20261214T053422Z-memo-dialogue/qwen3.5_4b/X-opus-completeness` (see [demo/manifest.json](../../../demo/manifest.json)).
+
 ## Files
 
 - [memo.md](memo.md) — Verbatim research memo + instance table assembled locally by Qwen3.5 4B + deterministic Python.

@@ -237,3 +237,12 @@ If the demo is ever put on a public URL, the threat model changes. The read-only
 - A hosted deployment.
 - Changing how live runs are written to `runs/`.
 - Redaction and matters features.
+
+## Implementation notes (where the build differs from the plan above)
+
+- **Bundle size:** about 1.6 MB, not "well under 1 MB". The memos, `forms.json` and reader files are copied verbatim (about 0.7 MB), and the pre-extracted provisions (`demo/sources.json`, each capped at 12,000 characters, flagged `truncated`) are the rest. The cap keeps the 17 largest FAR clauses readable but not whole.
+- **Metadata helper:** `_doc_meta` became `_doc_field(doc_id, field, scope)`, so `/api/env` reads titles only and the 4.45 MB index is parsed only when an item needs `doc_chars`.
+- **Unresolved citations:** the build records citations it could not resolve in `demo/manifest.json` (`unresolved`). The page shows its normal "not found" for them, and the fresh-clone test asserts every other citation opens.
+- **Hash-route tests:** they run with `node --test` directly on the TypeScript file (Node 22.18 or later runs it without a compile step), so the `tsc` compile step is not needed.
+- **`.gitignore`:** `runs/` also matched `demo/runs/`, so the bundle was not committed at first. A fresh-clone simulation found it. `!demo/runs/` is now in `.gitignore`, and `test_no_demo_file_is_git_ignored` guards it.
+- **Verified in a fresh clone** (no `documents/`, no `runs/`, no keys), in Chrome: launch screen once per session and not for hash routes; demo landing; all three items; every citation chip opens; no `/api/matters` or `/api/dictation/status` requests in a demo-only session; Settings switches scope both ways; demo links fall back to the workspace when the bundle is missing.
