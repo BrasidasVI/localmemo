@@ -1,0 +1,130 @@
+{
+ "items": [
+  {
+   "run": "20261214T053422Z-memo-dialogue",
+   "model": "qwen3.5_4b",
+   "id": "X-opus-override",
+   "title": "Silent override: sustainability reporting start date",
+   "summary": "A general threshold in s 292A looks met, but transitional phasing in Part 10.77 silently delays commencement.",
+   "example": "01-silent-override-sustainability",
+   "source_runs": [
+    "20261214T053422Z-memo-dialogue"
+   ]
+  },
+  {
+   "run": "20261214T053422Z-memo-dialogue",
+   "model": "qwen3.5_4b",
+   "id": "X-opus-completeness",
+   "title": "Completeness: every duty counted in business days",
+   "summary": "Which notices a federal contractor must give, and by when, scattered across many FAR clauses.",
+   "example": "02-completeness-business-days",
+   "source_runs": [
+    "20261214T053422Z-memo-dialogue"
+   ]
+  },
+  {
+   "run": "20261214T145409Z-memo-dialogue",
+   "model": "qwen3.5_4b",
+   "id": "F-savant-corporations_act-override",
+   "title": "Fresh question: dividends on a company limited by guarantee",
+   "summary": "A general prohibition (s 254SA) is displaced for dividends on mutual capital instruments (s 254WA).",
+   "example": "03-fresh-override-mci-dividend",
+   "source_runs": [
+    "20261214T145409Z-memo-dialogue",
+    "20261214T154852Z-memo-dialogue"
+   ]
+  }
+ ],
+ "unresolved": [
+  [
+   "X-opus-override",
+   "corporations_act",
+   "s 106"
+  ],
+  [
+   "X-opus-override",
+   "corporations_act",
+   "s 111AB"
+  ],
+  [
+   "X-opus-override",
+   "corporations_act",
+   "s 129"
+  ],
+  [
+   "X-opus-override",
+   "corporations_act",
+   "s 51"
+  ],
+  [
+   "X-opus-override",
+   "corporations_act",
+   "s 51A"
+  ],
+  [
+   "X-opus-override",
+   "corporations_act",
+   "s 51B"
+  ],
+  [
+   "X-opus-override",
+   "corporations_act",
+   "s 51C"
+  ],
+  [
+   "X-opus-override",
+   "corporations_act",
+   "s 51D"
+  ],
+  [
+   "X-opus-override",
+   "corporations_act",
+   "s 51E"
+  ],
+  [
+   "X-opus-override",
+   "corporations_act",
+   "s 52"
+  ],
+  [
+   "X-opus-override",
+   "corporations_act",
+   "s 64"
+  ],
+  [
+   "X-opus-override",
+   "corporations_act",
+   "s 72A"
+  ],
+  [
+   "X-opus-override",
+   "corporations_act",
+   "s 73"
+  ],
+  [
+   "X-opus-override",
+   "corporations_act",
+   "s 77"
+  ],
+  [
+   "X-opus-override",
+   "corporations_act",
+   "s 82A"
+  ],
+  [
+   "X-opus-override",
+   "corporations_act",
+   "s 83"
+  ],
+  [
+   "X-opus-override",
+   "corporations_act",
+   "s 84"
+  ],
+  [
+   "F-savant-corporations_act-override",
+   "corporations_act",
+   "s 246A"
+  ]
+ ]
+}

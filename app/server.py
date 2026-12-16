@@ -34,6 +34,7 @@ _APP = Path(__file__).resolve().parent
 # The built React app (app/web/dist) wins when it exists; app/static is the old page.
 STATIC = _APP / "web" / "dist" if (_APP / "web" / "dist" / "index.html").is_file() else _APP / "static"
 RUNS = ROOT / "runs"
+DEMO = ROOT / "demo"   # committed, read-only worked examples (scripts/build_demo_bundle.py)
 sys.path.insert(0, str(ROOT / "harness"))
 
 import matters  # noqa: E402
@@ -61,6 +62,59 @@ _SAFE = re.compile(r"^[A-Za-z0-9._:\-]+$")
 
 _docs: dict[str, rb.Doc] = {}
 _docs_lock = threading.Lock()
+_meta_cache: dict[tuple[str, str, str], object] = {}   # (scope, doc_id, field) -> value
+
+
+class SourceUnavailable(Exception):
+    """The source text cannot be served (the extracted document is not on this machine)."""
+
+
+def runs_root(scope: str = "workspace") -> Path:
+    return DEMO / "runs" if scope == "demo" else RUNS
+
+
+def _read_json(path: Path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _doc_field(doc_id: str, field: str, scope: str = "workspace"):
+    """A document's "title" or text length ("chars"), without needing documents/.extracted (git-ignored).
+    Each map file is parsed at most once per process, and the large index only when the length is asked for."""
+    key = (scope, doc_id, field)
+    with _docs_lock:
+        if key in _meta_cache:
+            return _meta_cache[key]
+    if scope == "demo":
+        value = _read_json(DEMO / "docs.json")[doc_id][field]
+    elif field == "title":
+        value = _read_json(rb.bi.MAPS_DIR / f"{doc_id}.json").get("title", doc_id)
+    else:
+        nodes = _read_json(rb.bi.MAPS_DIR / f"{doc_id}.index-thes.json")["nodes"]
+        value = max(n["chars"][1] for n in nodes) - 1     # the index ends one past the text length
+    with _docs_lock:
+        _meta_cache[key] = value
+    return value
+
+
+def load_manifest() -> list[dict]:
+    p = DEMO / "manifest.json"
+    return _read_json(p).get("items", []) if p.is_file() else []
+
+
+def demo_available() -> bool:
+    try:
+        return (DEMO / "sources.json").is_file() and (DEMO / "docs.json").is_file() and bool(list_runs("demo"))
+    except (OSError, ValueError, KeyError):
+        return False
+
+
+# Port of normalizeRefKey in app/web/src/lib/citations.tsx: keep the two in step.
+_REF_KEY = re.compile(r"^([A-Z]{1,3}:L?\d+[A-Za-z0-9.\-]*?|s{1,2} \d+[A-Z]{0,4}|\d{1,2}\.\d{3,4}(?:-\d+)?)(?=$|[\s(,;])")
+
+
+def normalize_ref_key(inner: str) -> str:
+    m = _REF_KEY.match(inner)
+    return re.sub(r"^ss ", "s ", m.group(1)) if m else inner
 _jobs: dict[str, dict] = {}
 
 
@@ -86,11 +140,13 @@ def all_questions() -> dict[str, dict]:
     return out
 
 
-def list_runs() -> list[dict]:
-    """Every memo-dialogue run folder with its question folders, newest first."""
+def list_runs(scope: str = "workspace") -> list[dict]:
+    """Every memo-dialogue run folder with its question folders, newest first.
+    In the demo scope: the demo bundle only, in manifest order, each item with its title and summary."""
+    root = runs_root(scope)
     questions = all_questions()
     runs = []
-    for run in sorted(RUNS.glob("*-memo-dialogue"), reverse=True):
+    for run in sorted(root.glob("*-memo-dialogue"), reverse=True):
         items = []
         for memo in sorted(run.glob("*/*/memo.md")):
             qid, model = memo.parent.name, memo.parent.parent.name
@@ -108,14 +164,24 @@ def list_runs() -> list[dict]:
     for run in reversed(runs):
         keep = []
         for it in run["items"]:
-            k = (it["id"], it["model"], _memo_hash(RUNS / it["run"] / it["model"] / it["id"]))
+            k = (it["id"], it["model"], _memo_hash(root / it["run"] / it["model"] / it["id"]))
             if k in seen:
                 seen[k]["readers"] = list(dict.fromkeys(seen[k]["readers"] + it["readers"]))
             else:
                 seen[k] = it
                 keep.append(it)
         run["items"] = keep
-    return [r for r in runs if r["items"]]
+    runs = [r for r in runs if r["items"]]
+    if scope == "demo":
+        order = {(m["run"], m["model"], m["id"]): i for i, m in enumerate(load_manifest())}
+        meta = {(m["run"], m["model"], m["id"]): m for m in load_manifest()}
+        for r in runs:
+            for it in r["items"]:
+                m = meta.get((it["run"], it["model"], it["id"]), {})
+                it["title"], it["summary"] = m.get("title", it["id"]), m.get("summary", "")
+            r["items"].sort(key=lambda it: order.get((it["run"], it["model"], it["id"]), 99))
+        runs.sort(key=lambda r: min(order.get((it["run"], it["model"], it["id"]), 99) for it in r["items"]))
+    return runs
 
 
 def _memo_hash(folder: Path) -> str:
@@ -123,12 +189,13 @@ def _memo_hash(folder: Path) -> str:
     return hashlib.sha1((folder / "memo.md").read_bytes()).hexdigest()
 
 
-def sibling_folders(run: str, model: str, qid: str) -> list[Path]:
+def sibling_folders(run: str, model: str, qid: str, scope: str = "workspace") -> list[Path]:
     """This run's folder, then other runs' folders holding the same memo for the same question."""
-    first = RUNS / run / model / qid
+    root = runs_root(scope)
+    first = root / run / model / qid
     h = _memo_hash(first)
     out = [first]
-    for other in sorted(RUNS.glob(f"*-memo-dialogue/{model}/{qid}/memo.md")):
+    for other in sorted(root.glob(f"*-memo-dialogue/{model}/{qid}/memo.md")):
         if other.parent != first and _memo_hash(other.parent) == h:
             out.append(other.parent)
     return out
@@ -139,9 +206,9 @@ def _live_question(folder: Path) -> dict | None:
     return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
 
 
-def load_results(run: str) -> dict[tuple[str, str], dict]:
+def load_results(run: str, scope: str = "workspace") -> dict[tuple[str, str], dict]:
     out = {}
-    p = RUNS / run / "results.jsonl"
+    p = runs_root(scope) / run / "results.jsonl"
     if p.exists():
         for line in p.read_text(encoding="utf-8").splitlines():
             if line.strip():
@@ -150,32 +217,32 @@ def load_results(run: str) -> dict[tuple[str, str], dict]:
     return out
 
 
-def item_detail(run: str, model: str, qid: str) -> dict:
-    folder = RUNS / run / model / qid
+def item_detail(run: str, model: str, qid: str, scope: str = "workspace") -> dict:
+    folder = runs_root(scope) / run / model / qid
     if not (folder / "memo.md").exists():
         raise KeyError(qid)
     q = all_questions().get(qid) or _live_question(folder) or {}
     memo = (folder / "memo.md").read_text(encoding="utf-8")
-    result = load_results(run).get((model, qid), {})
+    result = load_results(run, scope).get((model, qid), {})
     build = result.get("build", {})
     readers = {}
     for r in READERS:
-        for f in sibling_folders(run, model, qid):
+        for f in sibling_folders(run, model, qid, scope):
             if (f / f"{r}.md").exists():
                 break
         else:
             continue
         p = f / f"{r}.md"
-        rounds = (load_results(f.parent.parent.name).get((model, qid)) or {}).get(r) or []
+        rounds = (load_results(f.parent.parent.name, scope).get((model, qid)) or {}).get(r) or []
         readers[r] = {"markdown": p.read_text(encoding="utf-8"),
                       "rounds": [{"round": x.get("round"), "prompt_chars": x.get("prompt_chars"),
                                   "requests": x.get("requests") or [],
                                   "resolved": x.get("resolved") or [],
                                   "reply": x.get("reply", "")} for x in rounds]}
-    doc_chars = len(get_doc(q["doc"]).text) if q.get("doc") in DOC_IDS else None
+    known = q.get("doc") in DOC_IDS
     return {"run": run, "model": model, "id": qid, "question": q.get("question", ""), "doc": q.get("doc"),
-            "doc_title": get_doc(q["doc"]).title if q.get("doc") in DOC_IDS else q.get("doc"),
-            "doc_chars": doc_chars, "memo": memo,
+            "doc_title": _doc_field(q["doc"], "title", scope) if known else q.get("doc"),
+            "doc_chars": _doc_field(q["doc"], "chars", scope) if known else None, "memo": memo,
             "build": {k: build.get(k) for k in ("listing", "seconds", "calls", "sections_read", "timed_out")
                       if k in build},
             "units": _count_forms(folder), "readers": readers}
@@ -190,8 +257,19 @@ def _count_forms(folder: Path) -> dict:
             "sections": len({f.get("node") for f in forms})}
 
 
+def demo_source(doc_id: str, key: str) -> dict:
+    """A pre-extracted provision from demo/sources.json. Never touches documents/."""
+    if doc_id not in DOC_IDS:
+        raise KeyError(doc_id)
+    sources = _read_json(DEMO / "sources.json")
+    return sources[doc_id][normalize_ref_key(key.split("~")[0])]
+
+
 def source(doc_id: str, key: str) -> dict:
-    doc = get_doc(doc_id)
+    try:
+        doc = get_doc(doc_id)
+    except FileNotFoundError:
+        raise SourceUnavailable("source text not extracted; see README setup") from None
     base = key.split("~")[0]
     j = doc.by_key.get(base)
     if j is None:
@@ -345,7 +423,8 @@ def environment() -> dict:
     return {"local_models": models,
             "savant": bool(os.environ.get("SUBQ_API_KEY")),
             "claude_cli": bool(shutil.which("claude")),
-            "docs": [{"id": d, "title": get_doc(d).title} for d in DOC_IDS]}
+            "docs": [{"id": d, "title": _doc_field(d, "title")} for d in DOC_IDS],
+            "demo_available": demo_available()}
 
 
 # ---------------------------------------------------------------- HTTP
@@ -391,9 +470,13 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"error": "forbidden"}, HTTPStatus.FORBIDDEN)
         path = unquote(urlparse(self.path).path)
         parts = [p for p in path.split("/") if p]
+        if parts and parts[0] == "api" and not self._origin_ok():
+            return self._json({"error": "forbidden"}, HTTPStatus.FORBIDDEN)
         try:
             if not parts or parts[0] != "api":
                 return self._static("/".join(parts))
+            if parts[1:2] == ["demo"]:
+                return self._get_demo(parts[2:])
             if parts[1:] == ["runs"]:
                 return self._json(list_runs())
             if parts[1:2] == ["env"]:
@@ -414,10 +497,30 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(source(parts[2], parts[3]))
             if parts[1] == "jobs" and len(parts) == 4 and parts[3] == "events":
                 return self._stream(parts[2])
+        except SourceUnavailable as e:
+            return self._json({"error": str(e)}, HTTPStatus.NOT_FOUND)
         except KeyError:
             return self._json({"error": "not found"}, HTTPStatus.NOT_FOUND)
         except matters.MatterError as e:
             return self._json({"error": e.message, **e.extra}, e.status)
+        return self._json({"error": "not found"}, HTTPStatus.NOT_FOUND)
+
+    def _get_demo(self, rest: list[str]):
+        """Read-only demo routes. Registered for GET only: no POST/PATCH/DELETE branch exists for them,
+        and nothing here reaches jobs, matters or dictation."""
+        if not demo_available():
+            return self._json({"error": "not found"}, HTTPStatus.NOT_FOUND)
+        try:
+            if rest == ["runs"]:
+                return self._json(list_runs("demo"))
+            if rest == ["manifest"]:
+                return self._json(load_manifest())
+            if rest[:1] == ["item"] and len(rest) == 4 and all(_SAFE.match(p) for p in rest[1:]):
+                return self._json(item_detail(*rest[1:], scope="demo"))
+            if rest[:1] == ["source"] and len(rest) == 3 and rest[1] in DOC_IDS:
+                return self._json(demo_source(rest[1], rest[2]))
+        except KeyError:
+            pass
         return self._json({"error": "not found"}, HTTPStatus.NOT_FOUND)
 
     def _get_review(self, parts: list[str]):
