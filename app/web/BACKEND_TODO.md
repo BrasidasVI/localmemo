@@ -2,18 +2,18 @@
 
 This checklist tracks every backend capability that the redesigned UI in `app/web/` models on the client side today, and needs wired into `app/server.py` and `harness/` once the UI design is finalized.
 
-> **Current state:** Pre-generated Public Authorities (`far`, `corporations_act`, `caa2021`) are backed by `app/server.py`. Client Matters, local file imports, and Savant re-mapping currently use client-side state (`localStorage`) in `src/lib/matters.ts`.
+> **Current state:** §§1–3 are done (plan: `docs/plans/matters-backend.md`). Client matters live in `matters/<id>/` (git-ignored) and are served by `app/server.py` through `harness/matters.py`; `src/lib/matters.ts` calls the API. Before anything is sent, the user reviews and approves the redaction (`docs/plans/redaction-review.md`, `src/components/ReviewDialog.tsx`). §§4–6 are still open.
 
 ---
 
 ## 1. Matters (Projects) Persistence & API
 
-- [ ] **Local storage layout:** Store user-created client matters under a local git-ignored folder (e.g. `matters/<matter-id>/`):
+- [x] **Local storage layout:** Store user-created client matters under a local git-ignored folder (e.g. `matters/<matter-id>/`):
   - `matter.json`: `{ id, name, matterNumber, kind: "client_matter", description, created_at, updated_at, map_status, map_hash, files: [...] }`
   - `files/`: raw uploaded source files (never sent unredacted off the machine)
   - `redacted/`: redacted text + local-only lookup table (`redaction_map.json`, strictly stays on `127.0.0.1`)
   - `map.json` & `map.index.json`: unified Savant structural map + silent-override links for all files in the matter
-- [ ] **Endpoints in `app/server.py`:**
+- [x] **Endpoints in `app/server.py`:**
   - `GET /api/matters` — return pre-generated public authorities (`far`, `corporations_act`, `caa2021`) + all persisted client matters with their `files[]`, `map_status` (`mapped` | `needs_remap` | `mapping` | `pending`), and `estimated_tokens`.
   - `POST /api/matters` — create a new client matter (`name`, optional `matterNumber`, optional `description`).
   - `PATCH /api/matters/<id>` — rename / update metadata.
@@ -21,16 +21,16 @@ This checklist tracks every backend capability that the redesigned UI in `app/we
 
 ## 2. Case File Ingestion & Categorization
 
-- [ ] **File upload endpoint:** `POST /api/matters/<id>/files` (multipart/form-data or raw stream, 127.0.0.1-only):
+- [x] **File upload endpoint:** `POST /api/matters/<id>/files` (multipart/form-data or raw stream, 127.0.0.1-only):
   - Extract clean plain text locally for `.pdf` (via `pypdf`), `.docx`, `.txt`, `.md`, `.xml`, `.html`.
   - Compute SHA-256 content hash per file so identical files are never re-sent to Savant.
   - Store legal document category (`Statute / Regulation`, `Contract / Agreement`, `Pleadings & Motions`, `Discovery / Exhibits`, `Research & Authorities`).
   - Mark `matter.map_status = "needs_remap"` whenever files are added or removed.
-- [ ] **File removal endpoint:** `DELETE /api/matters/<id>/files/<file_id>` — remove file and set `map_status = "needs_remap"`.
+- [x] **File removal endpoint:** `DELETE /api/matters/<id>/files/<file_id>` — remove file and set `map_status = "needs_remap"`.
 
 ## 3. Private Redaction + Single-Pass Savant Mapping & Re-Mapping
 
-- [ ] **Map / Re-map trigger endpoint:** `POST /api/matters/<id>/map` → `{ job }`, with SSE stream `GET /api/jobs/<job>/events`:
+- [x] **Map / Re-map trigger endpoint:** `POST /api/matters/<id>/map` → `{ job }`, with SSE stream `GET /api/jobs/<job>/events`:
   1. Combine all case files in the matter into a unified corpus with clear document/section boundaries.
   2. For `client_matter`, run `harness/redact.py` + `harness/name_classify.py` locally (matter list + regex patterns + local model classification) and run the pre-send verification check.
   3. Check combined content hash against `matter.map_hash` — skip Savant call if unchanged.

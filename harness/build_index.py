@@ -74,6 +74,11 @@ FAR_PART = re.compile(r"^PART (\d{1,2})—")
 FAR_SUBPART = re.compile(r"^Subpart (\d{1,2}\.\d{1,2})—")
 FAR_SEC = re.compile(r"^(\d{1,2}\.\d{3,4}(?:-\d+)*) ([A-Z].*)")
 
+# Private contracts (client matters): documents joined by "=== Document N (category) ===" headers.
+CON_DOC = re.compile(r"^=== Document (\d+) \(([^)]*)\) ===$")
+CON_SCHED = re.compile(r"^(Schedule|Annexure|Appendix)\s+([A-Z0-9]+)\b", re.I)
+CON_CLAUSE = re.compile(r"^(\d{1,2}(?:\.\d{1,2}){0,3})\.?\s+\S")
+
 
 def detect_heading(doc: str, line: str, state: dict):
     """Return (key, label) when the line starts a new node, else None. Updates context state."""
@@ -124,6 +129,20 @@ def detect_heading(doc: str, line: str, state: dict):
         if m:
             return (m.group(1), s)
         return None
+    if doc == "contract":
+        m = CON_DOC.match(s)
+        if m:
+            state["doc"], state["scope"] = m.group(1), ""
+            return (f"D{m.group(1)}", s)
+        m = CON_SCHED.match(s)
+        if m:
+            key = f"D{state.get('doc', '1')}:{m.group(1).capitalize()} {m.group(2).upper()}"
+            state["scope"] = key
+            return (key, s)
+        m = CON_CLAUSE.match(s)
+        if m and not state.get("scope"):     # numbered items inside a schedule stay in its body
+            return (f"D{state.get('doc', '1')}:{m.group(1)}", s)
+        return None
     raise ValueError(f"no segmentation rules for {doc}")
 
 
@@ -132,6 +151,8 @@ def context_of(doc: str, state: dict) -> dict:
         return {"division": state.get("div", "0"), "title": state.get("title", "")}
     if doc == "corporations_act":
         return {k: state.get(k, "") for k in ("chapter", "part", "division")}
+    if doc == "contract":
+        return {"doc": state.get("doc", "1"), "scope": state.get("scope", "")}
     return {"part": state.get("part", ""), "subpart": state.get("subpart", "")}
 
 
@@ -200,8 +221,12 @@ class Resolver:
     """Turn a provision reference into node indexes. Duplicate keys resolve to the largest node
     (so a contents-list line loses to the section body)."""
 
-    def __init__(self, doc: str, nodes: list[dict]):
+    def __init__(self, doc: str, nodes: list[dict], text: str | None = None):
         self.doc = doc
+        self.nodes = nodes
+        self.text = text
+        self._locator = None
+        self.notes: list[str] = []              # ambiguous references settled by a default
         self.by_key: dict[str, int] = {}
         for i, n in enumerate(nodes):
             base = n["key"].split("~")[0]
@@ -215,8 +240,11 @@ class Resolver:
                 if v and k in ("chapter", "part", "subpart"):
                     self.groups[f"{k} {v}".lower()].append(i)
 
-    def section(self, ref: str, division: str | None = None) -> int | None:
+    def section(self, ref: str, division: str | None = None, doc: str | None = None,
+                quote: str | None = None) -> int | None:
         ref = ref or ""
+        if self.doc == "contract":
+            return self._contract(ref, doc, quote)
         if self.doc == "caa2021":
             dm = re.search(r"[Dd]ivision[\s\-]+([A-Z]{1,2})\b", ref)
             sm = re.search(r"[Ss](?:ec(?:tion|\.)?)\s*(\d+[A-Z]?)", ref)
@@ -230,11 +258,56 @@ class Resolver:
         m = re.search(r"\b(\d{1,2}\.\d{3,4}(?:-\d+)*)", ref)
         return self.by_key.get(m.group(1)) if m else None
 
-    def resolve(self, ref: str, division: str | None = None) -> list[int]:
+    def _contract(self, ref: str, doc: str | None, quote: str | None) -> int | None:
+        """'clause 9.1', 'cl 9.1', '9.1', 'Schedule 2', 'Annexure A', optionally 'Document 2 ...'.
+        An explicit document wins; else the only document with that clause; else the one holding the
+        reference's quote; else the referring document; else the first (noted)."""
+        dm = re.search(r"\bDocument\s+(\d+)\b", ref, re.I)
+        rest = ref[:dm.start()] + ref[dm.end():] if dm else ref
+        sm = re.search(r"\b(Schedule|Annexure|Appendix)\s+([A-Z0-9]+)\b", rest, re.I)
+        if sm:
+            key = f"{sm.group(1).capitalize()} {sm.group(2).upper()}"
+        else:
+            cm = re.search(r"(?<![\d.])(\d{1,2}(?:\.\d{1,2}){0,3})(?![\d])", rest)
+            if not cm:
+                return None
+            key = cm.group(1)
+        if dm:
+            return self.by_key.get(f"D{dm.group(1)}:{key}")
+        docs = sorted({k.split(":", 1)[0][1:] for k in self.by_key
+                       if ":" in k and k.split(":", 1)[1] == key}, key=int)
+        if not docs:
+            return None
+        if len(docs) == 1:
+            return self.by_key[f"D{docs[0]}:{key}"]
+        # Several documents have this clause. The reference's own verbatim quote is the best evidence
+        # ("Side Letter 1.1" quoted from the side letter), then the referring document.
+        if quote and self.text is not None:
+            if self._locator is None:
+                from build_map import QuoteLocator
+                self._locator = QuoteLocator(self.text)
+            pos, _ = self._locator.locate(quote)
+            if pos is not None:
+                for n in self.nodes:
+                    if n["chars"][0] <= pos < n["chars"][1]:
+                        d = (n.get("ctx") or {}).get("doc")
+                        if d in docs:
+                            return self.by_key[f"D{d}:{key}"]
+                        break
+        if doc in docs:
+            return self.by_key[f"D{doc}:{key}"]
+        if len(docs) > 1:
+            self.notes.append(f"{ref!r}: ambiguous across documents {docs}; took Document {docs[0]}")
+        return self.by_key[f"D{docs[0]}:{key}"]
+
+    def resolve(self, ref: str, division: str | None = None, doc: str | None = None,
+                quote: str | None = None) -> list[int]:
         """A section, or every node of a chapter/part/subpart."""
-        hit = self.section(ref, division)
+        hit = self.section(ref, division, doc=doc, quote=quote)
         if hit is not None:
             return [hit]
+        if self.doc == "contract":
+            return []
         for kind in ("chapter", "part", "subpart"):
             m = re.search(rf"\b{kind}\s+(\d+[A-Z]*(?:\.\d+[A-Z]*)?)", ref, re.I)
             if m and f"{kind} {m.group(1)}".lower() in self.groups:
@@ -249,6 +322,8 @@ CAA_CITE = re.compile(r"\bsec(?:tion|\.)\s+(\d+[A-Z]?)(?:\([a-z0-9]+\))*\s+of\s+
                       re.I)
 FAR_CITE = re.compile(r"\b(\d{1,2}\.\d{3,4}(?:-\d+)*)\b")
 FAR_GROUP_CITE = re.compile(r"\b(subpart \d{1,2}\.\d{1,2}|part \d{1,2})\b", re.I)
+CON_CITE = re.compile(r"\b(?:clauses?|cl\.?|section)\s+\d{1,2}(?:\.\d{1,2})*|\b(?:Schedule|Annexure|Appendix)\s+[A-Z0-9]+\b",
+                      re.I)
 
 
 def citations(doc: str, text: str, node: dict, resolver: Resolver, self_index: int) -> set[int]:
@@ -269,13 +344,21 @@ def citations(doc: str, text: str, node: dict, resolver: Resolver, self_index: i
             hit = resolver.section(f"Division {target_div} Sec. {m.group(1)}")
             if hit is not None:
                 found.add(hit)
-    else:
+    elif doc == "contract":
+        here = (node.get("ctx") or {}).get("doc")
+        for m in CON_CITE.finditer(body):
+            hit = resolver.section(m.group(0), doc=here)
+            if hit is not None:
+                found.add(hit)
+    elif doc == "far":
         for m in FAR_CITE.finditer(body):
             hit = resolver.section(m.group(1))
             if hit is not None:
                 found.add(hit)
         for m in FAR_GROUP_CITE.finditer(body):
             found.add(("group", m.group(1).lower()))  # type: ignore[arg-type]
+    else:
+        raise ValueError(f"no citation rules for {doc}")
     found.discard(self_index)
     return found
 
@@ -346,9 +429,25 @@ def concept_index(concepts: list[dict], text: str, node_starts: list[int]) -> li
 # ------------------------------------------------------------------ main
 
 def build(doc: str, kinds: tuple[str, ...] = ("terms", "situations")) -> dict:
+    """Index one of the public documents from its fixed files."""
     text = (EXTRACT_DIR / f"{doc}.txt").read_text(encoding="utf-8")
+    v1 = json.loads((MAPS_DIR / f"{doc}.json").read_text(encoding="utf-8"))
+    concepts = []
+    for kind in kinds:          # Savant vocabulary ("terms") and lay-to-legal thesaurus ("situations")
+        path = MAPS_DIR / f"{doc}.{kind}.json"
+        if path.exists():
+            for c in json.loads(path.read_text(encoding="utf-8")).get("concepts", []):
+                if isinstance(c, dict):
+                    c["kind"] = kind
+                    concepts.append(c)
+    return build_from(doc, text, v1, concepts, doc_id=doc)
+
+
+def build_from(ruleset: str, text: str, v1: dict, concepts=(), doc_id: str | None = None) -> dict:
+    """Index a text with a ruleset ("caa2021", "corporations_act", "far" or "contract"). No file I/O."""
+    doc = ruleset
     nodes = segment(doc, text)
-    resolver = Resolver(doc, nodes)
+    resolver = Resolver(doc, nodes, text)
     starts = [n["chars"][0] for n in nodes]
 
     cites: dict[int, set[int]] = {}
@@ -367,15 +466,19 @@ def build(doc: str, kinds: tuple[str, ...] = ("terms", "situations")) -> dict:
         for g in groups:
             group_cited_by[g].add(i)
 
-    v1 = json.loads((MAPS_DIR / f"{doc}.json").read_text(encoding="utf-8"))
     links: dict[int, set[int]] = defaultdict(set)
     for entry in v1.get("entries") or []:
+        if not isinstance(entry, dict):
+            continue
         rule = entry.get("rule") or {}
-        src = resolver.resolve(rule.get("ref", ""))
+        src = resolver.resolve(str(rule.get("ref", "")), quote=rule.get("quote"))
         if len(src) != 1:
             continue
+        here = (nodes[src[0]].get("ctx") or {}).get("doc")
         for mod in entry.get("modifiers") or []:
-            for t in resolver.resolve(str(mod.get("ref", "")))[:3]:
+            if not isinstance(mod, dict):
+                continue
+            for t in resolver.resolve(str(mod.get("ref", "")), doc=here, quote=mod.get("quote"))[:3]:
                 if t != src[0]:
                     links[src[0]].add(t)
                     links[t].add(src[0])
@@ -385,15 +488,7 @@ def build(doc: str, kinds: tuple[str, ...] = ("terms", "situations")) -> dict:
             if t not in globals_:
                 globals_.append(t)
 
-    concepts = []
-    for kind in kinds:          # Savant vocabulary ("terms") and lay-to-legal thesaurus ("situations")
-        path = MAPS_DIR / f"{doc}.{kind}.json"
-        if path.exists():
-            for c in json.loads(path.read_text(encoding="utf-8")).get("concepts", []):
-                if isinstance(c, dict):
-                    c["kind"] = kind
-                    concepts.append(c)
-    concept_list = concept_index(concepts, text, starts)
+    concept_list = concept_index(list(concepts), text, starts)
 
     for i, n in enumerate(nodes):
         n["cites"] = sorted(cites[i])
@@ -403,13 +498,16 @@ def build(doc: str, kinds: tuple[str, ...] = ("terms", "situations")) -> dict:
                   if v and k in ("chapter", "part", "subpart")]
         n["group_cited_by"] = sorted({j for g in groups for j in group_cited_by.get(g, ())} - {i})[:40]
 
-    return {"doc_id": doc, "lines": text.count("\n") + 1, "nodes": nodes, "globals": globals_,
+    out = {"doc_id": doc_id or ruleset, "lines": text.count("\n") + 1, "nodes": nodes, "globals": globals_,
             "concepts": concept_list,
             "stats": {"nodes": len(nodes), "concepts": len(concept_list),
                       "concepts_found": sum(1 for c in concept_list if c["nodes"]),
                       "cite_edges": sum(len(v) for v in cites.values()),
                       "link_edges": sum(len(v) for v in links.values()) // 2,
                       "globals": len(globals_)}}
+    if resolver.notes:
+        out["notes"] = resolver.notes
+    return out
 
 
 def main(argv: list[str] | None = None) -> int:

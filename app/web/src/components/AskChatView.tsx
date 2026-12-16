@@ -124,13 +124,16 @@ export function AskChatView({
       return;
     }
 
-    // Client matters and ad-hoc file uploads are UI-only until backend endpoints are wired
-    if (
-      !selectedMatter?.docId ||
-      attachedFiles.length > 0
-    ) {
+    // Asking over a client matter, and ad-hoc attachments on a chat, are BACKEND_TODO.md §4.
+    if (attachedFiles.length > 0) {
       toast.info(
-        "Client matter mapping and file upload are UI-only for now — see app/web/BACKEND_TODO.md to wire the backend."
+        "Attachments on a chat are not supported yet. Create a client matter with these files; it is mapped locally and redacted."
+      );
+      return;
+    }
+    if (!selectedMatter?.docId) {
+      toast.info(
+        "Client matters are mapped locally and redacted; asking questions over a client matter is coming next (§4)."
       );
       return;
     }

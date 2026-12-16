@@ -29,11 +29,14 @@ interface MatterDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   initialFiles?: File[];
-  onCreate: (input: {
-    name: string;
-    matterNumber?: string;
-    files: File[];
-  }) => Matter;
+  onCreate: (
+    input: {
+      name: string;
+      matterNumber?: string;
+      files: File[];
+    },
+    onUploaded?: (done: number) => void
+  ) => Promise<Matter>;
 }
 
 export function MatterDialog({
@@ -45,6 +48,8 @@ export function MatterDialog({
   const [name, setName] = React.useState("");
   const [matterNumber, setMatterNumber] = React.useState("");
   const [files, setFiles] = React.useState<File[]>([]);
+  const [submitting, setSubmitting] = React.useState(false);
+  const [uploaded, setUploaded] = React.useState(0);
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
 
   React.useEffect(() => {
@@ -52,6 +57,8 @@ export function MatterDialog({
       setName("");
       setMatterNumber("");
       setFiles(initialFiles ?? []);
+      setSubmitting(false);
+      setUploaded(0);
     }
   }, [open, initialFiles]);
 
@@ -67,25 +74,35 @@ export function MatterDialog({
     setFiles((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
     if (!name.trim()) {
       toast.error("Enter a matter name.");
       return;
     }
-    const created = onCreate({
-      name: name.trim(),
-      matterNumber: matterNumber.trim() || undefined,
-      files,
-    });
-    toast.success(
-      `Created matter "${created.name}" (${files.length} file${files.length === 1 ? "" : "s"} queued for mapping)`
-    );
-    onOpenChange(false);
+    setSubmitting(true);
+    setUploaded(0);
+    try {
+      const created = await onCreate(
+        {
+          name: name.trim(),
+          matterNumber: matterNumber.trim() || undefined,
+          files,
+        },
+        setUploaded
+      );
+      toast.success(`Created matter "${created.name}".`);
+      onOpenChange(false);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not create the matter.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(next) => !submitting && onOpenChange(next)}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
@@ -110,6 +127,7 @@ export function MatterDialog({
                 placeholder="e.g. Acme Supply Agreement — 2026 Renewal"
                 required
                 autoFocus
+                disabled={submitting}
               />
             </Field>
 
@@ -123,6 +141,7 @@ export function MatterDialog({
                 onChange={(e) => setMatterNumber(e.target.value)}
                 placeholder="e.g. 2026-0412"
                 className="font-mono text-xs"
+                disabled={submitting}
               />
             </Field>
 
@@ -139,7 +158,8 @@ export function MatterDialog({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-border bg-muted/30 px-4 py-4 text-center transition-colors hover:border-ring hover:bg-muted/50"
+                disabled={submitting}
+                className="flex cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-border bg-muted/30 px-4 py-4 text-center transition-colors hover:border-ring hover:bg-muted/50"
               >
                 <UploadIcon className="size-4 text-muted-foreground" />
                 <span className="text-xs font-medium text-foreground">
@@ -167,6 +187,7 @@ export function MatterDialog({
                       <button
                         type="button"
                         onClick={() => handleRemoveFile(idx)}
+                        disabled={submitting}
                         aria-label={`Remove ${f.name}`}
                         className="cursor-pointer rounded p-0.5 text-muted-foreground hover:text-foreground"
                       >
@@ -179,8 +200,8 @@ export function MatterDialog({
 
               <FieldDescription className="flex items-center gap-1.5 pt-1 text-[11px]">
                 <LockIcon className="size-3 shrink-0 text-local" />
-                Private names, amounts, and identifiers are redacted on this
-                machine before Savant builds the map.
+                Files stay on this machine. Names, amounts and identifiers are
+                redacted here before Savant builds the map.
               </FieldDescription>
             </Field>
           </FieldGroup>
@@ -190,10 +211,17 @@ export function MatterDialog({
               type="button"
               variant="ghost"
               onClick={() => onOpenChange(false)}
+              disabled={submitting}
             >
               Cancel
             </Button>
-            <Button type="submit">Create matter</Button>
+            <Button type="submit" disabled={submitting}>
+              {submitting
+                ? files.length > 0
+                  ? `Uploading ${Math.min(uploaded + 1, files.length)} of ${files.length}…`
+                  : "Creating…"
+                : "Create matter"}
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>

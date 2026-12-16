@@ -31,6 +31,18 @@ Live questions also need Ollama running with `qwen3.5:4b`. The Claude readers us
 - **Ask a question:** the local model builds a memo, then the chosen readers answer it.
   - Progress streams live, including every outbound send and its size.
   - The run is saved in `runs/` like any other.
+- **Client matters:** a private matter groups a client's case files (TXT, MD, PDF, DOCX, HTML, XML).
+  - Files and their extracted text are kept in `matters/<id>/` (git-ignored) and never leave the machine.
+  - "Redact and review" redacts every file on this machine (the matter's redaction list, patterns, and a local
+    name model in Ollama, `qwen3.5:4b` by default or `SAVANT_NAMES_MODEL`) and checks the outgoing text.
+    Nothing is sent yet: the matter waits for approval.
+  - "Review redaction" shows each file's original and redacted text side by side, with every replacement marked,
+    and a search box that counts a term in both. A term still present can be added to the redaction list, which
+    redacts again. "Approve and send" sends exactly the reviewed prompt, as one redacted request to Savant.
+    Changing a file or the redaction list discards the review (plan: `docs/plans/redaction-review.md`). Savant sees a fixed title and `Document N (category)` labels, never matter or
+    file names. The map is restored and indexed locally. An unchanged matter is not sent again.
+  - If Ollama or the model is missing, mapping stops before anything is sent.
+  - Asking questions over a client matter is not wired yet (`app/web/BACKEND_TODO.md` §4).
 
 ## Path to a desktop program
 

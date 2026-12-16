@@ -27,7 +27,7 @@ from datetime import datetime, timezone
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import unquote, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 ROOT = Path(__file__).resolve().parent.parent
 _APP = Path(__file__).resolve().parent
@@ -36,6 +36,7 @@ STATIC = _APP / "web" / "dist" if (_APP / "web" / "dist" / "index.html").is_file
 RUNS = ROOT / "runs"
 sys.path.insert(0, str(ROOT / "harness"))
 
+import matters  # noqa: E402
 import memo_dialogue as md  # noqa: E402
 import memo_pipeline as mp  # noqa: E402
 import run_branches as rb  # noqa: E402
@@ -48,6 +49,10 @@ except Exception:  # noqa: BLE001
     dictation = None
 DICTATION = None  # a dictation.DictationService, created and started in main()
 MAX_AUDIO_BYTES = 15 * 1024 * 1024
+MAX_JSON_BYTES = 256 * 1024
+# Map jobs: the Savant client and the local name model are made by these (tests replace them).
+SAVANT_CLIENT_FACTORY = None
+NAMES_MODEL_FACTORY = None
 
 DOC_IDS = ("caa2021", "corporations_act", "far")
 QUESTION_FILES = ("local_questions.json", "fresh_questions.json")
@@ -269,6 +274,66 @@ def start_job(doc_id: str, question: str, readers: list[str], model_name: str) -
     return job_id
 
 
+def _new_job() -> tuple[str, dict, callable]:
+    job_id = uuid.uuid4().hex[:12]
+    job = {"id": job_id, "events": queue.Queue(), "history": [], "done": False}
+
+    def emit(kind: str, **data):
+        ev = {"t": round(time.time(), 2), "kind": kind, **data}
+        job["history"].append(ev)
+        job["events"].put(ev)
+
+    return job_id, job, emit
+
+
+def _savant_client():
+    if SAVANT_CLIENT_FACTORY is not None:
+        return SAVANT_CLIENT_FACTORY()
+    import openai
+    return openai.OpenAI(api_key=os.environ["SUBQ_API_KEY"], base_url=md.mj.bm.BASE_URL, max_retries=0,
+                         timeout=3600)
+
+
+def start_map_job(matter_id: str) -> str:
+    """Prepare: redact and check on this machine, then wait for approval. Never calls Savant."""
+    job_id, job, emit = _new_job()
+    matters.begin_map(matter_id, job_id)          # raises MatterError on 400/404/409
+    _jobs[job_id] = job
+
+    def work():
+        try:
+            matters.run_prepare(matter_id, emit, NAMES_MODEL_FACTORY or matters.ollama_names_model)
+        finally:
+            job["done"] = True
+
+    threading.Thread(target=work, daemon=True).start()
+    return job_id
+
+
+def start_send_job(matter_id: str, review_id) -> str:
+    """Send exactly the approved preparation to Savant."""
+    job_id, job, emit = _new_job()
+    rev = matters.begin_send(matter_id, job_id, review_id)   # the approval binding; raises 400/404/409
+    _jobs[job_id] = job
+
+    def work():
+        try:
+            try:
+                client = _savant_client()
+            except Exception as e:  # noqa: BLE001
+                err = f"Savant client could not be created: {type(e).__name__}: {e}"
+                matters._set(matter_id, map_status="failed", map_error=err)
+                matters.ACTIVE.pop(matter_id, None)
+                emit("error", text=err, canRetry=True)
+                return
+            matters.run_send(matter_id, rev, emit, client)
+        finally:
+            job["done"] = True
+
+    threading.Thread(target=work, daemon=True).start()
+    return job_id
+
+
 def environment() -> dict:
     import urllib.request
     try:
@@ -333,6 +398,13 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(list_runs())
             if parts[1:2] == ["env"]:
                 return self._json(environment())
+            if parts[1:] == ["matters"]:
+                return self._json({"public": matters.PUBLIC_AUTHORITIES,
+                                   "client": [matters.to_wire(m) for m in matters.list_matters()]})
+            if parts[1] == "matters" and len(parts) == 3:
+                return self._json(matters.to_wire(matters.get(parts[2])))
+            if parts[1] == "matters" and len(parts) >= 4 and parts[3] == "review":
+                return self._get_review(parts)
             if parts[1:] == ["dictation", "status"]:
                 return self._json(DICTATION.status() if DICTATION else
                                   {"state": "unavailable", "model": "", "reason": "dictation is not loaded"})
@@ -344,19 +416,167 @@ class Handler(BaseHTTPRequestHandler):
                 return self._stream(parts[2])
         except KeyError:
             return self._json({"error": "not found"}, HTTPStatus.NOT_FOUND)
+        except matters.MatterError as e:
+            return self._json({"error": e.message, **e.extra}, e.status)
         return self._json({"error": "not found"}, HTTPStatus.NOT_FOUND)
+
+    def _get_review(self, parts: list[str]):
+        """Comparison data for the redaction waiting for approval. Local only; never calls Savant."""
+        mid = parts[2]
+        if len(parts) == 4:
+            rev = matters._review_or_409(mid)
+            wire = {k: v for k, v in rev.items() if not k.startswith("_") and k not in ("matter_hash", "prompt_sha256")}
+            return self._json({"reviewId": rev["review_id"], **(matters._review_summary(mid) or {}),
+                               "files": wire["files"]})
+        if len(parts) == 5 and parts[4] == "search":            # before the file route
+            q = (parse_qs(urlparse(self.path).query).get("q") or [""])[0]
+            return self._json(matters.search_review(mid, q))
+        if len(parts) == 5:
+            return self._json(matters.review_file(mid, parts[4]))
+        raise KeyError(self.path)
+
+    def _origin_ok(self) -> bool:
+        """No Origin (same-origin GET, curl) is allowed; otherwise http(s) on a loopback host, any port
+        (the Vite dev server on 5175 proxies here)."""
+        origin = self.headers.get("Origin")
+        if origin is None or origin == "":
+            return True
+        try:
+            u = urlparse(origin)
+            return u.scheme in ("http", "https") and u.hostname in ("127.0.0.1", "localhost")
+        except ValueError:
+            return False
+
+    def _gate(self) -> bool:
+        if not self._host_ok() or not self._origin_ok():
+            self.close_connection = True
+            self._json({"error": "forbidden"}, HTTPStatus.FORBIDDEN)
+            return False
+        return True
 
     def do_POST(self):
         # One gate for every POST: Host, then Origin, then dispatch through a table of known routes.
-        if not self._host_ok() or self.headers.get("Origin", "").split("://")[-1].split(":")[0] not in ("", "127.0.0.1", "localhost"):
-            self.close_connection = True
-            return self._json({"error": "forbidden"}, HTTPStatus.FORBIDDEN)
-        routes = {"/api/ask": self._post_ask, "/api/dictation/transcribe": self._post_transcribe}
-        route = routes.get(urlparse(self.path).path)
+        if not self._gate():
+            return None
+        path = urlparse(self.path).path
+        routes = {"/api/ask": self._post_ask, "/api/dictation/transcribe": self._post_transcribe,
+                  "/api/matters": self._post_matter}
+        route = routes.get(path)
+        parts = [p for p in path.split("/") if p]
+        if route is None and len(parts) == 4 and parts[:2] == ["api", "matters"]:
+            route = {"files": lambda: self._post_files(parts[2]), "map": lambda: self._post_map(parts[2]),
+                     "approve": lambda: self._post_approve(parts[2])}.get(parts[3])
+        if route is None and parts[:2] == ["api", "matters"] and parts[3:] == ["review", "discard"]:
+            route = lambda: self._post_discard(parts[2])  # noqa: E731
         if route is None:
             self.close_connection = True
             return self._json({"error": "not found"}, HTTPStatus.NOT_FOUND)
-        return route()
+        return self._matter_call(route)
+
+    def do_PATCH(self):
+        if not self._gate():
+            return None
+        parts = [p for p in urlparse(self.path).path.split("/") if p]
+        if len(parts) == 3 and parts[:2] == ["api", "matters"]:
+            return self._matter_call(lambda: self._patch_matter(parts[2]))
+        return self._reject(HTTPStatus.NOT_FOUND, "not found")
+
+    def do_DELETE(self):
+        if not self._gate():
+            return None
+        parts = [p for p in urlparse(self.path).path.split("/") if p]
+        if len(parts) == 3 and parts[:2] == ["api", "matters"]:
+            return self._matter_call(lambda: self._delete_matter(parts[2]))
+        if len(parts) == 5 and parts[:2] == ["api", "matters"] and parts[3] == "files":
+            return self._matter_call(lambda: self._json(
+                {"matter": matters.to_wire(matters.remove_file(parts[2], parts[4]))}))
+        return self._reject(HTTPStatus.NOT_FOUND, "not found")
+
+    def _matter_call(self, fn):
+        try:
+            return fn()
+        except matters.MatterError as e:
+            return self._reject(e.status, e.message, **e.extra)
+
+    def _content_length(self, limit: int) -> int:
+        """Content-Length, checked: required, no Transfer-Encoding, digits, at most limit."""
+        if self.headers.get("Transfer-Encoding") is not None:
+            raise matters.MatterError(HTTPStatus.LENGTH_REQUIRED, "Content-Length is required")
+        raw = self.headers.get("Content-Length")
+        if raw is None:
+            raise matters.MatterError(HTTPStatus.LENGTH_REQUIRED, "Content-Length is required")
+        if not re.fullmatch(r"[0-9]{1,10}", raw.strip()):
+            raise matters.MatterError(HTTPStatus.BAD_REQUEST, "bad Content-Length")
+        n = int(raw)
+        if n > limit:
+            raise matters.MatterError(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, "request body too large")
+        return n
+
+    def _read_exact(self, n: int) -> bytes:
+        body = self.rfile.read(n) if n else b""
+        if len(body) != n:
+            raise matters.MatterError(HTTPStatus.BAD_REQUEST, "incomplete body")
+        return body
+
+    def _read_json_body(self) -> dict:
+        body = self._read_exact(self._content_length(MAX_JSON_BYTES))
+        try:
+            data = json.loads(body or b"{}")
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            raise matters.MatterError(HTTPStatus.BAD_REQUEST, "body is not valid JSON") from None
+        if not isinstance(data, dict):
+            raise matters.MatterError(HTTPStatus.BAD_REQUEST, "expected a JSON object")
+        return data
+
+    def _post_matter(self):
+        m = matters.create(matters.from_wire(self._read_json_body(), partial=False))
+        return self._json(matters.to_wire(m), HTTPStatus.CREATED)
+
+    def _patch_matter(self, mid: str):
+        fields = matters.from_wire(self._read_json_body(), partial=True)
+        return self._json(matters.to_wire(matters.update(mid, fields)))
+
+    def _delete_matter(self, mid: str):
+        matters.delete(mid)
+        return self._json({"deleted": mid})
+
+    def _post_files(self, mid: str):
+        # Everything that can be decided from the URL and headers is checked before the body is read.
+        matters.get(mid)
+        q = parse_qs(urlparse(self.path).query)
+        name = matters.clean_filename((q.get("name") or [None])[0])
+        ext = matters.file_ext(name)
+        category = matters.check_category((q.get("category") or [None])[0])
+        if mid in matters.ACTIVE:
+            raise matters.MatterError(HTTPStatus.CONFLICT, "this matter is being mapped; wait for it to finish",
+                                      job=matters.ACTIVE[mid])
+        data = self._read_exact(self._content_length(matters.MAX_UPLOAD_BYTES))
+        f, m, duplicate = matters.add_file(mid, name, data, category)
+        wire_file = next(x for x in matters.to_wire(m)["files"] if x["id"] == f["id"])
+        status = HTTPStatus.OK if duplicate else HTTPStatus.CREATED
+        return self._json({"duplicate": duplicate, "file": wire_file, "matter": matters.to_wire(m)}, status)
+
+    def _post_map(self, mid: str):
+        # Prepare runs on this machine only, so it needs no API key. A body, if any, is not used;
+        # read it so the connection stays in step.
+        n = self._content_length(MAX_JSON_BYTES) if self.headers.get("Content-Length") else 0
+        self._read_exact(n)
+        job = start_map_job(mid)
+        return self._json({"job": job}, HTTPStatus.ACCEPTED)
+
+    def _post_approve(self, mid: str):
+        if SAVANT_CLIENT_FACTORY is None and not os.environ.get("SUBQ_API_KEY"):
+            raise matters.MatterError(HTTPStatus.SERVICE_UNAVAILABLE,
+                                      "Sending needs SUBQ_API_KEY in the server's environment.")
+        body = self._read_json_body()
+        job = start_send_job(mid, body.get("reviewId"))
+        return self._json({"job": job}, HTTPStatus.ACCEPTED)
+
+    def _post_discard(self, mid: str):
+        n = self._content_length(MAX_JSON_BYTES) if self.headers.get("Content-Length") else 0
+        self._read_exact(n)
+        m = matters.discard_review(mid)
+        return self._json({"status": m["map_status"]})
 
     def _post_ask(self):
         length = int(self.headers.get("Content-Length") or 0)
@@ -369,10 +589,10 @@ class Handler(BaseHTTPRequestHandler):
         job = start_job(doc_id, question, readers, body.get("model") or "qwen3.5:4b")
         return self._json({"job": job})
 
-    def _reject(self, status, message, **extra):
+    def _reject(self, http_status, message, **extra):
         # Unread request bytes must not be taken for the next request on this connection.
         self.close_connection = True
-        return self._json({"error": message, **extra}, status)
+        return self._json({"error": message, **extra}, http_status)
 
     def _post_transcribe(self):
         """Audio in, text out. Every check runs before the body is read. Nothing is written to disk."""
@@ -437,6 +657,9 @@ def main(argv=None) -> int:
     if dictation is not None:
         DICTATION = dictation.DictationService()
         DICTATION.start()  # checks, then loads the speech model in the background
+    stale = matters.recover_stale()
+    if stale:
+        print(f"{stale} matter(s) left mapping by a previous run were reset to needs re-map", flush=True)
     srv = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
     print(f"Open http://127.0.0.1:{args.port}/  (this machine only; Ctrl+C to stop)", flush=True)
     try:

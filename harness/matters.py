@@ -1,0 +1,1082 @@
+#!/usr/bin/env python3
+"""Client matters: local storage, case-file extraction and redacted single-pass Savant mapping.
+
+A matter is a folder under matters/<id>/ (git-ignored). Raw files, extracted text, the placeholder
+table and the restored map never leave this machine. Mapping sends one prompt to Savant, built
+only from redacted file bodies under fixed "=== Document N (category) ===" headers and a fixed
+title, after a leak gate on the full outgoing prompt.
+
+app/server.py calls this module; the HTTP layer stays standard-library only.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import io
+import json
+import math
+import os
+import re
+import secrets
+import shutil
+import threading
+import uuid
+import zipfile
+from datetime import datetime, timezone
+from html.parser import HTMLParser
+from pathlib import Path, PurePosixPath, PureWindowsPath
+from typing import Any, Callable
+from xml.etree import ElementTree
+
+import sys
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+sys.path.insert(0, str(HERE))
+
+import build_index as bi  # noqa: E402
+import build_map as bm  # noqa: E402
+import redact  # noqa: E402
+
+MATTERS_DIR = ROOT / "matters"
+PIPELINE_VERSION = 2                         # bump when redaction changes: forces a re-map
+TITLE = "Client matter"                      # the only title Savant ever sees
+CHARS_PER_TOKEN = 3.2                        # legal text, as in run_branches.py
+MAX_PROMPT_TOKENS = 3_200_000                # leaves >= 0.8M of the 4M window for output
+MAX_UPLOAD_BYTES = 50 * 1024 * 1024
+MAX_DOCX_XML_BYTES = 20 * 1024 * 1024
+DEFAULT_NAMES_MODEL = os.environ.get("SAVANT_NAMES_MODEL", "qwen3.5:4b")
+
+CATEGORIES = ("Statute / Regulation", "Contract / Agreement", "Pleadings & Motions",
+              "Discovery / Exhibits", "Research & Authorities")
+EXTENSIONS = (".txt", ".md", ".pdf", ".docx", ".html", ".htm", ".xml")
+ENTITY_KINDS = ("PERSON", "PARTY", "PLACE", "MATTER_REF", "OTHER")
+STATUSES = ("pending", "needs_remap", "mapping", "awaiting_review", "sending", "mapped", "failed")
+REVIEW_ID = re.compile(r"^[0-9a-f]{24}$")
+MAX_COMPARE_CHARS = 5 * 1024 * 1024
+
+MATTER_ID = re.compile(r"^m-[0-9a-f]{12}$")
+FILE_ID = re.compile(r"^f-[0-9a-f]{16}$")
+HEADER = re.compile(r"^=== Document \d+ \((?:" + "|".join(re.escape(c) for c in CATEGORIES) + r")\) ===$")
+
+# The three public authorities mapped once ahead of time (static: no document files needed).
+PUBLIC_AUTHORITIES = [
+    {"id": "far", "name": "Federal Acquisition Regulation", "kind": "public_authority", "docId": "far",
+     "description": "48 CFR Chapter 1 (eCFR as of 2025-01-01) — Public authority mapped once by Savant.",
+     "mapStatus": "mapped", "estimatedTokens": 1_639_769,
+     "files": [{"id": "far-ecfr", "name": "FAR_48_CFR_Ch1_2025.xml", "sizeBytes": 6_559_076,
+                "category": "Statute / Regulation", "addedAt": "Pre-mapped"}],
+     "updatedAt": "Pre-mapped"},
+    {"id": "corporations_act", "name": "Corporations Act 2001 (Cth)", "kind": "public_authority",
+     "docId": "corporations_act",
+     "description": "Compilation No. 149, Volumes 1–7 — Australian federal statute mapped once by Savant.",
+     "mapStatus": "mapped", "estimatedTokens": 1_980_000,
+     "files": [{"id": "corps-act-vol1-7", "name": "Corporations_Act_2001_Vol1-7.txt", "sizeBytes": 7_920_000,
+                "category": "Statute / Regulation", "addedAt": "Pre-mapped"}],
+     "updatedAt": "Pre-mapped"},
+    {"id": "caa2021", "name": "Consolidated Appropriations Act, 2021", "kind": "public_authority",
+     "docId": "caa2021",
+     "description": "H.R. 133 / Pub. L. 116-260 (Enrolled Bill) — Public authority mapped once by Savant.",
+     "mapStatus": "mapped", "estimatedTokens": 1_550_000,
+     "files": [{"id": "caa2021-hr133", "name": "HR133_CAA_2021_Enrolled.txt", "sizeBytes": 6_200_000,
+                "category": "Statute / Regulation", "addedAt": "Pre-mapped"}],
+     "updatedAt": "Pre-mapped"},
+]
+
+ACTIVE: dict[str, str] = {}                  # matter id -> running map job id (this process only)
+_locks: dict[str, threading.Lock] = {}
+_locks_guard = threading.Lock()
+
+
+class MatterError(Exception):
+    """A refusal with an HTTP status for the server to pass on."""
+
+    def __init__(self, http_status: int, message: str, **extra):
+        super().__init__(message)
+        self.status, self.message, self.extra = http_status, message, extra
+
+
+# ------------------------------------------------------------------ storage helpers
+
+def _now() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def lock(mid: str) -> threading.Lock:
+    with _locks_guard:
+        return _locks.setdefault(mid, threading.Lock())
+
+
+def _folder(mid: str) -> Path:
+    if not isinstance(mid, str) or not MATTER_ID.match(mid):
+        raise MatterError(404, "not found")
+    base = MATTERS_DIR.resolve()
+    p = (MATTERS_DIR / mid).resolve()
+    if p.parent != base:
+        raise MatterError(404, "not found")
+    return p
+
+
+def _inside(folder: Path, rel: str) -> Path:
+    p = (folder / rel).resolve()
+    if folder not in p.parents:
+        raise MatterError(400, "bad path")
+    return p
+
+
+def _write_json(path: Path, obj) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.{uuid.uuid4().hex[:8]}.tmp")
+    tmp.write_text(json.dumps(obj, indent=1, ensure_ascii=False), encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def _write_text(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.{uuid.uuid4().hex[:8]}.tmp")
+    tmp.write_text(text, encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def _load(mid: str) -> dict:
+    p = _folder(mid) / "matter.json"
+    if not p.is_file():
+        raise MatterError(404, "not found")
+    return json.loads(p.read_text(encoding="utf-8"))
+
+
+def _save(m: dict) -> None:
+    _write_json(_folder(m["id"]) / "matter.json", m)
+
+
+def _refuse_if_active(mid: str) -> None:
+    if mid in ACTIVE:
+        raise MatterError(409, "this matter is being mapped; wait for it to finish", job=ACTIVE[mid])
+
+
+# ------------------------------------------------------------------ validation and wire format
+
+def _clean_str(value, field: str, max_len: int, required: bool = False) -> str:
+    if value is None:
+        value = ""
+    if not isinstance(value, str):
+        raise MatterError(400, f"{field} must be text")
+    value = " ".join(value.split()) if field != "description" else value.strip()
+    if required and not value:
+        raise MatterError(400, f"{field} is required")
+    if len(value) > max_len:
+        raise MatterError(400, f"{field} is longer than {max_len} characters")
+    return value
+
+
+def validate_entities(value) -> list[dict]:
+    if value is None:
+        return []
+    if not isinstance(value, list) or len(value) > 200:
+        raise MatterError(400, "entities must be a list of at most 200 items")
+    out = []
+    for n, e in enumerate(value, 1):
+        if not isinstance(e, dict):
+            raise MatterError(400, f"entities[{n}] must be an object")
+        name = _clean_str(e.get("name"), f"entities[{n}].name", 200, required=True)
+        kind = str(e.get("kind") or "").upper()
+        if kind not in ENTITY_KINDS:
+            raise MatterError(400, f"entities[{n}].kind must be one of {', '.join(ENTITY_KINDS)}")
+        aliases_in = e.get("aliases") or []
+        if not isinstance(aliases_in, list):
+            raise MatterError(400, f"entities[{n}].aliases must be a list")
+        aliases = []
+        for a in aliases_in:
+            if not isinstance(a, str):
+                raise MatterError(400, f"entities[{n}].aliases must be text")
+            a = " ".join(a.split())
+            if len(a) >= 2 and a.lower() != name.lower() and a not in aliases:
+                aliases.append(a[:200])
+        out.append({"name": name, "kind": kind, "aliases": aliases})
+    return out
+
+
+def from_wire(body: dict, partial: bool) -> dict:
+    """POST/PATCH body (camelCase) -> validated snake_case fields."""
+    if not isinstance(body, dict):
+        raise MatterError(400, "expected a JSON object")
+    out = {}
+    if not partial or "name" in body:
+        out["name"] = _clean_str(body.get("name"), "name", 200, required=True)
+    if not partial or "matterNumber" in body:
+        out["matter_number"] = _clean_str(body.get("matterNumber"), "matterNumber", 100)
+    if not partial or "description" in body:
+        out["description"] = _clean_str(body.get("description"), "description", 2000)
+    if not partial or "entities" in body:
+        out["entities"] = validate_entities(body.get("entities"))
+    return out
+
+
+def _estimate(m: dict) -> int:
+    if m.get("estimated_tokens"):
+        return m["estimated_tokens"]
+    return math.ceil(sum(f.get("chars", 0) for f in m.get("files", [])) / CHARS_PER_TOKEN)
+
+
+def to_wire(m: dict) -> dict:
+    return {
+        "id": m["id"], "name": m["name"], "matterNumber": m.get("matter_number") or None,
+        "kind": "client_matter", "description": m.get("description", ""),
+        "entities": m.get("entities", []),
+        "createdAt": m.get("created_at"), "updatedAt": m.get("updated_at"),
+        "mapStatus": m.get("map_status", "pending"), "mapError": m.get("map_error"),
+        "mappedAt": m.get("mapped_at"), "outboundChars": m.get("outbound_chars"),
+        "estimatedTokens": _estimate(m), "inputTokens": m.get("input_tokens"),
+        "activeJobId": ACTIVE.get(m["id"]),
+        "review": _review_summary(m["id"]),
+        "files": [{"id": f["id"], "name": f["name"], "sizeBytes": f["size_bytes"], "category": f["category"],
+                   "ext": f["ext"], "chars": f["chars"], "addedAt": f["added_at"]} for f in m.get("files", [])],
+    }
+
+
+# ------------------------------------------------------------------ matters
+
+def list_matters() -> list[dict]:
+    out = []
+    if MATTERS_DIR.is_dir():
+        for p in MATTERS_DIR.iterdir():
+            if MATTER_ID.match(p.name) and (p / "matter.json").is_file():
+                try:
+                    out.append(json.loads((p / "matter.json").read_text(encoding="utf-8")))
+                except (OSError, json.JSONDecodeError):
+                    continue
+    out.sort(key=lambda m: m.get("created_at") or "", reverse=True)
+    return out
+
+
+def get(mid: str) -> dict:
+    return _load(mid)
+
+
+def create(fields: dict) -> dict:
+    mid = f"m-{uuid.uuid4().hex[:12]}"
+    now = _now()
+    m = {"id": mid, "name": fields["name"], "matter_number": fields.get("matter_number", ""),
+         "kind": "client_matter",
+         "description": fields.get("description") or "Private client matter — redacted locally before Savant mapping.",
+         "entities": fields.get("entities", []), "created_at": now, "updated_at": now,
+         "map_status": "pending", "map_error": None, "map_hash": None, "mapped_at": None,
+         "outbound_chars": None, "estimated_tokens": None, "input_tokens": None, "files": []}
+    with lock(mid):
+        _folder(mid).mkdir(parents=True, exist_ok=False)
+        _save(m)
+    return m
+
+
+def update(mid: str, fields: dict) -> dict:
+    with lock(mid):
+        _refuse_if_active(mid)
+        m = _load(mid)
+        changes_text = any(k in fields and fields[k] != m.get(k) for k in ("entities", "matter_number"))
+        m.update(fields)
+        if changes_text:
+            _drop_review(mid, m)
+        m["updated_at"] = _now()
+        _save(m)
+        return m
+
+
+def delete(mid: str) -> None:
+    with lock(mid):
+        _refuse_if_active(mid)
+        folder = _folder(mid)
+        if not (folder / "matter.json").is_file():
+            raise MatterError(404, "not found")
+        shutil.rmtree(folder)
+    with _locks_guard:
+        _locks.pop(mid, None)
+
+
+def recover_stale() -> int:
+    """Run once at server start. A matter left 'mapping' or 'sending' by a previous process is not;
+    half-written or superseded preparation folders are removed."""
+    n = 0
+    for m in list_matters():
+        mid = m["id"]
+        if mid in ACTIVE:
+            continue
+        with lock(mid):
+            m = _load(mid)
+            _clean_review_dir(mid)
+            st = m.get("map_status")
+            if st == "mapping":
+                _drop_review(mid, m)
+                m["map_error"] = "interrupted (server restarted)"
+            elif st == "sending":
+                rev = current_review(mid)
+                if rev and rev["matter_hash"] == matter_hash(m, rev["names_model"]) and _prompt_ok(mid, rev):
+                    m["map_status"] = "awaiting_review"
+                else:
+                    _drop_review(mid, m)
+                m["map_error"] = "The previous send was interrupted and may or may not have reached Savant."
+            elif st == "awaiting_review" and not current_review(mid):
+                _drop_review(mid, m)
+            else:
+                continue
+            _save(m)
+            n += 1
+    return n
+
+
+# ------------------------------------------------------------------ files
+
+def clean_filename(name) -> str:
+    if not isinstance(name, str):
+        raise MatterError(400, "file name is required")
+    name = PureWindowsPath(PurePosixPath(name).name).name
+    name = re.sub(r"[\x00-\x1f\x7f]", "", name).strip()
+    if not name or name in (".", ".."):
+        raise MatterError(400, "file name is required")
+    return name[:200]
+
+
+def file_ext(name: str) -> str:
+    ext = Path(name).suffix.lower()
+    if ext not in EXTENSIONS:
+        raise MatterError(415, f"unsupported file type {ext or '(none)'}; use {', '.join(EXTENSIONS)}")
+    return ext
+
+
+def infer_category(name: str) -> str:
+    """Same filename rules as inferCategory in app/web/src/lib/matters.ts."""
+    lower = name.lower()
+    if re.search(r"(agreement|contract|msa|nda|lease|deed|schedule)", lower):
+        return "Contract / Agreement"
+    if re.search(r"(complaint|motion|order|pleading|brief|answer)", lower):
+        return "Pleadings & Motions"
+    if re.search(r"(exhibit|discovery|deposition|production|email|statement)", lower):
+        return "Discovery / Exhibits"
+    if re.search(r"(act|statute|code|cfr|reg|bill)", lower):
+        return "Statute / Regulation"
+    return "Research & Authorities"
+
+
+def check_category(category) -> str | None:
+    if category in (None, ""):
+        return None
+    if category not in CATEGORIES:
+        raise MatterError(400, f"category must be one of: {'; '.join(CATEGORIES)}")
+    return category
+
+
+class _TextFromHTML(HTMLParser):
+    BLOCK = {"p", "div", "br", "li", "tr", "h1", "h2", "h3", "h4", "h5", "h6", "section", "article",
+             "table", "ul", "ol", "blockquote", "pre", "title"}
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.parts: list[str] = []
+        self.skip = 0
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ("script", "style"):
+            self.skip += 1
+        elif tag in self.BLOCK:
+            self.parts.append("\n")
+
+    def handle_endtag(self, tag):
+        if tag in ("script", "style"):
+            self.skip = max(0, self.skip - 1)
+        elif tag in self.BLOCK:
+            self.parts.append("\n")
+
+    def handle_data(self, data):
+        if not self.skip:
+            self.parts.append(data)
+
+
+def _decode(data: bytes) -> str:
+    try:
+        return data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return data.decode("latin-1")
+
+
+def extract_text(data: bytes, ext: str) -> str:
+    """Plain text from an uploaded file, on this machine. Raises MatterError 415/422."""
+    ext = ext.lower()
+    if ext in (".txt", ".md"):
+        text = _decode(data)
+    elif ext == ".pdf":
+        try:
+            import pypdf
+            reader = pypdf.PdfReader(io.BytesIO(data))
+            if reader.is_encrypted and not reader.decrypt(""):
+                raise MatterError(422, "the PDF is encrypted; save an unencrypted copy and upload that")
+            text = "\n".join((page.extract_text() or "") for page in reader.pages)
+        except MatterError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - any pypdf failure means unreadable
+            raise MatterError(422, f"the PDF could not be read ({type(exc).__name__})") from None
+    elif ext == ".docx":
+        try:
+            with zipfile.ZipFile(io.BytesIO(data)) as zf:
+                try:
+                    info = zf.getinfo("word/document.xml")
+                except KeyError:
+                    raise MatterError(422, "not a Word document (word/document.xml is missing)") from None
+                if info.file_size > MAX_DOCX_XML_BYTES:
+                    raise MatterError(422, "the Word document's text part is too large")
+                xml = zf.read(info)
+            root = ElementTree.fromstring(xml)
+        except MatterError:
+            raise
+        except (zipfile.BadZipFile, ElementTree.ParseError, OSError, ValueError) as exc:
+            raise MatterError(422, f"the Word document could not be read ({type(exc).__name__})") from None
+        w = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+        paras = []
+        for p in root.iter(f"{w}p"):
+            bits = []
+            for el in p.iter():
+                if el.tag == f"{w}t" and el.text:
+                    bits.append(el.text)
+                elif el.tag == f"{w}tab":
+                    bits.append("\t")
+                elif el.tag in (f"{w}br", f"{w}cr"):
+                    bits.append("\n")
+            paras.append("".join(bits))
+        text = "\n".join(paras)
+    elif ext in (".html", ".htm", ".xml"):
+        parser = _TextFromHTML()
+        parser.feed(_decode(data))
+        parser.close()
+        text = "".join(parser.parts)
+    else:
+        raise MatterError(415, f"unsupported file type {ext}")
+    text = text.replace("\r\n", "\n").replace("\r", "\n").replace("\x00", "")
+    text = re.sub(r"[ \t]+\n", "\n", text)
+    text = re.sub(r"\n{3,}", "\n\n", text).strip()
+    if not text:
+        raise MatterError(422, "no extractable text (scanned PDF? OCR is not supported)")
+    return text + "\n"
+
+
+def add_file(mid: str, filename: str, data: bytes, category: str | None) -> tuple[dict, dict, bool]:
+    """Store an upload after extracting its text. Returns (file, matter, duplicate)."""
+    name = clean_filename(filename)
+    ext = file_ext(name)
+    category = check_category(category) or infer_category(name)
+    sha = hashlib.sha256(data).hexdigest()
+    with lock(mid):
+        _refuse_if_active(mid)
+        m = _load(mid)
+        for f in m["files"]:
+            if f["sha256"] == sha:
+                return f, m, True
+        text = extract_text(data, ext)          # before anything is written
+        folder = _folder(mid)
+        fid = f"f-{sha[:16]}"
+        raw_path = _inside(folder, f"files/{fid}{ext}")
+        text_path = _inside(folder, f"text/{fid}.txt")
+        raw_path.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            raw_path.write_bytes(data)
+            _write_text(text_path, text)
+            f = {"id": fid, "name": name, "size_bytes": len(data), "sha256": sha, "category": category,
+                 "ext": ext, "chars": len(text), "added_at": _now()}
+            m["files"].append(f)
+            _drop_review(mid, m)
+            m["updated_at"] = f["added_at"]
+            _save(m)
+        except Exception:
+            raw_path.unlink(missing_ok=True)
+            text_path.unlink(missing_ok=True)
+            raise
+        return f, m, False
+
+
+def remove_file(mid: str, fid: str) -> dict:
+    if not isinstance(fid, str) or not FILE_ID.match(fid):
+        raise MatterError(404, "not found")
+    with lock(mid):
+        _refuse_if_active(mid)
+        m = _load(mid)
+        hit = next((f for f in m["files"] if f["id"] == fid), None)
+        if hit is None:
+            raise MatterError(404, "not found")
+        folder = _folder(mid)
+        m["files"] = [f for f in m["files"] if f["id"] != fid]
+        _drop_review(mid, m)
+        m["updated_at"] = _now()
+        _save(m)
+        _inside(folder, f"files/{fid}{hit['ext']}").unlink(missing_ok=True)
+        _inside(folder, f"text/{fid}.txt").unlink(missing_ok=True)
+        return m
+
+
+# ------------------------------------------------------------------ map pipeline
+
+def matter_hash(m: dict, names_model: str) -> str:
+    canon = json.dumps({"files": [[f["sha256"], f["category"]] for f in m["files"]],
+                        "entities": json.dumps(m.get("entities", []), sort_keys=True),
+                        "matter_number": m.get("matter_number", ""), "names_model": names_model,
+                        "pipeline": PIPELINE_VERSION}, sort_keys=True)
+    return hashlib.sha256(canon.encode("utf-8")).hexdigest()
+
+
+def redaction_entities(m: dict) -> list[dict]:
+    ents = list(m.get("entities", []))
+    num = (m.get("matter_number") or "").strip()
+    if len(num) >= 4:
+        ents.append({"name": num, "kind": "MATTER_REF", "aliases": []})
+    return ents
+
+
+def _template_words() -> set[str]:
+    """Words of the fixed, public parts of the prompt: never private, so never names."""
+    fixed = bm.build_slice_prompt(TITLE, "", []) + " " + " ".join(CATEGORIES) + " Document"
+    return {w.lower() for w in re.findall(r"[A-Za-z][A-Za-z'’-]+", fixed)}
+
+
+def headers_for(files: list[dict]) -> list[str]:
+    return [f"=== Document {n} ({f['category']}) ===" for n, f in enumerate(files, 1)]
+
+
+def join_corpus(headers: list[str], bodies: list[str]) -> str:
+    return "\n".join(f"{h}\n{b.rstrip()}\n" for h, b in zip(headers, bodies))
+
+
+def redact_matter(m: dict, bodies: list[str], model, log: Callable[[str], None] = lambda s: None):
+    """Two passes over the file bodies (never the headers): find every name in every file, then
+    redact every file with the complete set. Returns (redactor, redacted_bodies, labels, spans),
+    spans[i] being file i's exact replacements (see Redactor.redact_spans)."""
+    matter = {"entities": redaction_entities(m)}
+    r = redact.Redactor(matter)
+    fixed = _template_words()
+    labels: dict[str, str] = {}
+    for n, body in enumerate(bodies, 1):
+        found, lab = redact.model_identifiers(body, model, matter)
+        labels.update(lab)
+        keep = [(p, k) for p, k in found if p.lower() not in fixed]
+        dropped = len(found) - len(keep)
+        r.add_names(keep)
+        log(f"Local name model checked Document {n}: {len(keep)} identifiers found"
+            + (f" ({dropped} common prompt words ignored)" if dropped else ""))
+    done = [r.redact_spans(b) for b in bodies]
+    return r, [d[0] for d in done], labels, [d[1] for d in done]
+
+
+def _variants(s: str) -> set[str]:
+    s = s.strip()
+    return {v for v in (s, re.sub(r"[_\-.]+", " ", s).strip()) if len(v) >= 4}
+
+
+def gate(m: dict, r: redact.Redactor, prompt: str, title: str, headers: list[str],
+         redacted_bodies: list[str]) -> tuple[list[str], list[str]]:
+    """(blocking problems, warnings) for the outgoing prompt."""
+    problems = list(r.check(prompt))
+    private = set()
+    private |= _variants(m.get("name", ""))
+    private |= _variants(m.get("matter_number", ""))
+    stems = set()
+    for f in m["files"]:
+        stems |= _variants(Path(f["name"]).stem)
+    private |= stems
+    if title != TITLE:
+        problems.append("title is not the fixed template")
+    found_headers = [ln for ln in prompt.split("\n") if ln.startswith("=== Document ")]
+    for h in found_headers:
+        if not HEADER.match(h):
+            problems.append(f"document header does not match the template: {h[:80]!r}")
+    fixed_vocab = (" ".join(CATEGORIES) + " === document " + TITLE).lower()
+    for h in headers + [title]:
+        low = h.lower()
+        # A private string that is also fixed wording (a file called "Contract.pdf") is not a leak.
+        if any(p.lower() in low and p.lower() not in fixed_vocab for p in private):
+            problems.append("a header or the title contains the matter name, number or a file name")
+    warnings = []
+    joined = "\n".join(redacted_bodies).lower()
+    for v in sorted(_variants(m.get("name", ""))):
+        if v.lower() in joined:
+            warnings.append(f"matter name {v!r} appears in document text; add it to the Redaction list if it is private")
+    for v in sorted(stems):
+        if v.lower() in joined:
+            warnings.append(f"file name {v!r} appears in document text; add it to the Redaction list if it is private")
+    return problems, warnings
+
+
+def restore_tree(obj, r: redact.Redactor):
+    if isinstance(obj, str):
+        return r.restore(obj)
+    if isinstance(obj, list):
+        return [restore_tree(x, r) for x in obj]
+    if isinstance(obj, dict):
+        return {k: restore_tree(v, r) for k, v in obj.items()}
+    return obj
+
+
+def _usage_input_tokens(usage) -> int | None:
+    if usage is None:
+        return None
+    v = usage.get("input_tokens") if isinstance(usage, dict) else getattr(usage, "input_tokens", None)
+    return int(v) if isinstance(v, (int, float)) else None
+
+
+def ollama_names_model(name: str = DEFAULT_NAMES_MODEL, host: str | None = None):
+    """Production factory: probe Ollama without swallowing errors, then build the model."""
+    import urllib.request
+    import run_branches as rb
+    import run_local as rl
+    host = host or os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434")
+    try:
+        with urllib.request.urlopen(f"{host}/api/tags", timeout=5) as resp:
+            names = {x.get("name") for x in json.load(resp).get("models", [])}
+    except Exception as exc:  # noqa: BLE001
+        raise RuntimeError(f"Local name model unavailable (Ollama at {host}: {type(exc).__name__}); "
+                           "nothing was sent.") from None
+    if name not in names and f"{name}:latest" not in names:
+        raise RuntimeError(f"Local name model unavailable (model {name} is not installed in Ollama at {host}); "
+                           "nothing was sent.")
+    return rb.Model(name, host, 8192, show_fn=rl.ollama_show)
+
+
+# ------------------------------------------------------------------ preparation (awaiting review)
+#
+# matters/<id>/review/<review_id>/  immutable once renamed into place:
+#   prompt.txt, redaction_map.local.json, name_labels.local.json, names.local.json, spans.local.json,
+#   files/<file_id>.redacted.txt, review.json
+# matters/<id>/review/current       names the live preparation (replaced atomically)
+
+def _review_root(mid: str) -> Path:
+    return _folder(mid) / "review"
+
+
+def current_review(mid: str) -> dict | None:
+    """The live preparation's review.json (with "_dir"), or None."""
+    root = _review_root(mid)
+    try:
+        rid = (root / "current").read_text(encoding="utf-8").strip()
+    except OSError:
+        return None
+    if not REVIEW_ID.match(rid):
+        return None
+    try:
+        rev = json.loads((root / rid / "review.json").read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    rev["_dir"] = root / rid
+    return rev
+
+
+def _review_or_409(mid: str, review_id: str | None = None) -> dict:
+    rev = current_review(mid)
+    if rev is None:
+        raise MatterError(404, "no redaction is waiting for review")
+    if review_id is not None and review_id != rev["review_id"]:
+        raise MatterError(409, "review_changed", status=_load(mid).get("map_status"))
+    return rev
+
+
+def _review_summary(mid: str) -> dict | None:
+    rev = current_review(mid)
+    if rev is None:
+        return None
+    return {"reviewId": rev["review_id"], "createdAt": rev["created_at"],
+            "replacements": sum(f["replacements"] for f in rev["files"]), "files": len(rev["files"]),
+            "outboundChars": rev["outbound_chars"], "estimatedTokens": rev["estimated_tokens"],
+            "warnings": rev["warnings"]}
+
+
+def _drop_review(mid: str, m: dict) -> None:
+    """Delete the preparation (caller holds the lock) and mark the matter as needing a map."""
+    root = _review_root(mid)
+    (root / "current").unlink(missing_ok=True)
+    if root.is_dir():
+        shutil.rmtree(root, ignore_errors=True)
+    m["map_status"] = "needs_remap" if m.get("files") else "pending"
+
+
+def _clean_review_dir(mid: str) -> None:
+    """Remove temp folders and preparations that 'current' does not name (caller holds the lock)."""
+    root = _review_root(mid)
+    if not root.is_dir():
+        return
+    keep = None
+    try:
+        keep = (root / "current").read_text(encoding="utf-8").strip()
+    except OSError:
+        pass
+    for p in root.iterdir():
+        if p.is_dir() and p.name != keep:
+            shutil.rmtree(p, ignore_errors=True)
+        elif p.is_file() and p.name != "current":
+            p.unlink(missing_ok=True)
+
+
+def _prompt_ok(mid: str, rev: dict) -> bool:
+    try:
+        data = (rev["_dir"] / "prompt.txt").read_bytes()
+    except OSError:
+        return False
+    return hashlib.sha256(data).hexdigest() == rev["prompt_sha256"]
+
+
+def _fsync_write(path: Path, data: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(data)
+        fh.flush()
+        os.fsync(fh.fileno())
+
+
+def _write_preparation(mid: str, files: dict[str, str], review: dict) -> str:
+    """Write a preparation folder, then point 'current' at it. Returns the review id."""
+    rid = secrets.token_hex(12)
+    root = _review_root(mid)
+    tmp = root / f"{rid}.tmp-{secrets.token_hex(4)}"
+    for rel, text in files.items():
+        _fsync_write(_inside(tmp, rel), text)
+    review = {**review, "review_id": rid}
+    _fsync_write(tmp / "review.json", json.dumps(review, indent=1, ensure_ascii=False))
+    os.rename(tmp, root / rid)
+    with lock(mid):
+        ptr = root / f"current.tmp-{secrets.token_hex(4)}"
+        ptr.write_text(rid, encoding="utf-8")
+        os.replace(ptr, root / "current")
+        _clean_review_dir(mid)
+    return rid
+
+
+# ------------------------------------------------------------------ prepare: local only, nothing is sent
+
+def begin_map(mid: str, job_id: str) -> dict:
+    """Start a prepare job: drop any older preparation, move to 'mapping'. Raises 400/404/409."""
+    with lock(mid):
+        m = _load(mid)
+        if mid in ACTIVE:
+            raise MatterError(409, "this matter is busy; wait for it to finish", job=ACTIVE[mid])
+        if not m["files"]:
+            raise MatterError(400, "add at least one case file before mapping")
+        _drop_review(mid, m)                  # a failed re-prepare must never leave an old one approvable
+        m["map_status"] = "mapping"
+        m["map_error"] = None
+        _save(m)
+        ACTIVE[mid] = job_id
+        return m
+
+
+def _set(mid: str, **fields) -> dict:
+    with lock(mid):
+        m = _load(mid)
+        m.update(fields)
+        _save(m)
+        return m
+
+
+def _fail_message(exc: Exception) -> str:
+    return exc.message if isinstance(exc, MatterError) else str(exc) or type(exc).__name__
+
+
+def run_prepare(mid: str, emit: Callable[..., None], names_model_factory: Callable[[], Any],
+                names_model_name: str = DEFAULT_NAMES_MODEL) -> None:
+    """Redact and check on this machine, then stop at 'awaiting_review'. Never calls Savant.
+    begin_map() must have succeeded first. Always leaves ACTIVE clear."""
+    try:
+        m = _load(mid)
+        folder = _folder(mid)
+        h = matter_hash(m, names_model_name)
+        if h == m.get("map_hash") and (folder / "map.json").is_file() and (folder / "map.index.json").is_file():
+            _set(mid, map_status="mapped", map_error=None)
+            emit("done", skipped=True, matter=mid,
+                 text="Nothing changed since the last map; Savant was not called.")
+            return
+
+        bodies = [_inside(folder, f"text/{f['id']}.txt").read_text(encoding="utf-8") for f in m["files"]]
+        emit("stage", stage="names", text=f"Checking the local name model ({names_model_name})")
+        model = names_model_factory()
+        emit("stage", stage="redact",
+             text=f"Redacting {len(bodies)} document{'s' if len(bodies) != 1 else ''} on this machine")
+        r, red_bodies, labels, spans = redact_matter(m, bodies, model, log=lambda s: emit("log", text=s))
+        headers = headers_for(m["files"])
+        prompt = bm.build_slice_prompt(TITLE, join_corpus(headers, red_bodies), [])
+
+        problems, warnings = gate(m, r, prompt, TITLE, headers, red_bodies)
+        for w in warnings:
+            emit("warning", text=w)
+        if problems:
+            kinds: dict[str, int] = {}
+            for p in problems:
+                k = p.split(":")[0]
+                kinds[k] = kinds.get(k, 0) + 1
+            summary = "; ".join(f"{v} × {k}" for k, v in kinds.items())
+            raise RuntimeError(f"Blocked before sending: the leak check found {len(problems)} problem(s) "
+                               f"({summary}). Nothing was sent.")
+        est = math.ceil(len(prompt) / CHARS_PER_TOKEN)
+        if est > MAX_PROMPT_TOKENS:
+            raise RuntimeError(f"The redacted matter is about {est:,} tokens; the limit is "
+                               f"{MAX_PROMPT_TOKENS:,}. Nothing was sent.")
+
+        files = {"prompt.txt": prompt,
+                 "redaction_map.local.json": json.dumps(r.table, indent=1, ensure_ascii=False),
+                 "name_labels.local.json": json.dumps(labels, indent=1, ensure_ascii=False),
+                 "names.local.json": json.dumps(r.names, ensure_ascii=False),
+                 "spans.local.json": json.dumps({f["id"]: sp for f, sp in zip(m["files"], spans)})}
+        for f, body in zip(m["files"], red_bodies):
+            files[f"files/{f['id']}.redacted.txt"] = body
+        review = {"matter_hash": h, "names_model": names_model_name,
+                  "prompt_sha256": hashlib.sha256(prompt.encode("utf-8")).hexdigest(),
+                  "created_at": _now(), "warnings": warnings,
+                  "files": [{"id": f["id"], "name": f["name"], "category": f["category"],
+                             "replacements": len(sp), "chars": len(b), "redacted_chars": len(rb)}
+                            for f, sp, b, rb in zip(m["files"], spans, bodies, red_bodies)],
+                  "outbound_chars": len(prompt), "estimated_tokens": est,
+                  "values_replaced": len(r.table)}
+        rid = _write_preparation(mid, files, review)
+        with lock(mid):
+            m = _load(mid)
+            rev = current_review(mid)
+            if rev is None or rev["review_id"] != rid or matter_hash(m, names_model_name) != h:
+                raise RuntimeError("The matter changed while it was being prepared; prepare it again.")
+            m["map_status"] = "awaiting_review"
+            m["map_error"] = None
+            _save(m)
+        emit("review_ready", matter=mid, reviewId=rid, outboundChars=len(prompt), estimatedTokens=est,
+             replacements=sum(len(sp) for sp in spans), files=len(m["files"]), warnings=warnings,
+             text=f"Redacted on this machine: {sum(len(sp) for sp in spans)} replacements, "
+                  f"{len(prompt):,} characters ready. Nothing has been sent; review and approve to send.")
+    except Exception as exc:  # report every failure; the matter records it
+        msg = _fail_message(exc)
+        try:
+            with lock(mid):
+                m = _load(mid)
+                _drop_review(mid, m)
+                m["map_status"], m["map_error"] = "failed", msg
+                _save(m)
+        except Exception:  # noqa: BLE001 - the matter may have vanished
+            pass
+        emit("error", text=msg)
+    finally:
+        ACTIVE.pop(mid, None)
+
+
+# ------------------------------------------------------------------ approve and send
+
+def begin_send(mid: str, job_id: str, review_id) -> dict:
+    """The approval binding. Under the lock: the live preparation must be the one the user approved,
+    the matter must be unchanged since, and the prompt file intact. Then 'sending' + ACTIVE."""
+    if not isinstance(review_id, str) or not REVIEW_ID.match(review_id):
+        raise MatterError(400, "reviewId is required")
+    with lock(mid):
+        m = _load(mid)
+        if mid in ACTIVE:
+            raise MatterError(409, "busy", status=m.get("map_status"), job=ACTIVE[mid])
+        rev = current_review(mid)
+        if rev is None:
+            raise MatterError(404, "no redaction is waiting for approval", status=m.get("map_status"))
+        if m.get("map_status") not in ("awaiting_review", "failed"):
+            raise MatterError(409, "wrong_status", status=m.get("map_status"))
+        if review_id != rev["review_id"] or rev["matter_hash"] != matter_hash(m, rev["names_model"]):
+            raise MatterError(409, "stale_review", status=m.get("map_status"))
+        if not _prompt_ok(mid, rev):
+            _drop_review(mid, m)
+            m["map_status"], m["map_error"] = "failed", "The prepared text was changed on disk; prepare again."
+            _save(m)
+            raise MatterError(409, "stale_review", status="failed")
+        m["map_status"] = "sending"
+        m["map_error"] = None
+        _save(m)
+        ACTIVE[mid] = job_id
+        return rev
+
+
+def run_send(mid: str, rev: dict, emit: Callable[..., None], client) -> None:
+    """Send exactly the approved prompt. begin_send() must have succeeded first."""
+    keep_review = True
+    try:
+        folder = _folder(mid)
+        d = rev["_dir"]
+        data = (d / "prompt.txt").read_bytes()                      # read once; these bytes are sent
+        if hashlib.sha256(data).hexdigest() != rev["prompt_sha256"]:
+            keep_review = False
+            raise RuntimeError("The prepared text was changed on disk; nothing was sent. Prepare again.")
+        prompt = data.decode("utf-8")
+        table = json.loads((d / "redaction_map.local.json").read_text(encoding="utf-8"))
+        names = json.loads((d / "names.local.json").read_text(encoding="utf-8"))
+        r = redact.Redactor.from_saved(table, names)
+        m = _load(mid)
+        headers = [f"=== Document {n} ({f['category']}) ===" for n, f in enumerate(rev["files"], 1)]
+        red_bodies = [(d / "files" / f"{f['id']}.redacted.txt").read_text(encoding="utf-8") for f in rev["files"]]
+        problems, _ = gate(m, r, prompt, TITLE, headers, red_bodies)
+        if problems:
+            keep_review = False
+            raise RuntimeError(f"Blocked at send: the leak check found {len(problems)} problem(s). Nothing was sent.")
+
+        emit("egress", reader="savant", chars=len(prompt), tokens=rev["estimated_tokens"],
+             text=f"Sending the approved text to Savant: {len(prompt):,} characters "
+                  f"(about {rev['estimated_tokens']:,} tokens)")
+        emit("stage", stage="savant", text="Savant is mapping the matter")
+        raw, status, usage = bm.call_savant(client, prompt, "high", label=f"MATTER {mid}")
+        try:
+            parsed = bm.parse_slice_response(raw)
+        except ValueError as exc:
+            _write_text(folder / "map.raw.txt", raw)
+            raise RuntimeError(f"Savant's answer could not be read ({exc}); saved as map.raw.txt") from None
+        sent = folder / "redacted"
+        _write_text(sent / "prompt.txt", prompt)
+        for name in ("redaction_map.local.json", "name_labels.local.json", "names.local.json"):
+            _write_text(sent / name, (d / name).read_text(encoding="utf-8"))
+        _write_json(folder / "map.redacted.json", parsed)
+        restored = restore_tree(parsed, r)
+        _write_json(folder / "map.json", restored)
+
+        emit("stage", stage="index", text="Building the local index")
+        files_by_id = {f["id"]: f for f in m["files"]}
+        bodies = [_inside(folder, f"text/{f['id']}.txt").read_text(encoding="utf-8") for f in rev["files"]
+                  if f["id"] in files_by_id]
+        index = bi.build_from("contract", join_corpus(headers, bodies), restored, doc_id=mid)
+        _write_json(folder / "map.index.json", index)
+
+        entries = len(parsed.get("entries") or [])
+        with lock(mid):
+            m = _load(mid)
+            _drop_review(mid, m)
+            m.update(map_status="mapped", map_hash=rev["matter_hash"], mapped_at=_now(),
+                     outbound_chars=len(prompt), estimated_tokens=rev["estimated_tokens"],
+                     input_tokens=_usage_input_tokens(usage), map_error=None)
+            _save(m)
+        emit("done", matter=mid, entries=entries, status=status, salvaged=bool(parsed.get("salvaged")),
+             text=f"Mapped: {entries} entries, {index['stats']['link_edges']} cross-references indexed")
+    except Exception as exc:
+        msg = _fail_message(exc)
+        try:
+            with lock(mid):
+                m = _load(mid)
+                if not keep_review:
+                    _drop_review(mid, m)
+                m["map_status"], m["map_error"] = "failed", msg
+                _save(m)
+        except Exception:  # noqa: BLE001
+            pass
+        emit("error", text=msg, canRetry=keep_review)
+    finally:
+        ACTIVE.pop(mid, None)
+
+
+def discard_review(mid: str) -> dict:
+    with lock(mid):
+        _refuse_if_active(mid)
+        m = _load(mid)
+        if current_review(mid) is None:
+            raise MatterError(404, "no redaction is waiting for review")
+        _drop_review(mid, m)
+        m["map_error"] = None
+        _save(m)
+        return m
+
+
+# ------------------------------------------------------------------ comparison and search
+
+def _line_starts(text: str) -> list[int]:
+    out = [0]
+    for i, ch in enumerate(text):
+        if ch == "\n":
+            out.append(i + 1)
+    return out
+
+
+def align_rows(original: str, redacted: str, spans: list) -> list[dict]:
+    """Split-diff rows {l, r, op} (1-based line numbers). Text outside the spans is identical on both
+    sides, so every redacted line start maps to an exact original offset; original lines with no
+    redacted counterpart (a replaced value that spanned a line break) become one-sided rows."""
+    import bisect
+    o_starts, r_starts = _line_starts(original), _line_starts(redacted)
+    # map a redacted offset that is not inside a placeholder to its original offset
+    r_bounds = [(sp[2], sp[3], sp[0], sp[1]) for sp in spans]
+    r_span_starts = [b[0] for b in r_bounds]
+
+    def to_orig(roff: int) -> int:
+        k = bisect.bisect_right(r_span_starts, roff) - 1
+        if k < 0:
+            return roff
+        rs, re_, os_, oe = r_bounds[k]
+        return oe + (roff - re_) if roff >= re_ else os_
+    changed_r: set[int] = set()
+    changed_o: set[int] = set()
+    for os_, oe, rs, re_, _ph in spans:
+        for ln in range(bisect.bisect_right(r_starts, rs), bisect.bisect_right(r_starts, max(rs, re_ - 1)) + 1):
+            changed_r.add(ln)
+        for ln in range(bisect.bisect_right(o_starts, os_), bisect.bisect_right(o_starts, max(os_, oe - 1)) + 1):
+            changed_o.add(ln)
+    rows: list[dict] = []
+    o_line = 1
+    for r_line, rs in enumerate(r_starts, 1):
+        o_here = bisect.bisect_right(o_starts, to_orig(rs))
+        while o_line < o_here:                                   # swallowed original lines
+            rows.append({"l": o_line, "r": None, "op": "left"})
+            o_line += 1
+        op = "change" if (r_line in changed_r or o_here in changed_o) else "equal"
+        rows.append({"l": o_here, "r": r_line, "op": op})
+        o_line = o_here + 1
+    while o_line <= len(o_starts):
+        rows.append({"l": o_line, "r": None, "op": "left"})
+        o_line += 1
+    return rows
+
+
+def review_file(mid: str, fid: str) -> dict:
+    rev = _review_or_409(mid)
+    meta = next((f for f in rev["files"] if f["id"] == fid), None)
+    if not isinstance(fid, str) or not FILE_ID.match(fid) or meta is None:
+        raise MatterError(404, "not found")
+    folder, d = _folder(mid), rev["_dir"]
+    try:
+        original = _inside(folder, f"text/{fid}.txt").read_text(encoding="utf-8")
+        redacted = (d / "files" / f"{fid}.redacted.txt").read_text(encoding="utf-8")
+        spans = json.loads((d / "spans.local.json").read_text(encoding="utf-8")).get(fid, [])
+        table = json.loads((d / "redaction_map.local.json").read_text(encoding="utf-8"))
+    except OSError:
+        raise MatterError(409, "review_changed") from None
+    out = {"reviewId": rev["review_id"], "file": {k: meta[k] for k in ("id", "name", "category", "replacements")}}
+    if len(original) > MAX_COMPARE_CHARS:
+        return {**out, "tooLarge": True}
+    marks: dict[str, dict] = {}
+    for os_, oe, _rs, _re, ph in spans:
+        mk = marks.setdefault(ph, {"placeholder": ph, "canonical": table.get(ph, ""),
+                                   "kind": (redact.PLACEHOLDER.fullmatch(ph) or [None, "OTHER"])[1],
+                                   "count": 0, "surfaces": []})
+        mk["count"] += 1
+        surface = original[os_:oe]
+        if surface not in mk["surfaces"] and len(mk["surfaces"]) < 10:
+            mk["surfaces"].append(surface)
+    return {**out, "original": original, "redacted": redacted,
+            "rows": align_rows(original, redacted, spans),
+            "spans": {"left": [[a, b, ph] for a, b, _, _, ph in spans],
+                      "right": [[c, d_, ph] for _, _, c, d_, ph in spans]},
+            "marks": sorted(marks.values(), key=lambda x: -x["count"])}
+
+
+def search_pattern(q) -> re.Pattern:
+    q = (q or "").strip() if isinstance(q, str) else ""
+    if not 2 <= len(q) <= 200:
+        raise MatterError(400, "search for 2 to 200 characters")
+    return re.compile(r"\s+".join(re.escape(t) for t in q.split()), re.I)
+
+
+def search_review(mid: str, q) -> dict:
+    pat = search_pattern(q)
+    rev = _review_or_409(mid)
+    folder, d = _folder(mid), rev["_dir"]
+    files, tot_o, tot_r, partial = [], 0, 0, False
+    for f in rev["files"]:
+        try:
+            original = _inside(folder, f"text/{f['id']}.txt").read_text(encoding="utf-8")
+            redacted = (d / "files" / f"{f['id']}.redacted.txt").read_text(encoding="utf-8")
+        except OSError:
+            raise MatterError(409, "review_changed") from None
+        hits_r = list(pat.finditer(redacted))
+        for h in hits_r:
+            before = redacted[h.start() - 1] if h.start() else " "
+            after = redacted[h.end()] if h.end() < len(redacted) else " "
+            if before.isalnum() or after.isalnum():
+                partial = True
+        n_o = sum(1 for _ in pat.finditer(original))
+        files.append({"id": f["id"], "original": n_o, "redacted": len(hits_r)})
+        tot_o += n_o
+        tot_r += len(hits_r)
+    return {"reviewId": rev["review_id"], "q": q.strip(), "files": files,
+            "totals": {"original": tot_o, "redacted": tot_r}, "partialWord": partial}

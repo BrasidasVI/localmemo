@@ -32,6 +32,9 @@ PATTERNS: list[tuple[str, re.Pattern]] = [
 ]
 
 
+PLACEHOLDER = re.compile(r"\[([A-Z][A-Z_]*?)_(\d+)\]")
+
+
 class Redactor:
     def __init__(self, matter: dict | None = None):
         self.names: list[tuple[str, str, str]] = []        # (alias, kind, canonical)
@@ -62,15 +65,69 @@ class Redactor:
         return self._by_value[key]
 
     def redact(self, text: str) -> str:
-        # Contact strings first, whole: a name inside an email or web address must not split it.
-        for kind, pat in PATTERNS[:2]:
-            text = pat.sub(lambda m, kind=kind: self._placeholder(kind, m.group(0)), text)
+        return self.redact_spans(text)[0]
+
+    def redact_spans(self, text: str) -> tuple[str, list[tuple[int, int, int, int, str]]]:
+        """Redact and record every replacement exactly: [(orig_start, orig_end, red_start, red_end,
+        placeholder)]. Each pass replaces only inside text no earlier pass replaced."""
+        segs: list[tuple[str, str | None, int]] = [(text, None, 0)]     # (text, placeholder, orig start)
+
+        def apply(finder, value_of):
+            nonlocal segs
+            out = []
+            for seg, ph, start in segs:
+                if ph is not None or not seg:
+                    out.append((seg, ph, start))
+                    continue
+                pos = 0
+                for m in finder(seg):
+                    if m.end() == m.start():
+                        continue
+                    if m.start() > pos:
+                        out.append((seg[pos:m.start()], None, start + pos))
+                    out.append((m.group(0), value_of(m), start + m.start()))
+                    pos = m.end()
+                if pos < len(seg):
+                    out.append((seg[pos:], None, start + pos))
+            segs = out
+
+        # Structured identifiers first, whole: a name inside an email, web address, street address
+        # or "ABN 12 345 ..." must not split it and leave the rest (a number, a postcode) behind.
+        for kind, pat in PATTERNS:
+            apply(pat.finditer, lambda m, kind=kind: self._placeholder(kind, " ".join(m.group(0).split())))
         for alias, kind, canonical in self.names:
             ph = self._placeholder(kind, canonical)
-            text = re.sub(rf"(?<![\w-]){re.escape(alias)}(?![\w-])", ph, text, flags=re.I)
+            rx = re.compile(rf"(?<![\w-]){re.escape(alias)}(?![\w-])", re.I)
+            apply(rx.finditer, lambda m, ph=ph: ph)
         for kind, pat in PATTERNS:
-            text = pat.sub(lambda m, kind=kind: self._placeholder(kind, " ".join(m.group(0).split())), text)
-        return text
+            apply(pat.finditer, lambda m, kind=kind: self._placeholder(kind, " ".join(m.group(0).split())))
+
+        parts, spans, red_pos = [], [], 0
+        for seg, ph, start in segs:
+            if ph is None:
+                parts.append(seg)
+                red_pos += len(seg)
+            else:
+                parts.append(ph)
+                spans.append((start, start + len(seg), red_pos, red_pos + len(ph), ph))
+                red_pos += len(ph)
+        return "".join(parts), spans
+
+    @classmethod
+    def from_saved(cls, table: dict, names: list) -> "Redactor":
+        """Rebuild from a saved placeholder table and name list (for the gate and restore at send
+        time, without the local model)."""
+        r = cls(None)
+        r.names = [tuple(n) for n in names]
+        r.names.sort(key=lambda t: -len(t[0]))
+        r.table = dict(table)
+        for ph, value in r.table.items():
+            m = PLACEHOLDER.fullmatch(ph)
+            if m:
+                kind = m.group(1)
+                r._by_value[(kind, value.lower())] = ph
+                r._counts[kind] = max(r._counts.get(kind, 0), int(m.group(2)))
+        return r
 
     def restore(self, text: str) -> str:
         for ph in sorted(self.table, key=len, reverse=True):
@@ -106,14 +163,28 @@ def model_identifiers(text: str, model, matter: dict | None = None) -> tuple[lis
     import name_classify as nc
     known = [a.lower() for e in (matter or {}).get("entities", []) for a in [e["name"]] + list(e.get("aliases", []))]
     defs = nc.defined_terms(text)
-    todo = []
+    todo, queued = [], set()
     for phrase, sentence in nc.candidates(text).items():
         low = phrase.lower()
-        if any(k == low or (len(k) > 3 and k in low) for k in known):
+        if any(k == low for k in known):
             continue                                   # the matter list redacts it already
-        if nc.kept_by_rule(phrase, defs):
-            continue                                   # the document defines it: keep
-        todo.append((phrase, sentence))
+        hits = [k for k in known if len(k) > 3 and k in low]
+        pieces = [phrase]
+        if hits:
+            # "Marlow Health and Acme": the listed name is redacted anyway, but the rest of the
+            # phrase may be another identifier, so it is still labelled.
+            rest = phrase
+            for k in sorted(hits, key=len, reverse=True):
+                rest = re.sub(re.escape(k), "|", rest, flags=re.I)
+            pieces = [re.sub(r"^(?:(?:and|of|for|the|de|van|von|&)\s+)+|(?:\s+(?:and|of|for|the|de|van|von|&))+$",
+                             "", p.strip(" ,;'’-"), flags=re.I).strip() for p in rest.split("|")]
+        for piece in pieces:
+            if len(piece) < 3 or not piece[:1].isupper() or piece.lower() in queued:
+                continue
+            if any(k == piece.lower() for k in known) or nc.kept_by_rule(piece, defs):
+                continue                               # listed, or the document defines it: keep
+            queued.add(piece.lower())
+            todo.append((piece, sentence))
     labels = nc.classify(model, todo) if todo else {}
     found = [(p, MODEL_KIND[lab]) for p, lab in labels.items() if lab in nc.IDENTIFIER]
     return found, labels

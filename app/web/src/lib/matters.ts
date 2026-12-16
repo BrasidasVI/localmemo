@@ -1,92 +1,148 @@
 import * as React from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import type { DocId } from "./types";
 
 export type MatterKind = "public_authority" | "client_matter";
-export type MapStatus = "mapped" | "needs_remap" | "pending";
+export type MapStatus =
+  | "pending"
+  | "needs_remap"
+  | "mapping"
+  | "awaiting_review"
+  | "sending"
+  | "mapped"
+  | "failed";
+export type EntityKind = "PERSON" | "PARTY" | "PLACE" | "MATTER_REF" | "OTHER";
+
+export const CATEGORIES = [
+  "Statute / Regulation",
+  "Contract / Agreement",
+  "Pleadings & Motions",
+  "Discovery / Exhibits",
+  "Research & Authorities",
+] as const;
+export type FileCategory = (typeof CATEGORIES)[number];
+
+export const ENTITY_KINDS: { value: EntityKind; label: string }[] = [
+  { value: "PERSON", label: "Person" },
+  { value: "PARTY", label: "Party" },
+  { value: "PLACE", label: "Place" },
+  { value: "MATTER_REF", label: "Matter ref" },
+  { value: "OTHER", label: "Other" },
+];
+
+export interface RedactionEntity {
+  name: string;
+  kind: EntityKind;
+  aliases: string[];
+}
 
 export interface CaseFileItem {
   id: string;
   name: string;
   sizeBytes: number;
-  category: "Statute / Regulation" | "Contract / Agreement" | "Pleadings & Motions" | "Discovery / Exhibits" | "Research & Authorities";
+  category: FileCategory;
+  ext?: string;
+  chars?: number;
   addedAt: string;
+}
+
+/** A redaction prepared on this machine and waiting for the user's approval. */
+export interface ReviewSummary {
+  reviewId: string;
+  createdAt: string;
+  replacements: number;
+  files: number;
+  outboundChars: number;
+  estimatedTokens: number;
+  warnings: string[];
+}
+
+export interface ReviewFileMeta {
+  id: string;
+  name: string;
+  category: FileCategory;
+  replacements: number;
+  chars: number;
+  redacted_chars: number;
+}
+
+export interface ReviewRow {
+  l: number | null;
+  r: number | null;
+  op: "equal" | "change" | "left" | "right";
+}
+
+export interface ReviewMark {
+  placeholder: string;
+  canonical: string;
+  kind: string;
+  count: number;
+  surfaces: string[];
+}
+
+export interface ReviewFile {
+  reviewId: string;
+  file: { id: string; name: string; category: FileCategory; replacements: number };
+  tooLarge?: boolean;
+  original?: string;
+  redacted?: string;
+  rows?: ReviewRow[];
+  spans?: { left: [number, number, string][]; right: [number, number, string][] };
+  marks?: ReviewMark[];
+}
+
+export interface ReviewSearch {
+  reviewId: string;
+  q: string;
+  files: { id: string; original: number; redacted: number }[];
+  totals: { original: number; redacted: number };
+  partialWord: boolean;
 }
 
 export interface Matter {
   id: string;
   name: string;
-  matterNumber?: string;
+  matterNumber?: string | null;
   kind: MatterKind;
   /** Underlying public doc ID when backed by one of the pre-generated public authorities */
   docId?: DocId;
   description: string;
   mapStatus: MapStatus;
+  mapError?: string | null;
+  mappedAt?: string | null;
   estimatedTokens?: number;
+  outboundChars?: number | null;
+  inputTokens?: number | null;
+  activeJobId?: string | null;
+  review?: ReviewSummary | null;
+  entities?: RedactionEntity[];
   files: CaseFileItem[];
+  createdAt?: string;
   updatedAt: string;
 }
 
-export const PUBLIC_AUTHORITIES: Matter[] = [
-  {
-    id: "far",
-    name: "Federal Acquisition Regulation",
-    kind: "public_authority",
-    docId: "far",
-    description: "48 CFR Chapter 1 (eCFR as of 2025-01-01) — Public authority mapped once by Savant.",
-    mapStatus: "mapped",
-    estimatedTokens: 1_639_769,
-    files: [
-      {
-        id: "far-ecfr",
-        name: "FAR_48_CFR_Ch1_2025.xml",
-        sizeBytes: 6_559_076,
-        category: "Statute / Regulation",
-        addedAt: "Pre-mapped",
-      },
-    ],
-    updatedAt: "Pre-mapped",
-  },
-  {
-    id: "corporations_act",
-    name: "Corporations Act 2001 (Cth)",
-    kind: "public_authority",
-    docId: "corporations_act",
-    description: "Compilation No. 149, Volumes 1–7 — Australian federal statute mapped once by Savant.",
-    mapStatus: "mapped",
-    estimatedTokens: 1_980_000,
-    files: [
-      {
-        id: "corps-act-vol1-7",
-        name: "Corporations_Act_2001_Vol1-7.txt",
-        sizeBytes: 7_920_000,
-        category: "Statute / Regulation",
-        addedAt: "Pre-mapped",
-      },
-    ],
-    updatedAt: "Pre-mapped",
-  },
-  {
-    id: "caa2021",
-    name: "Consolidated Appropriations Act, 2021",
-    kind: "public_authority",
-    docId: "caa2021",
-    description: "H.R. 133 / Pub. L. 116-260 (Enrolled Bill) — Public authority mapped once by Savant.",
-    mapStatus: "mapped",
-    estimatedTokens: 1_550_000,
-    files: [
-      {
-        id: "caa2021-hr133",
-        name: "HR133_CAA_2021_Enrolled.txt",
-        sizeBytes: 6_200_000,
-        category: "Statute / Regulation",
-        addedAt: "Pre-mapped",
-      },
-    ],
-    updatedAt: "Pre-mapped",
-  },
-];
+/** Live state of a map job, from its event stream. */
+export interface MapProgress {
+  running: boolean;
+  last: string;
+  outboundChars?: number;
+  warnings: string[];
+  error?: string;
+  skipped?: boolean;
+  canRetry?: boolean;
+  reviewReady?: boolean;
+}
 
-const STORAGE_KEY = "savant-client-matters-v1";
+export interface UploadResult {
+  name: string;
+  ok: boolean;
+  duplicate?: boolean;
+  status?: number;
+  error?: string;
+}
+
+const LEGACY_STORAGE_KEY = "savant-client-matters-v1";
 
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -94,139 +150,307 @@ export function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-export function inferCategory(fileName: string): CaseFileItem["category"] {
-  const lower = fileName.toLowerCase();
-  if (/(agreement|contract|msa|nda|lease|deed|schedule)/.test(lower)) {
-    return "Contract / Agreement";
-  }
-  if (/(complaint|motion|order|pleading|brief|answer)/.test(lower)) {
-    return "Pleadings & Motions";
-  }
-  if (/(exhibit|discovery|deposition|production|email|statement)/.test(lower)) {
-    return "Discovery / Exhibits";
-  }
-  if (/(act|statute|code|cfr|reg|bill)/.test(lower)) {
-    return "Statute / Regulation";
-  }
-  return "Research & Authorities";
+/** "2026-12-16T05:41:00Z" -> "Dec 16"; anything else ("Pre-mapped") as is. */
+export function formatWhen(value: string | null | undefined): string {
+  if (!value) return "";
+  const d = new Date(value);
+  if (!/^\d{4}-\d{2}-\d{2}T/.test(value) || Number.isNaN(d.getTime())) return value;
+  return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
-function loadClientMatters(): Matter[] {
+export async function api<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, init);
+  let data: unknown = null;
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw) as Matter[];
-    return Array.isArray(parsed) ? parsed : [];
+    data = await res.json();
   } catch {
-    return [];
+    // no JSON body
+  }
+  if (!res.ok) {
+    const message =
+      (data as { error?: string } | null)?.error || res.statusText || `Request failed (${res.status})`;
+    const err = new Error(message) as Error & { status?: number };
+    err.status = res.status;
+    throw err;
+  }
+  return data as T;
+}
+
+function jsonInit(method: string, body?: unknown): RequestInit {
+  return {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  };
+}
+
+const mpath = (id: string) => `/api/matters/${encodeURIComponent(id)}`;
+
+export function fetchReview(matterId: string) {
+  return api<Omit<ReviewSummary, "files"> & { files: ReviewFileMeta[] }>(`${mpath(matterId)}/review`);
+}
+
+export function fetchReviewFile(matterId: string, fileId: string) {
+  return api<ReviewFile>(`${mpath(matterId)}/review/${encodeURIComponent(fileId)}`);
+}
+
+export function searchReview(matterId: string, q: string, signal?: AbortSignal) {
+  return api<ReviewSearch>(`${mpath(matterId)}/review/search?q=${encodeURIComponent(q)}`, { signal });
+}
+
+export function reportUploads(results: UploadResult[]) {
+  for (const r of results) {
+    if (r.duplicate) toast.info(`${r.name}: already in this matter, not added again.`);
+    else if (!r.ok) toast.error(`${r.name}: ${r.error ?? "upload failed"}`);
+  }
+  const added = results.filter((r) => r.ok && !r.duplicate).length;
+  if (added > 0) {
+    toast.success(
+      `Added ${added} file${added === 1 ? "" : "s"}. Text was extracted on this machine; re-map to include ${added === 1 ? "it" : "them"}.`
+    );
   }
 }
 
 export function useMattersStore() {
-  const [clientMatters, setClientMatters] = React.useState<Matter[]>(() =>
-    loadClientMatters()
-  );
+  const queryClient = useQueryClient();
+  const query = useQuery({
+    queryKey: ["matters"],
+    queryFn: () => api<{ public: Matter[]; client: Matter[] }>("/api/matters"),
+  });
+  const [progress, setProgress] = React.useState<Record<string, MapProgress>>({});
+  const streams = React.useRef<Record<string, EventSource>>({});
 
   React.useEffect(() => {
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(clientMatters));
+      window.localStorage.removeItem(LEGACY_STORAGE_KEY);
     } catch {
       // ignore storage errors
     }
-  }, [clientMatters]);
+    const open = streams.current;
+    return () => {
+      Object.values(open).forEach((es) => es.close());
+    };
+  }, []);
+
+  const refresh = React.useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ["matters"] }),
+    [queryClient]
+  );
+
+  const follow = React.useCallback(
+    (matterId: string, job: string) => {
+      if (streams.current[matterId]) return;
+      setProgress((p) => ({
+        ...p,
+        [matterId]: { running: true, last: "Starting…", warnings: [] },
+      }));
+      const es = new EventSource(`/api/jobs/${encodeURIComponent(job)}/events`);
+      streams.current[matterId] = es;
+      const finish = () => {
+        es.close();
+        delete streams.current[matterId];
+        void refresh();
+      };
+      es.onmessage = (msg) => {
+        let ev: { kind: string; text?: string; chars?: number; skipped?: boolean; canRetry?: boolean };
+        try {
+          ev = JSON.parse(msg.data);
+        } catch {
+          return;
+        }
+        setProgress((p) => {
+          const cur = p[matterId] ?? { running: true, last: "", warnings: [] };
+          const next: MapProgress = { ...cur };
+          if (ev.text && ev.kind !== "warning") next.last = ev.text;
+          if (ev.kind === "warning" && ev.text) next.warnings = [...cur.warnings, ev.text];
+          if (ev.kind === "egress") next.outboundChars = ev.chars;
+          if (ev.kind === "done") {
+            next.running = false;
+            next.skipped = Boolean(ev.skipped);
+          }
+          if (ev.kind === "error") {
+            next.running = false;
+            next.error = ev.text;
+            next.canRetry = Boolean(ev.canRetry);
+          }
+          if (ev.kind === "review_ready") {
+            next.running = false;
+            next.reviewReady = true;
+          }
+          return { ...p, [matterId]: next };
+        });
+        if (ev.kind === "done") {
+          toast.success(ev.text ?? "Matter mapped.");
+          finish();
+        } else if (ev.kind === "error") {
+          toast.error(ev.text ?? "Mapping failed.");
+          finish();
+        } else if (ev.kind === "review_ready") {
+          toast.info("Redaction ready. Nothing has been sent; review it and approve to send.");
+          finish();
+        }
+      };
+      es.onerror = () => {
+        // The stream is gone (server restarted or job unknown): stop and re-read the matter.
+        if (es.readyState === EventSource.CLOSED || es.readyState === EventSource.CONNECTING) {
+          setProgress((p) => ({
+            ...p,
+            [matterId]: { ...(p[matterId] ?? { warnings: [], last: "" }), running: false },
+          }));
+          finish();
+        }
+      };
+    },
+    [refresh]
+  );
+
+  const clientMatters = React.useMemo(() => query.data?.client ?? [], [query.data]);
+  const publicAuthorities = React.useMemo(() => query.data?.public ?? [], [query.data]);
+
+  // Reattach to a job that is still running (page reloaded mid-map).
+  React.useEffect(() => {
+    for (const m of clientMatters) {
+      if (m.activeJobId && !streams.current[m.id]) follow(m.id, m.activeJobId);
+    }
+  }, [clientMatters, follow]);
 
   const allMatters = React.useMemo(
-    () => [...clientMatters, ...PUBLIC_AUTHORITIES],
-    [clientMatters]
+    () => [...clientMatters, ...publicAuthorities],
+    [clientMatters, publicAuthorities]
   );
 
   const createMatter = React.useCallback(
-    (input: {
-      name: string;
-      matterNumber?: string;
-      description?: string;
-      files: File[];
-    }): Matter => {
-      const now = new Date().toLocaleDateString(undefined, {
-        month: "short",
-        day: "numeric",
-      });
-      const created: Matter = {
-        id: `matter-${Date.now().toString(36)}`,
-        name: input.name.trim(),
-        matterNumber: input.matterNumber?.trim() || undefined,
-        kind: "client_matter",
-        description:
-          input.description?.trim() ||
-          "Private client matter — redacted locally before Savant mapping.",
-        mapStatus: input.files.length > 0 ? "needs_remap" : "pending",
-        files: input.files.map((f, idx) => ({
-          id: `file-${Date.now()}-${idx}`,
-          name: f.name,
-          sizeBytes: f.size,
-          category: inferCategory(f.name),
-          addedAt: now,
-        })),
-        updatedAt: now,
-      };
-      setClientMatters((prev) => [created, ...prev]);
+    async (input: { name: string; matterNumber?: string; description?: string }) => {
+      const created = await api<Matter>("/api/matters", jsonInit("POST", input));
+      await refresh();
       return created;
     },
-    []
+    [refresh]
   );
 
-  const addFilesToMatter = React.useCallback(
-    (matterId: string, files: File[]) => {
-      if (!files.length) return;
-      const now = new Date().toLocaleDateString(undefined, {
-        month: "short",
-        day: "numeric",
+  const addFiles = React.useCallback(
+    async (matterId: string, files: File[], onEach?: (done: number) => void) => {
+      const results: UploadResult[] = [];
+      for (const [i, f] of files.entries()) {
+        try {
+          const out = await api<{ duplicate: boolean }>(
+            `/api/matters/${encodeURIComponent(matterId)}/files?name=${encodeURIComponent(f.name)}`,
+            { method: "POST", body: f }
+          );
+          results.push({ name: f.name, ok: true, duplicate: out.duplicate });
+        } catch (e) {
+          const err = e as Error & { status?: number };
+          results.push({ name: f.name, ok: false, status: err.status, error: err.message });
+        }
+        onEach?.(i + 1);
+      }
+      await refresh();
+      return results;
+    },
+    [refresh]
+  );
+
+  const removeFile = React.useCallback(
+    async (matterId: string, fileId: string) => {
+      await api(
+        `/api/matters/${encodeURIComponent(matterId)}/files/${encodeURIComponent(fileId)}`,
+        { method: "DELETE" }
+      );
+      await refresh();
+    },
+    [refresh]
+  );
+
+  const updateMatter = React.useCallback(
+    async (
+      matterId: string,
+      patch: Partial<Pick<Matter, "name" | "matterNumber" | "description" | "entities">>
+    ) => {
+      const out = await api<Matter>(
+        `/api/matters/${encodeURIComponent(matterId)}`,
+        jsonInit("PATCH", patch)
+      );
+      await refresh();
+      return out;
+    },
+    [refresh]
+  );
+
+  const deleteMatter = React.useCallback(
+    async (matterId: string) => {
+      await api(`/api/matters/${encodeURIComponent(matterId)}`, { method: "DELETE" });
+      await refresh();
+    },
+    [refresh]
+  );
+
+  const remapMatter = React.useCallback(
+    async (matterId: string) => {
+      setProgress((p) => {
+        const { [matterId]: _old, ...rest } = p;
+        return rest;
       });
-      setClientMatters((prev) =>
-        prev.map((m) => {
-          if (m.id !== matterId) return m;
-          const added: CaseFileItem[] = files.map((f, idx) => ({
-            id: `file-${Date.now()}-${idx}`,
-            name: f.name,
-            sizeBytes: f.size,
-            category: inferCategory(f.name),
-            addedAt: now,
-          }));
-          return {
-            ...m,
-            files: [...m.files, ...added],
-            mapStatus: "needs_remap",
-            updatedAt: now,
-          };
-        })
+      const { job } = await api<{ job: string }>(
+        `/api/matters/${encodeURIComponent(matterId)}/map`,
+        { method: "POST" }
       );
+      follow(matterId, job);
+      await refresh();
     },
-    []
+    [follow, refresh]
   );
 
-  const removeFileFromMatter = React.useCallback(
-    (matterId: string, fileId: string) => {
-      setClientMatters((prev) =>
-        prev.map((m) => {
-          if (m.id !== matterId) return m;
-          const nextFiles = m.files.filter((f) => f.id !== fileId);
-          return {
-            ...m,
-            files: nextFiles,
-            mapStatus: nextFiles.length > 0 ? "needs_remap" : "pending",
-          };
-        })
-      );
+  const approveMatter = React.useCallback(
+    async (matterId: string, reviewId: string) => {
+      setProgress((p) => {
+        const { [matterId]: _old, ...rest } = p;
+        return rest;
+      });
+      try {
+        const { job } = await api<{ job: string }>(
+          `${mpath(matterId)}/approve`,
+          jsonInit("POST", { reviewId })
+        );
+        follow(matterId, job);
+      } catch (e) {
+        const err = e as Error & { status?: number };
+        if (err.status === 409 || err.status === 404) {
+          await refresh();
+          throw new Error("The redaction changed since you opened it; review it again.");
+        }
+        throw err;
+      }
+      await refresh();
     },
-    []
+    [follow, refresh]
+  );
+
+  const discardReview = React.useCallback(
+    async (matterId: string) => {
+      await api(`${mpath(matterId)}/review/discard`, { method: "POST" });
+      setProgress((p) => {
+        const { [matterId]: _old, ...rest } = p;
+        return rest;
+      });
+      await refresh();
+    },
+    [refresh]
   );
 
   return {
-    publicAuthorities: PUBLIC_AUTHORITIES,
+    isLoading: query.isLoading,
+    error: query.error instanceof Error ? query.error : null,
+    publicAuthorities,
     clientMatters,
     allMatters,
+    progress,
     createMatter,
-    addFilesToMatter,
-    removeFileFromMatter,
+    addFiles,
+    removeFile,
+    updateMatter,
+    deleteMatter,
+    remapMatter,
+    approveMatter,
+    discardReview,
   };
 }

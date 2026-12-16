@@ -222,8 +222,32 @@ export function ChatSidebar({
                   <span className="min-w-0 flex-1 truncate">{matter.name}</span>
                   {matter.mapStatus === "needs_remap" && (
                     <span
-                      title="Updated — ready to re-map with Savant"
+                      title="Changed — ready to re-map with Savant"
                       className="size-1.5 shrink-0 rounded-full bg-egress"
+                    />
+                  )}
+                  {matter.mapStatus === "mapping" && (
+                    <span
+                      title="Redacting on this machine…"
+                      className="size-1.5 shrink-0 animate-pulse rounded-full bg-egress"
+                    />
+                  )}
+                  {matter.mapStatus === "awaiting_review" && (
+                    <span
+                      title="Waiting for your approval"
+                      className="size-2 shrink-0 rounded-full border-2 border-egress bg-egress-subtle"
+                    />
+                  )}
+                  {matter.mapStatus === "sending" && (
+                    <span
+                      title="Mapping with Savant…"
+                      className="size-1.5 shrink-0 animate-pulse rounded-full bg-egress"
+                    />
+                  )}
+                  {matter.mapStatus === "failed" && (
+                    <span
+                      title="Mapping failed — open the matter to retry"
+                      className="size-1.5 shrink-0 rounded-full bg-destructive"
                     />
                   )}
                 </button>

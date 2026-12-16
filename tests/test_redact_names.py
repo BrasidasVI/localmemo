@@ -51,6 +51,36 @@ class ModelIdentifiersTest(unittest.TestCase):
         self.assertNotIn("Supplier", model.asked)
         self.assertNotIn("Buyer", model.asked)
 
+    def test_name_joined_to_a_listed_name_is_still_labelled(self):
+        doc = "1.1 Marlow Health and Acme vary clause 9.1.\n"
+        model = FakeModel()
+        TRUTH["Marlow Health"] = "ORGANISATION"
+        try:
+            found, _ = redact.model_identifiers(doc, model, MATTER)
+        finally:
+            del TRUTH["Marlow Health"]
+        self.assertIn("Marlow Health", model.asked)
+        self.assertFalse(any("Acme" in p for p in model.asked))
+        r = redact.Redactor(MATTER)
+        r.add_names(found)
+        out = r.redact(doc)
+        self.assertNotIn("Marlow", out)
+        self.assertEqual(r.check(out), [])
+
+    def test_patterns_run_before_names(self):
+        # The local model once labelled "ABN" and a street name as identifiers; redacting those first
+        # split the pattern matches and left the ABN digits and the postcode in the outgoing text.
+        doc = "Acme Pty Ltd (ABN 41 602 778 315) of 18 Tannery Lane, Smithfield NSW 2164 (Supplier)\n"
+        r = redact.Redactor(MATTER)
+        r.add_names([("ABN", "PARTY"), ("Tannery Lane", "PLACE"), ("Smithfield", "PLACE")])
+        out = r.redact(doc)
+        for leaked in ("41 602 778 315", "2164", "18 "):
+            self.assertNotIn(leaked, out)
+        self.assertIn("[ABN_1]", out)
+        self.assertIn("[ADDRESS_1]", out)
+        self.assertEqual(r.restore(out), doc.replace("Acme Pty Ltd", "Acme Pty Ltd"))
+        self.assertEqual(r.check(out), [])
+
     def test_unreadable_answer_means_redact(self):
         found, labels = redact.model_identifiers(DOC, FakeModel(broken=True), MATTER)
         self.assertTrue(labels)

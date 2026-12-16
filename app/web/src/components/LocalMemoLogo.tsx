@@ -12,13 +12,13 @@ export function LocalMemoLogo({
     >
       <path
         d="M10.5 6H6.5v20h4M21.5 6h4v20h-4"
-        stroke="currentColor"
+        stroke="#cfa749"
         strokeWidth="2.2"
         strokeLinecap="square"
       />
       <path
         d="M12.5 11.5h7M12.5 16h7M12.5 20.5h4.5"
-        stroke="currentColor"
+        stroke="#cfa749"
         strokeWidth="2"
         strokeLinecap="round"
       />

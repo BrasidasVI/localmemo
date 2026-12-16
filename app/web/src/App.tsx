@@ -15,7 +15,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { fetchEnv, fetchItem, fetchRuns } from "@/lib/api";
 import { parseHash, replaceHash, type HashState } from "@/lib/hash-route";
-import { useMattersStore, type Matter } from "@/lib/matters";
+import { reportUploads, useMattersStore, type Matter } from "@/lib/matters";
 import { useLocalSettings } from "@/lib/settings";
 import type { ReaderId, RunItemSummary } from "@/lib/types";
 
@@ -61,9 +61,15 @@ export function App() {
     publicAuthorities,
     clientMatters,
     allMatters,
+    progress: mapProgress,
     createMatter,
-    addFilesToMatter,
-    removeFileFromMatter,
+    addFiles,
+    removeFile,
+    updateMatter,
+    deleteMatter,
+    remapMatter,
+    approveMatter,
+    discardReview,
   } = useMattersStore();
 
   const [viewingMatterId, setViewingMatterId] = React.useState<string | null>(
@@ -215,13 +221,31 @@ export function App() {
   }, []);
 
   const handleCreateMatter = React.useCallback(
-    (input: { name: string; matterNumber?: string; files: File[] }) => {
-      const created = createMatter(input);
+    async (
+      input: { name: string; matterNumber?: string; files: File[] },
+      onUploaded?: (done: number) => void
+    ) => {
+      const created = await createMatter({
+        name: input.name,
+        matterNumber: input.matterNumber,
+      });
       setComposerMatterId(created.id);
       setViewingMatterId(created.id);
+      if (input.files.length > 0) {
+        reportUploads(await addFiles(created.id, input.files, onUploaded));
+      }
       return created;
     },
-    [createMatter]
+    [createMatter, addFiles]
+  );
+
+  const handleDeleteMatter = React.useCallback(
+    async (matterId: string) => {
+      await deleteMatter(matterId);
+      setViewingMatterId((cur) => (cur === matterId ? null : cur));
+      setComposerMatterId((cur) => (cur === matterId ? null : cur));
+    },
+    [deleteMatter]
   );
 
   const handleInspectorViewChange = React.useCallback(
@@ -358,8 +382,14 @@ export function App() {
             <MatterDetailView
               matter={viewingMatter}
               relatedItems={relatedMatterItems}
-              onAddFiles={addFilesToMatter}
-              onRemoveFile={removeFileFromMatter}
+              progress={mapProgress[viewingMatter.id]}
+              onAddFiles={addFiles}
+              onRemoveFile={removeFile}
+              onUpdateMatter={updateMatter}
+              onDeleteMatter={handleDeleteMatter}
+              onRemap={remapMatter}
+              onApprove={approveMatter}
+              onDiscardReview={discardReview}
               onStartResearchInMatter={handleStartResearchInMatter}
               onSelectItem={handleSelectItem}
             />

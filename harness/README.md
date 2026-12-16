@@ -13,6 +13,7 @@ Plain-Python engine for whole-document Savant mapping, deterministic indexing, l
 | `memo_dialogue.py` | Runs the interactive reader follow-up loop (Savant, Claude Sonnet/Opus, Gemini Neon) against a generated research memo, resolving citation/search requests deterministically. |
 | `redact.py` | Local-only redaction of private documents (matter list, regex patterns, consistent placeholders, pre-send leak check, and local restoration). |
 | `name_classify.py` | Uses local Qwen3.5 4B/9B to classify capitalised phrases (identifying names/addresses to redact while preserving defined terms and job titles). |
+| `matters.py` | Client matters for the web app: local storage under `matters/<id>/`, case-file text extraction (TXT/MD/PDF/DOCX/HTML/XML), two-pass redaction across all files, the pre-send leak gate, a review step (the redacted prompt is saved, compared side by side with the originals and searchable, and only the approved bytes are sent), one redacted Savant map per matter (skipped when nothing changed), local restore and a contract index. |
 
 ## Evaluation & Benchmark Runners
 
