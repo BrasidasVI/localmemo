@@ -4,12 +4,6 @@ import { docShortName } from "@/lib/api";
 import type { DemoQuestion } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const GRADE_STYLE: Record<string, string> = {
-  pass: "border-local-border bg-local-subtle text-local",
-  partial: "border-egress/40 bg-egress/10 text-egress",
-  fail: "border-destructive/40 bg-destructive/10 text-destructive",
-};
-
 interface DemoAnswerViewProps {
   question?: DemoQuestion;
   isLoading: boolean;
@@ -17,8 +11,8 @@ interface DemoAnswerViewProps {
 }
 
 /**
- * Demo thread for one question: what each reader finally said (Sonnet, Savant, Gemini), with its grade and the
- * grader's note, or the answer key's answer. Nothing here is live: no memo, no requests, no source links.
+ * Demo thread for one question: what each reader finally said (Sonnet, Savant, Gemini), with its grade, or the
+ * answer key's answer. Nothing here is live: no memo, no requests, no source links.
  */
 export function DemoAnswerView({ question, isLoading, onBack }: DemoAnswerViewProps) {
   const [pick, setPick] = React.useState<string>("sonnet");
@@ -34,7 +28,6 @@ export function DemoAnswerView({ question, isLoading, onBack }: DemoAnswerViewPr
   const keys = Object.keys(question.readers);
   const reader = question.readers[pick];
   const text = reader ? reader.answer : question.answer_key;
-  const rubricLine = reader?.grade ? question.rubric[reader.grade] : undefined;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -77,29 +70,6 @@ export function DemoAnswerView({ question, isLoading, onBack }: DemoAnswerViewPr
               );
             })}
           </div>
-
-          {reader && (
-            <div
-              className={cn(
-                "flex flex-col gap-1.5 rounded-xl border px-4 py-3 text-xs",
-                GRADE_STYLE[reader.grade ?? ""] ?? "border-border bg-card text-muted-foreground"
-              )}
-            >
-              <span className="font-semibold uppercase tracking-wide">
-                Grader: {reader.grade ?? "not graded"}
-              </span>
-              {reader.grader_note ? (
-                <span className="text-[13px] leading-relaxed text-foreground">
-                  {reader.grader_note}
-                </span>
-              ) : (
-                <span className="text-[13px] leading-relaxed text-foreground">
-                  No written note for this answer.
-                  {rubricLine ? ` The key's rule for ${reader.grade}: ${rubricLine}` : ""}
-                </span>
-              )}
-            </div>
-          )}
 
           <article className="whitespace-pre-wrap text-[14.5px] leading-relaxed">
             {text || "No answer on file."}

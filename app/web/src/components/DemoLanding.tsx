@@ -25,8 +25,8 @@ export function DemoLanding({
           </h2>
           <p className="text-xs text-muted-foreground">
             Eighteen questions on public law. Open one to read what Sonnet,
-            Savant and Gemini each answered, how the grader marked it and why,
-            and the answer key.
+            Savant and Gemini each answered, with the grade each received, and
+            compare it to the answer key.
           </p>
         </div>
 

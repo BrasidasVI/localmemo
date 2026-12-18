@@ -11,7 +11,7 @@ Law firms need reliable answers from million-token statutes, regulations, and pr
 Our core finding across 3 real legal corpora and 18 reverse-engineered questions:
 - **Small local models (Qwen3.5 4B/9B) fail when asked to reason directly** — even when handed the right law, they miss clauses or reach the wrong legal conclusion.
 - **Separating whole-document mapping (SubQ Savant, 4M context) from deterministic local quoting (Qwen 4B/9B + Python) and reader reasoning solves the problem:**
-  - Across **3 frontier readers** (Savant, Claude Sonnet, Gemini Neon) reading **4B local memos** with up to 3 follow-up rounds: **<!-- metric:local_4b_all_3_readers -->50/54<!-- /metric --> pass**, 4 partial, **0 fail** (Savant + Sonnet: <!-- metric:local_4b_savant_sonnet -->33/36<!-- /metric -->; Gemini Neon: <!-- metric:local_4b_neon -->17/18<!-- /metric -->).
+  - Across **3 frontier readers** (Savant, Claude Sonnet, Gemini Neon) reading **4B local memos** with up to 3 follow-up rounds: **<!-- metric:local_4b_all_3_readers -->49/54<!-- /metric --> pass**, 5 partial, **0 fail** (Savant + Sonnet: <!-- metric:local_4b_savant_sonnet -->33/36<!-- /metric -->; Gemini Neon: <!-- metric:local_4b_neon -->16/18<!-- /metric -->).
   - Across **9B local memos** (MacBook Air M5): **<!-- metric:local_9b_all_readers -->30/36<!-- /metric --> pass**, 6 partial, **0 fail**.
   - On the **FAR business-day completeness question** (`X-opus-completeness`), Savant reading the whole FAR in context **failed** (3/5 clauses after 63 minutes), whereas LocalMemo's memos passed in **10/10** reader dialogues (and 4/4 consumer chat apps in 1 round).
   - On a **fictional private supply agreement** with 12 planted silent overrides, mapping the locally redacted text found **<!-- metric:redaction_links_redacted -->12/12<!-- /metric -->** links (vs. **<!-- metric:redaction_links_plain -->11/12<!-- /metric -->** plain) with **240/240** verbatim quotes restored and **0** leaked original values.
@@ -105,7 +105,7 @@ Readers received **only** the question and the verbatim memo (no full document, 
 | `F-savant-far-general` | FAR | general | pass | pass | pass | pass | pass |
 | `F-savant-far-override` | FAR | override | pass | pass | pass | pass | pass |
 
-- **4B combined (3 readers):** **<!-- metric:local_4b_all_3_readers -->50/54<!-- /metric --> pass**, 4 partial, **0 fail** (Savant + Sonnet: <!-- metric:local_4b_savant_sonnet -->33/36<!-- /metric -->; Gemini Neon: <!-- metric:local_4b_neon -->17/18<!-- /metric -->).
+- **4B combined (3 readers):** **<!-- metric:local_4b_all_3_readers -->49/54<!-- /metric --> pass**, 5 partial, **0 fail** (Savant + Sonnet: <!-- metric:local_4b_savant_sonnet -->33/36<!-- /metric -->; Gemini Neon: <!-- metric:local_4b_neon -->16/18<!-- /metric -->).
 - **9B combined:** **<!-- metric:local_9b_all_readers -->30/36<!-- /metric --> pass**, 6 partial, **0 fail** (every partial was a conservative hedge, never a wrong conclusion).
 
 ### Frontier Whole-Document Baseline (9 Cross Questions)

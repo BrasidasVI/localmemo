@@ -108,12 +108,11 @@ export interface JobEvent {
   id?: string;
 }
 
-/** Demo: what each reader finally said about one question, with the grade and the grader's note. */
+/** Demo: what each reader finally said about one question, with its grade. */
 export interface DemoReaderAnswer {
   label: string;
   grade: "pass" | "partial" | "fail" | null;
   answer: string;
-  grader_note: string | null;
 }
 
 export interface DemoQuestion {
@@ -122,8 +121,6 @@ export interface DemoQuestion {
   title: string;
   question: string;
   answer_key: string;
-  /** The key's grading rule for each grade (pass / partial / fail). */
-  rubric: Record<string, string>;
   readers: Record<string, DemoReaderAnswer>;
 }
 
