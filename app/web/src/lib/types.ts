@@ -62,8 +62,6 @@ export interface ItemDetail {
   doc_title?: string;
   doc_chars: number | null;
   memo: string;
-  /** The answer key's answer for this question; empty when none is on file. */
-  answer_key?: string;
   build: BuildStats;
   units: UnitStats;
   readers: Record<string, ReaderDetail>;

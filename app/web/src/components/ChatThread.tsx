@@ -47,8 +47,6 @@ interface ChatThreadProps {
   onNewResearch: () => void;
   /** Label for the bottom button: "New research", or "Demo examples" in demo scope. */
   newResearchLabel?: string;
-  /** Demo scope: show only what the reader said, with a toggle to the answer key's answer. */
-  demo?: boolean;
 }
 
 export function ChatThread({
@@ -63,9 +61,7 @@ export function ChatThread({
   onOpenEgress,
   onNewResearch,
   newResearchLabel = "New research",
-  demo = false,
 }: ChatThreadProps) {
-  const [showKey, setShowKey] = React.useState(false);
   const [questionExpanded, setQuestionExpanded] = React.useState(false);
   const [traceExpanded, setTraceExpanded] = React.useState(false);
 
@@ -73,7 +69,6 @@ export function ChatThread({
   React.useEffect(() => {
     setQuestionExpanded(false);
     setTraceExpanded(false);
-    setShowKey(false);
   }, [item?.run, item?.model, item?.id]);
 
   if (isLoading) {
@@ -115,81 +110,6 @@ export function ChatThread({
       ? readerDetail.rounds
       : [{ round: 1, reply: readerDetail.markdown, requests: [], resolved: [] }]
     : [];
-
-  if (demo) {
-    const last = rounds.length ? rounds[rounds.length - 1] : null;
-    const readerText = String(last?.reply || readerDetail?.markdown || "").replace(
-      /^ANSWER\s*/i,
-      ""
-    );
-    const keyText = item.answer_key || "";
-    const shown = showKey ? keyText : readerText;
-    return (
-      <div className="flex min-h-0 flex-1 flex-col">
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          <div className="mx-auto flex w-full max-w-[760px] flex-col gap-6 px-5 pt-7 pb-12">
-            <div className="flex flex-col items-end gap-1.5">
-              <div className="w-full max-w-[88%] whitespace-pre-wrap rounded-2xl bg-bubble px-4 py-3 text-[14.5px] leading-relaxed text-foreground">
-                {item.question}
-              </div>
-              <span className="px-1 text-[11px] text-muted-foreground">
-                {item.doc_title || docShortName(item.doc)}
-              </span>
-            </div>
-
-            <div
-              role="group"
-              aria-label="Which answer to show"
-              className="inline-flex w-fit rounded-lg border border-border bg-card p-0.5 text-xs"
-            >
-              {[
-                { on: false, label: readerKey ? `${readerName(readerKey)} said` : "Reader said" },
-                { on: true, label: "Answer key" },
-              ].map((o) => (
-                <button
-                  key={o.label}
-                  type="button"
-                  aria-pressed={showKey === o.on}
-                  disabled={o.on && !keyText}
-                  onClick={() => setShowKey(o.on)}
-                  className={cn(
-                    "cursor-pointer rounded-md px-3 py-1 font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50",
-                    showKey === o.on
-                      ? "bg-foreground text-background"
-                      : "text-muted-foreground hover:text-foreground"
-                  )}
-                >
-                  {o.label}
-                </button>
-              ))}
-            </div>
-
-            <article className="flex flex-col gap-3">
-              <LegalMarkdown
-                content={shown}
-                doc={item.doc}
-                onOpenSource={onOpenSource}
-              />
-            </article>
-          </div>
-        </div>
-        <div className="shrink-0 px-4 pb-3 pt-1">
-          <div className="mx-auto flex w-full max-w-[760px] items-center justify-end">
-            <Button
-              type="button"
-              variant="secondary"
-              size="xs"
-              onClick={onNewResearch}
-              className="h-7 shrink-0 rounded-xl px-3 text-xs"
-            >
-              <PlusIcon data-icon="inline-start" />
-              {newResearchLabel}
-            </Button>
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   const b = item.build || {};
   const u = item.units || {};

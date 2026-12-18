@@ -136,7 +136,6 @@ def all_questions() -> dict[str, dict]:
         if p.exists():
             for q in json.loads(p.read_text(encoding="utf-8"))["questions"]:
                 out[q["id"]] = {"id": q["id"], "doc": q["doc"], "question": q["question"],
-                                "correct": q.get("correct", ""),
                                 "set": "fresh" if name.startswith("fresh") else "original"}
     return out
 
@@ -246,7 +245,6 @@ def item_detail(run: str, model: str, qid: str, scope: str = "workspace") -> dic
             "doc_chars": _doc_field(q["doc"], "chars", scope) if known else None, "memo": memo,
             "build": {k: build.get(k) for k in ("listing", "seconds", "calls", "sections_read", "timed_out")
                       if k in build},
-            "answer_key": q.get("correct", ""),
             "units": _count_forms(folder), "readers": readers}
 
 

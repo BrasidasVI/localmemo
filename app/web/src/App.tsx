@@ -532,7 +532,6 @@ export function App() {
               onOpenEgress={() => handleInspectorViewChange("egress")}
               onNewResearch={handleNewResearch}
               newResearchLabel={scope === "demo" ? "Demo examples" : "New research"}
-              demo={scope === "demo"}
             />
           ) : (
             <AskChatView
