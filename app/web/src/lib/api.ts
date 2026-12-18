@@ -1,6 +1,7 @@
 import type { Scope } from "./hash-route";
 import type {
   AskJobPayload,
+  DemoAnswers,
   DocId,
   EnvironmentInfo,
   ItemDetail,
@@ -87,6 +88,10 @@ function base(scope: Scope): string {
 
 export function fetchRuns(scope: Scope = "workspace"): Promise<RunGroup[]> {
   return fetchJson<RunGroup[]>(`${base(scope)}/runs`);
+}
+
+export function fetchDemoAnswers(): Promise<DemoAnswers> {
+  return fetchJson<DemoAnswers>("/api/demo/answers");
 }
 
 export function fetchEnv(): Promise<EnvironmentInfo> {

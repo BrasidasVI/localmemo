@@ -9,7 +9,7 @@ interface DemoLandingProps {
   onSelectItem: (item: RunItemSummary) => void;
 }
 
-/** The demo's home: three worked examples, in the order the bundle's manifest gives. */
+/** The demo's home: the eighteen test questions. */
 export function DemoLanding({
   items,
   isLoading,
@@ -24,9 +24,9 @@ export function DemoLanding({
             Demo examples
           </h2>
           <p className="text-xs text-muted-foreground">
-            Three questions on public law, already researched. Open one to read
-            the memo, follow each reader&apos;s rounds, and click any citation
-            to read the source provision.
+            Eighteen questions on public law. Open one to read what Sonnet,
+            Savant and Gemini each answered, how the grader marked it and why,
+            and the answer key.
           </p>
         </div>
 
@@ -55,7 +55,7 @@ export function DemoLanding({
                 {item.title ?? item.id}
               </span>
               {item.summary && (
-                <span className="text-xs text-muted-foreground">
+                <span className="text-xs font-medium text-muted-foreground">
                   {item.summary}
                 </span>
               )}

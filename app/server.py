@@ -515,6 +515,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(list_runs("demo"))
             if rest == ["manifest"]:
                 return self._json(load_manifest())
+            if rest == ["answers"]:
+                return self._json(_read_json(DEMO / "answers.json"))
             if rest[:1] == ["item"] and len(rest) == 4 and all(_SAFE.match(p) for p in rest[1:]):
                 return self._json(item_detail(*rest[1:], scope="demo"))
             if rest[:1] == ["source"] and len(rest) == 3 and rest[1] in DOC_IDS:

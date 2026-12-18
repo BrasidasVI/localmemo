@@ -5,6 +5,7 @@ import { AskChatView } from "@/components/AskChatView";
 import { ChatHeader } from "@/components/ChatHeader";
 import { ChatSidebar } from "@/components/ChatSidebar";
 import { ChatThread } from "@/components/ChatThread";
+import { DemoAnswerView } from "@/components/DemoAnswerView";
 import { DemoLanding } from "@/components/DemoLanding";
 import {
   InspectorPanel,
@@ -16,7 +17,7 @@ import { MatterDialog } from "@/components/MatterDialog";
 import { SettingsView } from "@/components/SettingsView";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { fetchEnv, fetchItem, fetchRuns } from "@/lib/api";
+import { fetchDemoAnswers, fetchEnv, fetchItem, fetchRuns } from "@/lib/api";
 import {
   parseHash,
   replaceHash,
@@ -106,10 +107,46 @@ export function App() {
   );
 
   // Query keys carry the scope, so workspace data is never shown in demo, nor the reverse.
-  const runsQuery = useQuery({
+  const workspaceRuns = useQuery({
     queryKey: ["runs", scope],
     queryFn: () => fetchRuns(scope),
+    enabled: scope === "workspace",
   });
+  // Demo: one entry per question, from demo/answers.json. No runs, memos or sources are read.
+  const answersQuery = useQuery({
+    queryKey: ["demo-answers"],
+    queryFn: fetchDemoAnswers,
+    enabled: scope === "demo",
+  });
+  const demoRuns = React.useMemo(
+    () => [
+      {
+        run: "demo",
+        items: (answersQuery.data?.questions ?? []).map((q) => ({
+          run: "demo",
+          model: "answers",
+          id: q.id,
+          doc: q.doc,
+          question: q.question,
+          set: q.id.startsWith("F-") ? "fresh" : "original",
+          readers: Object.keys(q.readers),
+          title: q.title,
+          summary: Object.values(q.readers)
+            .map((r) => `${r.label}: ${r.grade ?? "-"}`)
+            .join(" · "),
+        })),
+      },
+    ],
+    [answersQuery.data]
+  );
+  const runsQuery =
+    scope === "demo"
+      ? {
+          data: demoRuns,
+          isLoading: answersQuery.isLoading,
+          error: answersQuery.error,
+        }
+      : workspaceRuns;
 
   const envQuery = useQuery({
     queryKey: ["env"],
@@ -126,7 +163,8 @@ export function App() {
     ],
     queryFn: () =>
       fetchItem(route.item!.run, route.item!.model, route.item!.id, scope),
-    enabled: route.mode === "replay" && Boolean(route.item),
+    enabled:
+      scope === "workspace" && route.mode === "replay" && Boolean(route.item),
   });
 
   // Switching scope, by any route, leaves no matter view, composer or dialog behind.
@@ -518,6 +556,14 @@ export function App() {
               onDiscardReview={discardReview}
               onStartResearchInMatter={handleStartResearchInMatter}
               onSelectItem={handleSelectItem}
+            />
+          ) : activeView === "replay" && scope === "demo" ? (
+            <DemoAnswerView
+              question={answersQuery.data?.questions.find(
+                (q) => q.id === route.item?.id
+              )}
+              isLoading={answersQuery.isLoading}
+              onBack={handleNewResearch}
             />
           ) : activeView === "replay" ? (
             <ChatThread
