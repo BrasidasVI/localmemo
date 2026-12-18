@@ -116,6 +116,8 @@ export interface Matter {
   inputTokens?: number | null;
   activeJobId?: string | null;
   review?: ReviewSummary | null;
+  /** True when a map is on disk (always true for public authorities), even if it is out of date. */
+  hasMap: boolean;
   entities?: RedactionEntity[];
   files: CaseFileItem[];
   createdAt?: string;
@@ -235,7 +237,11 @@ export function useMattersStore(enabled = true) {
   }, []);
 
   const refresh = React.useCallback(
-    () => queryClient.invalidateQueries({ queryKey: ["matters"] }),
+    () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["matters"] }),
+        queryClient.invalidateQueries({ queryKey: ["explorer"] }),
+      ]).then(() => undefined),
     [queryClient]
   );
 

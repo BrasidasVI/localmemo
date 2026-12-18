@@ -37,6 +37,7 @@ RUNS = ROOT / "runs"
 DEMO = ROOT / "demo"   # committed, read-only worked examples (scripts/build_demo_bundle.py)
 sys.path.insert(0, str(ROOT / "harness"))
 
+import explorer  # noqa: E402
 import matters  # noqa: E402
 import memo_dialogue as md  # noqa: E402
 import memo_pipeline as mp  # noqa: E402
@@ -488,6 +489,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(matters.to_wire(matters.get(parts[2])))
             if parts[1] == "matters" and len(parts) >= 4 and parts[3] == "review":
                 return self._get_review(parts)
+            if parts[1:2] == ["explorer"] and len(parts) in (3, 4) and (len(parts) == 3 or parts[3] == "context"):
+                return self._get_explorer(parts)
             if parts[1:] == ["dictation", "status"]:
                 return self._json(DICTATION.status() if DICTATION else
                                   {"state": "unavailable", "model": "", "reason": "dictation is not loaded"})
@@ -503,7 +506,17 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"error": "not found"}, HTTPStatus.NOT_FOUND)
         except matters.MatterError as e:
             return self._json({"error": e.message, **e.extra}, e.status)
+        except explorer.ExplorerError as e:
+            return self._json({"error": e.message}, e.status)
         return self._json({"error": "not found"}, HTTPStatus.NOT_FOUND)
+
+    def _get_explorer(self, parts: list[str]):
+        """Overrides recorded in a map, for a public authority or a mapped client matter. Read-only: no job,
+        no Savant call, no name-model call."""
+        if len(parts) == 3:
+            return self._json(explorer.load(parts[2]))
+        q = parse_qs(urlparse(self.path).query)
+        return self._json(explorer.context(parts[2], (q.get("pair") or [None])[0], (q.get("side") or [None])[0]))
 
     def _get_demo(self, rest: list[str]):
         """Read-only demo routes. Registered for GET only: no POST/PATCH/DELETE branch exists for them,
@@ -643,6 +656,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _delete_matter(self, mid: str):
         matters.delete(mid)
+        explorer.invalidate(mid)
         return self._json({"deleted": mid})
 
     def _post_files(self, mid: str):

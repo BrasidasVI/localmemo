@@ -14,6 +14,7 @@ Plain-Python engine for whole-document Savant mapping, deterministic indexing, l
 | `redact.py` | Local-only redaction of private documents (matter list, regex patterns, consistent placeholders, pre-send leak check, and local restoration). |
 | `name_classify.py` | Uses local Qwen3.5 4B/9B to classify capitalised phrases (identifying names/addresses to redact while preserving defined terms and job titles). |
 | `matters.py` | Client matters for the web app: local storage under `matters/<id>/`, case-file text extraction (TXT/MD/PDF/DOCX/HTML/XML), two-pass redaction across all files, the pre-send leak gate, a review step (the redacted prompt is saved, compared side by side with the originals and searchable, and only the approved bytes are sent), one redacted Savant map per matter (skipped when nothing changed), local restore and a contract index. |
+| `explorer.py` | Override Explorer data: flattens a map's modifiers (`maps/<doc>.json` or a client matter's `map.json`) into pairs with a location for each quote (a section label from the committed index for public law; a file and line for a matter, found at read time), a verified flag, the kind grouped as override, limit, delay or other, and the source text around a quote. Read-only; never calls Savant. |
 
 ## Evaluation & Benchmark Runners
 

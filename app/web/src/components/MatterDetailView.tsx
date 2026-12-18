@@ -11,6 +11,7 @@ import {
   LockIcon,
   PlusIcon,
   RefreshCwIcon,
+  ScaleIcon,
   SearchCheckIcon,
   SendIcon,
   ShieldIcon,
@@ -30,6 +31,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { OverrideExplorer } from "@/components/OverrideExplorer";
 import { ReviewDialog } from "@/components/ReviewDialog";
 import { formatNumber } from "@/lib/api";
 import {
@@ -85,6 +87,7 @@ export function MatterDetailView({
   const isPrivate = matter.kind === "client_matter";
   const [uploading, setUploading] = React.useState(false);
   const [confirmDelete, setConfirmDelete] = React.useState(false);
+  const [explorer, setExplorer] = React.useState(false);
   const [reviewOpen, setReviewOpen] = React.useState(false);
   const [approving, setApproving] = React.useState(false);
   const mapping =
@@ -166,6 +169,10 @@ export function MatterDetailView({
       toast.error(errorText(err, "Could not delete the matter."));
     }
   };
+
+  if (explorer && matter.hasMap) {
+    return <OverrideExplorer matter={matter} onBack={() => setExplorer(false)} />;
+  }
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
@@ -275,6 +282,12 @@ export function MatterDetailView({
                 <Trash2Icon />
               </Button>
             )}
+            {matter.hasMap && (
+              <Button type="button" variant="outline" onClick={() => setExplorer(true)}>
+                <ScaleIcon data-icon="inline-start" />
+                Review overrides
+              </Button>
+            )}
             <Button
               type="button"
               onClick={() => onStartResearchInMatter(matter)}
@@ -381,6 +394,7 @@ export function MatterDetailView({
               approving={approving}
               onRemap={handleRemap}
               onReview={() => setReviewOpen(true)}
+              onOverrides={() => setExplorer(true)}
               onApprove={() => review && handleApprove(review.reviewId).catch(() => {})}
               onDiscard={handleDiscard}
             />
@@ -462,6 +476,7 @@ function MapPanel({
   approving,
   onRemap,
   onReview,
+  onOverrides,
   onApprove,
   onDiscard,
 }: {
@@ -472,6 +487,7 @@ function MapPanel({
   approving: boolean;
   onRemap: () => void;
   onReview: () => void;
+  onOverrides: () => void;
   onApprove: () => void;
   onDiscard: () => void;
 }) {
@@ -554,10 +570,18 @@ function MapPanel({
             </Button>
           </div>
         ) : (
-          <Button type="button" variant="outline" size="xs" onClick={onRemap} disabled={disabled}>
-            <RefreshCwIcon data-icon="inline-start" />
-            {status === "failed" ? "Retry" : status === "mapped" ? "Re-map" : "Redact and review"}
-          </Button>
+          <div className="flex flex-wrap gap-1.5">
+            {status === "mapped" && !mapping && (
+              <Button type="button" size="xs" onClick={onOverrides}>
+                <ScaleIcon data-icon="inline-start" />
+                Review overrides
+              </Button>
+            )}
+            <Button type="button" variant="outline" size="xs" onClick={onRemap} disabled={disabled}>
+              <RefreshCwIcon data-icon="inline-start" />
+              {status === "failed" ? "Retry" : status === "mapped" ? "Re-map" : "Redact and review"}
+            </Button>
+          </div>
         )}
       </div>
       {warnings.length > 0 && (

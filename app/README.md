@@ -51,6 +51,12 @@ A fresh clone has no `runs/` (git-ignored) and no extracted documents, so its ow
     Changing a file or the redaction list discards the review (plan: `docs/plans/redaction-review.md`). Savant sees a fixed title and `Document N (category)` labels, never matter or
     file names. The map is restored and indexed locally. An unchanged matter is not sent again.
   - If Ollama or the model is missing, mapping stops before anything is sent.
+  - "Review overrides" (on any matter with a map, including the three public authorities) opens the Override
+    Explorer: cards of *affected provision → kind of change → overriding provision*, filtered by kind and by
+    "silent" (the changing text never names the rule). Each card shows where to find both quotes: a section label
+    for public law, or the file and line for a client matter, and "Show in source" opens the text around the quote
+    with it highlighted. Client quotes are located in your own files each time the view opens; nothing is sent
+    anywhere (plan: `docs/plans/override-explorer.md`).
   - Asking questions over a client matter is not wired yet (`app/web/BACKEND_TODO.md` §4).
 
 ## Path to a desktop program

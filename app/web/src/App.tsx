@@ -544,6 +544,7 @@ export function App() {
             />
           ) : activeView === "matter" && viewingMatter ? (
             <MatterDetailView
+              key={viewingMatter.id}
               matter={viewingMatter}
               relatedItems={relatedMatterItems}
               progress={mapProgress[viewingMatter.id]}
