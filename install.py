@@ -15,6 +15,7 @@ import argparse
 import getpass
 import json
 import os
+import platform
 import shutil
 import subprocess
 import sys
@@ -28,7 +29,14 @@ sys.path.insert(0, str(ROOT / "harness"))
 import config  # noqa: E402
 import hardware  # noqa: E402
 
+# Supported Pythons: the pinned dictation packages ship ready-made builds for exactly these
+# (onnxruntime 1.32.0 has none for 3.15 yet). Raise MAX_PYTHON only when every pin has a build for it.
 MIN_PYTHON = (3, 12)
+MAX_PYTHON = (3, 14)
+# (sys.platform, platform.machine().lower()) pairs the dictation packages have builds for. Intel Macs
+# have none (onnxruntime stopped making them).
+DICTATION_PLATFORMS = {("linux", "x86_64"), ("linux", "aarch64"), ("win32", "amd64"), ("win32", "arm64"),
+                       ("darwin", "arm64")}
 VENV = ROOT / ".venv"
 OLLAMA_DOWNLOAD = "https://ollama.com/download"
 OLLAMA_LINUX = "curl -fsSL https://ollama.com/install.sh | sh"
@@ -67,6 +75,13 @@ def python_version_of(exe: Path, run=subprocess.run) -> tuple[int, int] | None:
 
 def version_text(v) -> str:
     return ".".join(str(x) for x in v[:2])
+
+
+def supported_python(v) -> bool:
+    return MIN_PYTHON <= tuple(v[:2]) <= MAX_PYTHON
+
+
+SUPPORTED_TEXT = f"{version_text(MIN_PYTHON)}–{version_text(MAX_PYTHON)}"
 
 
 # ---------------------------------------------------------------- Ollama
@@ -131,33 +146,51 @@ class Installer:
     def __init__(self, check: bool, interactive: bool, input_fn=input, getpass_fn=getpass.getpass,
                  run=subprocess.run, get=None, opener=None, env_path: Path = config.ENV_PATH,
                  venv_root: Path = VENV, recommend=hardware.recommend, fits=hardware.fits_gpu,
-                 which=shutil.which, builder=None, version=sys.version_info):
+                 which=shutil.which, builder=None, version=sys.version_info,
+                 platform_id=(sys.platform, platform.machine())):
         self.check, self.interactive = check, interactive
         self.input, self.getpass, self.run, self.get, self.opener = input_fn, getpass_fn, run, get, opener
         self.env_path, self.venv_root = env_path, venv_root
         self.recommend, self.fits, self.which = recommend, fits, which
         self.builder = builder or (lambda: venv.EnvBuilder(with_pip=True))
         self.version = version
+        self.platform = platform_id
         self.missing: list[str] = []          # required items still missing
         self.notes: list[str] = []            # optional items still missing
 
     # 1. Python
     def python(self) -> None:
-        if tuple(self.version[:2]) < MIN_PYTHON:
-            raise Abort(f"LocalMemo needs Python {version_text(MIN_PYTHON)} or later; this is "
-                        f"{version_text(self.version)}. Get it from https://www.python.org/downloads/")
+        if not supported_python(self.version):
+            raise Abort(f"LocalMemo needs Python {SUPPORTED_TEXT} (3.14 recommended); this is "
+                        f"{version_text(self.version)}.\n" + self.python_advice())
         say(f"Python {version_text(self.version)}: OK")
+
+    def python_advice(self) -> str:
+        """How to run the installer with a supported Python: one already installed, or how to get 3.14."""
+        windows = self.platform[0] == "win32"
+        for minor in range(MAX_PYTHON[1], MIN_PYTHON[1] - 1, -1):
+            if not windows and self.which(f"python3.{minor}"):
+                return f"Python 3.{minor} is installed here. Run:\n    python3.{minor} install.py"
+        if windows:
+            return ("Install Python 3.14 from https://www.python.org/downloads/ , then run:\n"
+                    "    py -3.14 install.py")
+        if self.platform[0] == "darwin":
+            return ("Install Python 3.14 (it sits alongside your other Pythons):\n"
+                    "    brew install python@3.14    or the installer from https://www.python.org/downloads/\n"
+                    "then run:\n    python3.14 install.py")
+        return ("Install Python 3.14 from your distribution's packages or https://www.python.org/downloads/ ,"
+                " then run:\n    python3.14 install.py")
 
     # 2. Virtual environment and packages
     def environment(self) -> None:
         exe = venv_python(self.venv_root)
         if self.venv_root.exists():
             v = python_version_of(exe, self.run)
-            if v is None or v < MIN_PYTHON:
+            if v is None or not supported_python(v):
                 found = version_text(v) if v else "unknown"
                 if self.check or not self.interactive or not ask(
-                        f".venv uses Python {found}, older than {version_text(MIN_PYTHON)}. Recreate it?",
-                        False, self.input):
+                        f".venv uses Python {found}, outside {SUPPORTED_TEXT}. Recreate it with Python "
+                        f"{version_text(self.version)}?", False, self.input):
                     self.missing.append(f".venv uses Python {found}; delete .venv and run install.py again")
                     return
                 shutil.rmtree(self.venv_root)
@@ -181,16 +214,36 @@ class Installer:
             return
         say("Installing Python packages (requirements.txt) ...")
         self._pip(["-r", str(ROOT / "requirements.txt")])
-        if self.interactive and ask("Install optional dictation (speak your questions; about 200 MB of "
-                                    "packages plus a 480 MB speech model)?", False, self.input):
-            self._pip(["--only-binary=:all:", "-r", str(ROOT / "requirements-dictation.txt")])
-            self.run([str(exe), str(ROOT / "scripts" / "install_dictation.py")], check=False)
+        if not self.interactive:
+            return
+        if not self.dictation_supported():
+            say("Dictation: not available on Intel Macs (its speech-detection package has no build for them)."
+                if self.platform[0] == "darwin" else
+                "Dictation: not available on this kind of computer (its packages have no build for it).")
+            return
+        if ask("Install optional dictation (speak your questions; about 200 MB of "
+               "packages plus a 480 MB speech model)?", False, self.input):
+            self.dictation(exe)
 
     def _pip(self, args: list[str]) -> None:
+        if not self._pip_ok(args):
+            raise Abort("pip install failed (see the messages above).")
+
+    def _pip_ok(self, args: list[str]) -> bool:
         out = self.run([str(venv_python(self.venv_root)), "-m", "pip", "install", "--disable-pip-version-check",
                         "-q", *args], check=False)
-        if getattr(out, "returncode", 0) != 0:
-            raise Abort("pip install failed (see the messages above).")
+        return getattr(out, "returncode", 0) == 0
+
+    def dictation_supported(self) -> bool:
+        return (self.platform[0], self.platform[1].lower()) in DICTATION_PLATFORMS
+
+    def dictation(self, exe: Path) -> None:
+        """Optional, so a failure here is reported and never stops the installer."""
+        if not self._pip_ok(["--only-binary=:all:", "-r", str(ROOT / "requirements-dictation.txt")]):
+            self.notes.append("dictation is off: its packages failed to install (see the messages above); "
+                              "run install.py again to retry")
+            return
+        self.run([str(exe), str(ROOT / "scripts" / "install_dictation.py")], check=False)
 
     # 3. Ollama
     def ollama(self) -> str | None:

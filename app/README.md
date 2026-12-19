@@ -85,6 +85,8 @@ To package it:
 
 Speak a question instead of typing it. Speech is transcribed on this computer by faster-whisper (`small.en`, CPU, about 640 MB of RAM, roughly real-time speed). No audio or text leaves the machine, nothing is saved, and dictated text is only put in the box: you still press Send.
 
+Dictation works on Windows, Linux and Apple Silicon Macs, with LocalMemo's supported Pythons (3.12–3.14). It does not run on Intel Macs: its speech-detection package, onnxruntime, has no build for them, so the installer says so instead of offering it. The supported Python range is set by the same package, which has no build for Python 3.15 yet.
+
 Install (once): answer yes to the dictation question in `python3 install.py`, or run
 
 ```

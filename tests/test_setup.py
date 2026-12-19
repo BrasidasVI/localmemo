@@ -228,7 +228,8 @@ class Install(unittest.TestCase):
         self.tmp.cleanup()
 
     def make(self, *, check=False, answers=(), keys=(), models=(), ollama=True, rec=None, version=(3, 14),
-             run=None, builder=None, fits=None, venv=True, pull_lines=None):
+             run=None, builder=None, fits=None, venv=True, pull_lines=None, dictation="n",
+             platform_id=("linux", "x86_64"), which=None):
         if venv:
             exe = install.venv_python(self.venv_root)
             exe.parent.mkdir(parents=True, exist_ok=True)
@@ -257,7 +258,7 @@ class Install(unittest.TestCase):
         def answer(prompt):
             self.prompts.append(prompt)
             if "dictation" in prompt:
-                return "n"                        # never part of these scripted answers
+                return dictation                  # never part of the scripted answers
             return answers.pop(0) if answers else ""
 
         return install.Installer(
@@ -265,7 +266,8 @@ class Install(unittest.TestCase):
             getpass_fn=lambda p: keys.pop(0) if keys else "", run=run or run_default, get=get, opener=opener,
             env_path=self.env, venv_root=self.venv_root,
             recommend=lambda: rec or {"model": "qwen3.5:9b", "reason": "test", "accelerator": "apple"},
-            fits=fits or (lambda m, h: True), which=lambda n: None, builder=builder, version=version)
+            fits=fits or (lambda m, h: True), which=which or (lambda n: None), builder=builder, version=version,
+            platform_id=platform_id)
 
     def quiet(self, inst):
         out = io.StringIO()
@@ -273,10 +275,80 @@ class Install(unittest.TestCase):
             code = inst.main()
         return code, out.getvalue()
 
+    def dictation_run(self, install_fails=False):
+        """A run() that fails the dictation pip install when told to, and records every call."""
+        self.calls = []
+
+        def run(argv, **kw):
+            self.calls.append(argv)
+            if "-c" in argv:
+                return subprocess.CompletedProcess(argv, 0, "3 14\n", "")
+            if install_fails and any("requirements-dictation" in a for a in argv):
+                return subprocess.CompletedProcess(argv, 1, "", "")
+            return subprocess.CompletedProcess(argv, 0, "", "")
+        return run
+
+    def dictation_installs(self):
+        return [a for a in self.calls if any("requirements-dictation" in x for x in a)]
+
+    def model_downloads(self):
+        return [a for a in self.calls if any(x.endswith("install_dictation.py") for x in a)]
+
+    def test_newer_python_stops_and_names_an_installed_supported_one(self):
+        code, out = self.quiet(self.make(version=(3, 15), which=lambda n: n == "python3.13"))
+        self.assertEqual(code, 1)
+        self.assertIn("Python 3.12–3.14", out)
+        self.assertIn("python3.13 install.py", out)
+
+    def test_newer_python_on_a_mac_without_a_supported_one_says_how_to_get_it(self):
+        code, out = self.quiet(self.make(version=(3, 15), platform_id=("darwin", "arm64")))
+        self.assertEqual(code, 1)
+        self.assertIn("brew install python@3.14", out)
+
+    def test_newer_python_on_windows_uses_the_py_launcher(self):
+        code, out = self.quiet(self.make(version=(3, 15), platform_id=("win32", "AMD64"),
+                                         which=lambda n: n == "python3.14"))
+        self.assertIn("py -3.14 install.py", out)
+
+    def test_venv_on_an_unsupported_python_is_reported_by_check(self):
+        run = lambda argv, **kw: subprocess.CompletedProcess(argv, 0, "3 15\n", "")  # noqa: E731
+        code, out = self.quiet(self.make(check=True, run=run, models=["qwen3.5:9b"]))
+        self.assertEqual(code, 1)
+        self.assertIn(".venv uses Python 3.15", out)
+
+    def test_dictation_is_offered_on_every_supported_computer(self):
+        for plat in (("linux", "x86_64"), ("linux", "aarch64"), ("win32", "AMD64"), ("win32", "ARM64"),
+                     ("darwin", "arm64")):
+            with self.subTest(plat=plat):
+                self.quiet(self.make(models=["qwen3.5:9b"], platform_id=plat))
+                self.assertTrue(any("dictation" in p for p in self.prompts))
+
+    def test_intel_mac_is_told_before_dictation_is_offered(self):
+        code, out = self.quiet(self.make(dictation="y", models=["qwen3.5:9b"], run=self.dictation_run(),
+                                         platform_id=("darwin", "x86_64")))
+        self.assertEqual(code, 0)
+        self.assertFalse(any("dictation" in p for p in self.prompts))
+        self.assertIn("not available on Intel Macs", out)
+        self.assertEqual(self.dictation_installs(), [])
+
+    def test_a_failed_dictation_install_does_not_stop_the_installer(self):
+        code, out = self.quiet(self.make(dictation="y", models=["qwen3.5:9b"],
+                                         run=self.dictation_run(install_fails=True)))
+        self.assertEqual(code, 0)
+        self.assertIn("dictation is off: its packages failed to install", out)
+        self.assertEqual(self.model_downloads(), [])
+
+    def test_dictation_installs_then_offers_the_model(self):
+        code, out = self.quiet(self.make(dictation="y", models=["qwen3.5:9b"], run=self.dictation_run()))
+        self.assertEqual(code, 0)
+        self.assertEqual(len(self.dictation_installs()), 1)
+        self.assertEqual(len(self.model_downloads()), 1)
+        self.assertNotIn("dictation is off", out)
+
     def test_old_python_stops(self):
         code, out = self.quiet(self.make(version=(3, 11)))
         self.assertEqual(code, 1)
-        self.assertIn("Python 3.12 or later", out)
+        self.assertIn("Python 3.12–3.14", out)
 
     def test_venv_paths(self):
         self.assertEqual(install.venv_python(Path("v"), "nt"), Path("v/Scripts/python.exe"))

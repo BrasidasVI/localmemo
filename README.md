@@ -110,7 +110,7 @@ Open <http://127.0.0.1:8765/> and choose **View demo data**: three worked exampl
 
 ### What live research needs
 
-- **Python 3.12 or newer** (tested on 3.14).
+- **Python 3.12, 3.13 or 3.14** (3.14 recommended; not 3.15 yet, because dictation's speech packages have no build for it). On a Mac: `brew install python@3.14`. Elsewhere: [python.org](https://www.python.org/downloads/).
 - **[Ollama](https://ollama.com/download)**, which runs the local model.
 - **A Qwen3.5 model.** The installer picks one for your hardware and asks before downloading it:
 
@@ -147,10 +147,11 @@ The server listens on `127.0.0.1` only. A memo takes about 5–10 minutes on an 
 
 ### Troubleshooting
 
-- **"ensurepip is not available"** (Debian or Ubuntu): run `sudo apt install python3-venv`, then `python3 install.py` again.
+- **"LocalMemo needs Python 3.12–3.14":** install Python 3.14 alongside the one you have and run the installer with it (`python3.14 install.py`, or `py -3.14 install.py` on Windows). The message names one you already have, if any.
+- **"ensurepip is not available" (Debian or Ubuntu): run `sudo apt install python3-venv`, then `python3 install.py` again.
 - **"Ollama is not running":** start the Ollama app, or run `ollama serve`, then reload the page. If Ollama runs on another address, set `OLLAMA_HOST` in `.env`.
 - **The model does not fit your GPU:** the installer warns you and offers the 4B model. You can switch models in **Settings**; the 9B model needs about 12 GB of GPU memory at LocalMemo's context size.
-- **Dictation is unavailable:** it is optional. See [app/README.md](app/README.md).
+- **Dictation is unavailable:** it is optional, and works on Windows, Linux and Apple Silicon Macs (not Intel Macs). See [app/README.md](app/README.md).
 
 ---
 
