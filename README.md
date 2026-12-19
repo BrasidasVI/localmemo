@@ -1,12 +1,11 @@
 
-
 # LocalMemo: private legal research memos on your own computer
 
 > A small model on your computer writes legal research memos, made only of exact quotes, from documents too large for most AI models to read. A large-context model, **SubQ Savant**, maps each document once. After that, nothing leaves your machine.
 
 *Built for SubQ's Contextmaxxing Contest (`#BuiltWithSavant #contest`).*
 
-<!-- VIDEO: upload the demo MP4 by dragging it into this README in GitHub's web editor, then replace this comment with the URL GitHub gives you (it starts with https://github.com/user-attachments/assets/). GitHub shows a bare URL on its own line as a video player. -->
+(https://github.com/user-attachments/assets/6b63ddd5-cd90-4356-b167-69c113fcd1c4)
 
 ---
 
