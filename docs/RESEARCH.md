@@ -20,7 +20,7 @@ Our core finding across 3 real legal corpora and 18 reverse-engineered questions
 
 ## Stage 1 — Corpus Selection
 
-Before building the application, we verified that Savant and peer models could locate and verify real, publicly available legal documents between 1M and 4M tokens containing genuine silent overrides (see [PLAN.md](../PLAN.md) and [eval/candidates.md](../eval/candidates.md)).
+Before building the application, we verified that Savant and peer models could locate and verify real, publicly available legal documents between 1M and 4M tokens containing genuine silent overrides (see [eval/candidates.md](../eval/candidates.md)).
 
 We selected three diverse, real-world legal corpora:
 

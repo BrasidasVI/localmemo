@@ -25,7 +25,7 @@ The AI-reader simulation used to evaluate the memos (reader loop, graders, promp
 
 | Module | Role |
 |---|---|
-| `run_candidates.py` | Test 1 CLI harness: runs Savant candidate-document search with guarded web/document tools (see [PLAN.md](../PLAN.md)). |
+| `run_candidates.py` | Test 1 CLI harness: runs Savant candidate-document search with guarded web/document tools. |
 | `run_local.py` | Early local-only runner where small models attempted to answer questions directly (documented failure mode in [docs/RESEARCH.md](../docs/RESEARCH.md)). |
 | `run_branches.py` | Multi-branch local retrieval & reasoning experiments used during architecture iteration. |
 | `map_private_test.py` | End-to-end privacy benchmark comparing plain vs. redacted Savant mapping on the fictional `samples/private/supply_agreement.txt`. |

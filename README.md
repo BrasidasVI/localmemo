@@ -197,7 +197,6 @@ See the memo and reader dialogues in [results/examples/01-silent-override-sustai
 | [prompts/](prompts/) | Prompt templates for candidate search and smoke tests. |
 | [samples/private/](samples/private/README.md) | A **fictional** contract and matter list for testing redaction. |
 | [tests/](tests/) | Unit tests (`python -m unittest discover -s tests`), including link, metric-drift and secret-hygiene checks. |
-| [PLAN.md](PLAN.md) | The original design plan for the first test. |
 
 ### Credits and licence
 

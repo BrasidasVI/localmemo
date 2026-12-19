@@ -25,3 +25,6 @@ eval/chat answers.txt
 
 # TypeScript build cache
 app/web/tsconfig.tsbuildinfo
+# Local working notes (not part of the published repository)
+PLAN.md
+GEMINI.md

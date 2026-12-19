@@ -58,7 +58,7 @@ What we drop, and why:
 - Audio and transcripts never leave the machine. There is no cloud speech option, not even as a fallback.
 - The running server never downloads anything. The only download is the model: it is fetched once at install time, and only after explicit consent.
 - `app/server.py` listens on `127.0.0.1` only and rejects foreign Host headers. POSTs also reject foreign `Origin` headers. The new endpoints pass the same checks.
-- No `sudo`, no workaround installs, no `--break-system-packages`, and no private venvs. Dependencies go in the project `.venv` through `pip` and a requirements file, as `GEMINI.md` describes. If something needs `sudo`, stop and give the owner the exact command.
+- No `sudo`, no workaround installs, no `--break-system-packages`, and no private venvs. Dependencies go in the project `.venv` through `pip` and a requirements file. If something needs `sudo`, stop and give the owner the exact command.
 - `app/server.py` stays runnable with the standard library alone. Dictation is optional.
 - Ollama (Qwen3.5 4B) uses about 6.4 of the 8 GB of GPU memory, so speech runs on the CPU (4 cores).
 - Do not edit tracked Ladderly files. Do not commit or push; the owner asks for that. The branch is `harness-test1`.

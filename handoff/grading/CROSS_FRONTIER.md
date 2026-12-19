@@ -7,7 +7,7 @@ by all three, with the whole source document available:
   Local run log (git-ignored; summarized in [results/summary.json](../../results/summary.json)): `runs/20261213T084831Z-436c5a/baseline`.
 - **Opus**: an agent with file tools (Read/Grep/Glob) over the document
   plus web tools. Local run logs (git-ignored): `runs/20261213T0822*-agents*` and `runs/20261213T0*-agents-opus-cc`.
-- **Gemini** (`gemini-4-neon-high`, Antigravity CLI): an agent with file tools.
+- **Gemini** (`gemini-4-neon-high`): an agent with file tools.
   Local run logs (git-ignored): `runs/20261213T*-agents-gemini`.
 
 Graded on 14 Dec against the keys in `eval/cross_questions.json`. The grader read each answer's

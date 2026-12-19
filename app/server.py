@@ -316,7 +316,7 @@ def item_detail(run: str, model: str, qid: str, scope: str = "workspace") -> dic
                 "build": {k: first.get(k) for k in ("listing", "seconds", "calls", "sections_read", "timed_out")
                           if k in first},
                 "units": chat.units(st), "readers": {}, "followups": chat.read_followups(folder),
-                "active_job": _chat_active.get(str(folder)), "sent_total": 0,
+                "active_job": _chat_active.get(str(folder.resolve())), "sent_total": 0,
                 "followup_hint": chat.FOLLOWUP_HINT}
     memo = (folder / "memo.md").read_text(encoding="utf-8")
     result = load_results(run, scope).get((model, qid), {})

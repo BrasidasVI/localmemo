@@ -229,6 +229,24 @@ class Routes(unittest.TestCase):
         self.assertTrue(d["memo"].startswith("# Research memo"))
 
     @unittest.skipUnless(HAVE_FAR, "needs the committed FAR text")
+    def test_active_job_found_through_a_symlinked_runs_folder(self):
+        # macOS temp folders (/var -> /private/var) and symlinked home folders: the running follow-up is
+        # recorded under the resolved path, and the item must find it from the unresolved one.
+        link = Path(self.tmp.name) / "runs-link"
+        link.symlink_to(self.runs, target_is_directory=True)
+        try:
+            with mock.patch.object(server, "RUNS", link):
+                key = str(server.chat_folder("20990101T000000Z-chat", "fake_1b", "live-abc"))
+                server._chat_active[key] = "job-x"
+                try:
+                    d = server.item_detail("20990101T000000Z-chat", "fake_1b", "live-abc")
+                finally:
+                    server._chat_active.pop(key, None)
+            self.assertEqual(d["active_job"], "job-x")
+        finally:
+            link.unlink()
+
+    @unittest.skipUnless(HAVE_FAR, "needs the committed FAR text")
     def test_followup_route_and_busy_409(self):
         gate = threading.Event()
         real = chat.followup
