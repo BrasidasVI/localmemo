@@ -1,3 +1,5 @@
+
+
 # LocalMemo: private legal research memos on your own computer
 
 > A small model on your computer writes legal research memos, made only of exact quotes, from documents too large for most AI models to read. A large-context model, **SubQ Savant**, maps each document once. After that, nothing leaves your machine.
