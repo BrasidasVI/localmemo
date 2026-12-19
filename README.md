@@ -3,7 +3,7 @@
 
 > A small model on your computer writes legal research memos, made only of exact quotes, from documents too large for most AI models to read. A large-context model, **SubQ Savant**, maps each document once. After that, nothing leaves your machine.
 
-https://github.com/user-attachments/assets/6b63ddd5-cd90-4356-b167-69c113fcd1c4
+https://github.com/user-attachments/assets/88a2e9ba-54dd-442c-9031-b833e75a0677
 
 ---
 
