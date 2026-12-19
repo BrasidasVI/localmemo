@@ -24,8 +24,7 @@ A fresh clone has no `runs/` (git-ignored), so its own "Past research" starts em
 
 ## What it shows
 
-- **Past research:** your chats (`runs/*-chat`), and any recorded evaluation runs (`runs/*-memo-dialogue`, made with
-  [localmemo-eval](https://github.com/BrasidasVI/localmemo-eval)).
+- **Past research:** your chats (`runs/*-chat`), and any recorded evaluation runs (`runs/*-memo-dialogue`).
   - A chat shows the memo, then each follow-up and its answer. Each view also shows the pipeline (map by Savant,
     once; read by the local model; verify and write by Python), the memo, and what left the computer: for a chat,
     "0 characters sent".

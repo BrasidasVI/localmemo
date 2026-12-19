@@ -76,7 +76,7 @@ We asked **18 questions** about those three public-law documents.
 
 Those memos were made on an **8 GB GPU** (RTX 3070) or a **base M5 MacBook Air**, hardware a small or solo firm already has.
 
-The AI readers were an evaluation tool, not part of the product. Their code lives in a separate repository, [localmemo-eval](https://github.com/BrasidasVI/localmemo-eval); the results stay here.
+The AI readers were an evaluation tool, not part of the product, so their code is not included; the results and grading are here.
 
 <details>
 <summary>Full results</summary>
@@ -186,7 +186,7 @@ See the memo and reader dialogues in [results/examples/01-silent-override-sustai
 | [docs/RESEARCH.md](docs/RESEARCH.md) | Research method, how the design changed, grading tables, limitations and commands to reproduce. |
 | [results/](results/README.md) | Curated evidence: `summary.json`, `redaction-report.json`, and three worked examples. |
 | [eval/](eval/README.md) | The evaluation question sets and their audit. |
-| [handoff/](handoff/REPLIES.md) | Answer keys, grading summaries (`handoff/grading/`) and verbatim replies from consumer chat apps (`handoff/replies/`). The reader packs and runners are in [localmemo-eval](https://github.com/BrasidasVI/localmemo-eval). |
+| [handoff/](handoff/REPLIES.md) | Answer keys, grading summaries (`handoff/grading/`) and verbatim replies from consumer chat apps (`handoff/replies/`). |
 | [prompts/](prompts/) | Prompt templates for candidate search and smoke tests. |
 | [samples/private/](samples/private/README.md) | A **fictional** contract and matter list for testing redaction. |
 | [tests/](tests/) | Unit tests (`python -m unittest discover -s tests`), including link, metric-drift and secret-hygiene checks. |

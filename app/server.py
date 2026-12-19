@@ -7,7 +7,7 @@ program without a dependency tree.
   (fetching named provisions or quoted terms, or researching a new question). Nothing is sent anywhere.
   Chats are saved in runs/<stamp>-chat/ and listed with past research.
 - Past research also lists earlier evaluation runs (runs/*-memo-dialogue), whose recorded AI-reader rounds
-  are shown read-only. The code that ran those readers lives in the localmemo-eval repo.
+  are shown read-only. The code that ran those readers is not part of this repository.
 - Client matters: the only path that calls a cloud model (Savant maps the redacted files, after review).
 
 Start:  .venv/bin/python app/server.py [--port 8765]

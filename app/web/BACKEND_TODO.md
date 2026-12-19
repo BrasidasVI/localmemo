@@ -43,7 +43,7 @@ This checklist tracks every backend capability that the redesigned UI in `app/we
   - Accept `matter_id` (covering both public authorities and client matters) instead of only `doc` in `DOC_IDS`.
   - Support optional ad-hoc file uploads on a single chat (creating an ephemeral local matter or prompting to save into a persistent matter so Savant only maps once).
   - Restore redacted placeholders locally before showing final research memos and source text to the user.
-- [x] **No readers in the product:** live questions are answered by the local model only (`harness/chat.py`); the evaluation readers moved to [localmemo-eval](https://github.com/BrasidasVI/localmemo-eval). The default local model comes from `LOCALMEMO_MODEL` in `.env`, else the hardware recommendation.
+- [x] **No readers in the product:** live questions are answered by the local model only (`harness/chat.py`); the evaluation readers are not part of this repository. The default local model comes from `LOCALMEMO_MODEL` in `.env`, else the hardware recommendation.
 
 ## 5. Source Citations Across Multi-File Matters
 

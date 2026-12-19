@@ -31,7 +31,7 @@ Goal: a README that leads with the demo video and the story, then four steps: **
 ## Decisions (final, owner)
 
 1. **No cloud readers in LocalMemo.** The reader-simulation code moves to a sister repo.
-   - The sister repo is prepared **locally only**, at `~/Documents/localmemo-eval`, with its own commits. The owner creates the GitHub repo and pushes.
+   - The sister repo is prepared **locally only**, with its own commits, and is not published or linked.
    - Moving out: `harness/memo_dialogue.py`, `memo_judge.py`, `grade_neon.py`, `handoff_pack.py`, `collect_replies.py`, `run_agents.py` and `run_baseline.py`, plus the prompt packs `handoff/cross/` and `handoff/fresh/`.
 2. **The evaluation evidence stays in LocalMemo.**
    - What stays: `results/`, `handoff/grading/`, `handoff/replies/`, `handoff/REPLIES.md`, `demo/`, `docs/RESEARCH.md` and the README's metric tables.
@@ -91,7 +91,7 @@ Also out of scope: desktop packaging, rendering the video, and pushing or publis
 | Check that Node, pnpm and Playwright are available to rebuild `dist/` and take screenshots | Verification depends on them |
 | Check the README's figures against the repo:<br>• Token sizes: `matters.py:63-80` gives 1.64M (FAR), 1.55M (CAA) and 1.98M (Corporations Act); the video says 1.4M, 1.4M and 2M.<br>• The video's "16/18 wrong without the map" and "4 right / 4 partial / 10 wrong".<br>• The 4B partial count: the README says 4, `results/summary.json` says 5. | The README must state only what the repo supports |
 
-## Step 1: move the reader simulation to `~/Documents/localmemo-eval`
+## Step 1: move the reader simulation to a separate local repository
 
 **The sister repo**
 - It holds the modules and prompt packs from decision 1, plus the minimal shared modules they import, copied with their tests.
@@ -546,7 +546,7 @@ The key never appears in a response or a log.
 5. **Results:**
    - The simple version first, using figures checked in Step 0.
    - Then the existing table, keeping the metric tags and correcting the partial count.
-   - State plainly that the readers were AI stand-ins for a lawyer, used to evaluate the memos, and link to `localmemo-eval`.
+   - State plainly that the readers were AI stand-ins for a lawyer, used to evaluate the memos.
 6. **Installation:**
    - Prerequisites: Python at or above the minimum, and Ollama. The Savant key is optional and only for client matters.
    - A table matching hardware to model.

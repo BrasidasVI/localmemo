@@ -2,7 +2,7 @@
 
 Plain-Python engine for whole-document Savant mapping, deterministic indexing, local verbatim memo generation, the local research chat, local redaction, and the remaining research runners.
 
-The AI-reader simulation used to evaluate the memos (reader loop, graders, prompt packs, frontier baselines) moved to the sister repo [localmemo-eval](https://github.com/BrasidasVI/localmemo-eval), which uses this folder as its engine.
+The AI-reader simulation used to evaluate the memos (reader loop, graders, prompt packs, frontier baselines) is not part of this repository.
 
 ## Core Pipeline
 
