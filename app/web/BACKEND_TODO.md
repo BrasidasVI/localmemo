@@ -2,7 +2,7 @@
 
 This checklist tracks every backend capability that the redesigned UI in `app/web/` models on the client side today, and needs wired into `app/server.py` and `harness/` once the UI design is finalized.
 
-> **Current state:** §§1–3 are done (plan: `docs/plans/matters-backend.md`). Client matters live in `matters/<id>/` (git-ignored) and are served by `app/server.py` through `harness/matters.py`; `src/lib/matters.ts` calls the API. Before anything is sent, the user reviews and approves the redaction (`docs/plans/redaction-review.md`, `src/components/ReviewDialog.tsx`). §§4–6 are still open.
+> **Current state:** §§1–5 are done (plan: `docs/plans/matters-backend.md`). Client matters live in `matters/<id>/` (git-ignored) and are served by `app/server.py` through `harness/matters.py`; `src/lib/matters.ts` calls the API. Before anything is sent, the user reviews and approves the redaction (`docs/plans/redaction-review.md`, `src/components/ReviewDialog.tsx`). §6 is still open.
 
 ---
 
@@ -37,18 +37,15 @@ This checklist tracks every backend capability that the redesigned UI in `app/we
   4. Send redacted text to Savant (`subq-savant-1.4`) to generate or refresh the unified cross-document map (capturing silent overrides across all attached contracts, schedules, and authorities).
   5. Build local search index (`harness/build_index.py`), persist `map.json`, update `map_status = "mapped"` and `map_hash`, and emit SSE progress + outbound character count.
 
-## 4. Ad-Hoc Chat Attachments & Unified `/api/ask`
+## 4. Asking over a client matter
 
-- [ ] **Extend `POST /api/ask`:**
-  - Accept `matter_id` (covering both public authorities and client matters) instead of only `doc` in `DOC_IDS`.
-  - Support optional ad-hoc file uploads on a single chat (creating an ephemeral local matter or prompting to save into a persistent matter so Savant only maps once).
-  - Restore redacted placeholders locally before showing final research memos and source text to the user.
+- [x] **`POST /api/ask` takes `matter:<id>`** for a mapped client matter, and follow-ups work on it (plan: `docs/plans/ask-own-matters.md`). The local model answers from the corpus frozen at map time; nothing is sent.
 - [x] **No readers in the product:** live questions are answered by the local model only (`harness/chat.py`); the evaluation readers are not part of this repository. The default local model comes from `LOCALMEMO_MODEL` in `.env`, else the hardware recommendation.
+- [ ] **Ad-hoc attachments on a single chat** (not planned: files belong in a client matter, so Savant maps them once).
 
 ## 5. Source Citations Across Multi-File Matters
 
-- [ ] **Extend `GET /api/source/<matter_id>/<key>`:**
-  - Resolve citations across any file inside a multi-document client matter (e.g., `[MSA:s 14.2]`, `[Schedule B:3.1]`), returning the unredacted local verbatim text with its document + section breadcrumb (`where`).
+- [x] **`GET /api/source/matter:<id>/<key>`** resolves a matter's keys (`D1:9.1`, `D2:Schedule 2`, `D3`) and returns the local text with its file name and schedule (`where`).
 
 ## 6. Settings Persistence & Savant API Spend Ledger
 

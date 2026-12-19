@@ -100,12 +100,13 @@ def _now() -> str:
 
 
 def start(model, doc, doc_handle: str, question: str, folder: Path, qid: str, model_name: str,
-          log=lambda s: None) -> str:
-    """Build the first memo and write the chat's files. Returns the memo."""
+          log=lambda s: None, extra: dict | None = None) -> str:
+    """Build the first memo and write the chat's files. Returns the memo. `extra` is kept in
+    question.json (a client matter's title and map record, so the chat outlives the matter)."""
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "question.json").write_text(json.dumps(
-        {"id": qid, "doc": doc_handle, "question": question, "model": model_name, "created": _now(),
-         "set": "live"}), encoding="utf-8")
+        {**(extra or {}), "id": qid, "doc": doc_handle, "question": question, "model": model_name,
+         "created": _now(), "set": "live"}), encoding="utf-8")
     state = mp.build(model, doc, question, log=log)
     memo = mp.render(doc, question, state)
     (folder / "memo.md").write_text(memo, encoding="utf-8")

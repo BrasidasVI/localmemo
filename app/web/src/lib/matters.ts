@@ -118,6 +118,10 @@ export interface Matter {
   review?: ReviewSummary | null;
   /** True when a map is on disk (always true for public authorities), even if it is out of date. */
   hasMap: boolean;
+  /** A question can be asked over it now (server-computed; always true for public authorities). */
+  askable?: boolean;
+  /** Why not, when askable is false: "Not mapped yet.", "Files changed since the map: map again." … */
+  askableReason?: string | null;
   entities?: RedactionEntity[];
   files: CaseFileItem[];
   createdAt?: string;
@@ -466,5 +470,6 @@ export function useMattersStore(enabled = true) {
     remapMatter,
     approveMatter,
     discardReview,
+    refresh,
   };
 }

@@ -32,7 +32,8 @@ import { useDictation } from "@/hooks/useDictation";
 import { refreshDictationStatus, useDictationStatus } from "@/hooks/useDictationStatus";
 import { startAskJob } from "@/lib/api";
 import { formatBytes, type Matter } from "@/lib/matters";
-import { liveReady, setupRows } from "@/lib/setupRows";
+import { askBlockers, askTarget } from "@/lib/askTarget";
+import { setupRows } from "@/lib/setupRows";
 import type { EnvironmentInfo, JobEvent, RunItemSummary } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -49,6 +50,10 @@ interface AskChatViewProps {
   onJobDone: (run: string, model: string, id: string) => void;
   /** Opens Settings at the Setup card. */
   onOpenSetup?: () => void;
+  /** Opens a client matter's page (to prepare, review and map it). */
+  onOpenMatter?: (id: string) => void;
+  /** The server refused the question (e.g. the matter changed since its map): reload the matters. */
+  onAskRefused?: () => void;
 }
 
 interface LogEntry {
@@ -69,10 +74,9 @@ export function AskChatView({
   onSelectSample,
   onJobDone,
   onOpenSetup,
+  onOpenMatter,
+  onAskRefused,
 }: AskChatViewProps) {
-  // Only what live research needs: a missing Savant key never blocks a question.
-  const blockers = env ? setupRows(env, localModel ?? "").filter((r) => r.blocking) : [];
-  const ready = env ? liveReady(env, localModel ?? "") : true;
   const [question, setQuestion] = React.useState("");
   const [attachedFiles, setAttachedFiles] = React.useState<File[]>([]);
   const [running, setRunning] = React.useState(false);
@@ -104,6 +108,11 @@ export function AskChatView({
     () => allMatters.find((m) => m.id === selectedMatterId) ?? null,
     [allMatters, selectedMatterId]
   );
+  const target = askTarget(selectedMatter);
+  // Only what this question needs: a missing Savant key never blocks one, and a client matter does
+  // not need the bundled public-law text.
+  const blockers = env ? askBlockers(setupRows(env, localModel ?? ""), target) : [];
+  const ready = blockers.length === 0;
 
   React.useEffect(() => {
     return () => esRef.current?.close();
@@ -132,17 +141,19 @@ export function AskChatView({
       return;
     }
 
-    // Asking over a client matter, and ad-hoc attachments on a chat, are BACKEND_TODO.md §4.
+    // Ad-hoc attachments on a chat are not supported: they belong in a client matter.
     if (attachedFiles.length > 0) {
       toast.info(
         "Attachments on a chat are not supported yet. Create a client matter with these files; it is mapped locally and redacted."
       );
       return;
     }
-    if (!selectedMatter?.docId) {
-      toast.info(
-        "Client matters are mapped locally and redacted; asking questions over a client matter is coming next (§4)."
-      );
+    if (!selectedMatter || !target.handle) return;
+    if (!target.askable) {
+      // Also reached by Ctrl/Cmd+Enter, which bypasses the disabled send button.
+      toast.info(target.reason ?? "This matter cannot be asked yet.", {
+        action: onOpenMatter ? { label: "Open matter", onClick: () => onOpenMatter(selectedMatter.id) } : undefined,
+      });
       return;
     }
 
@@ -172,7 +183,7 @@ export function AskChatView({
 
     try {
       const { job } = await startAskJob({
-        doc: selectedMatter.docId,
+        doc: target.handle,
         question: trimmed,
         // Empty means the server's default (the model install.py chose for this computer).
         ...(localModel ? { model: localModel } : {}),
@@ -205,6 +216,7 @@ export function AskChatView({
     } catch (err) {
       push("error", err instanceof Error ? err.message : "Failed to start job");
       setRunning(false);
+      onAskRefused?.();
     }
   };
 
@@ -438,20 +450,31 @@ export function AskChatView({
                       <DropdownMenuSeparator />
                       <DropdownMenuGroup>
                         <DropdownMenuLabel>Client Matters</DropdownMenuLabel>
-                        {clientMatters.map((m) => (
-                          <DropdownMenuItem
-                            key={m.id}
-                            onClick={() => onSelectMatterId(m.id)}
-                          >
-                            <FolderIcon className="size-3.5 text-local" />
-                            <span className="min-w-0 flex-1 truncate">
-                              {m.name}
-                            </span>
-                            {selectedMatterId === m.id && (
-                              <CheckIcon className="size-3.5 text-foreground" />
-                            )}
-                          </DropdownMenuItem>
-                        ))}
+                        {clientMatters.map((m) => {
+                          const t = askTarget(m);
+                          // A matter that cannot be asked stays clickable (a disabled item blocks
+                          // pointer events): it opens the matter's page, where it can be mapped.
+                          return (
+                            <DropdownMenuItem
+                              key={m.id}
+                              onClick={() =>
+                                t.askable || !onOpenMatter ? onSelectMatterId(m.id) : onOpenMatter(m.id)
+                              }
+                              className={cn(!t.askable && "text-muted-foreground")}
+                            >
+                              <FolderIcon className={cn("size-3.5", t.askable ? "text-local" : "text-muted-foreground")} />
+                              <span className="flex min-w-0 flex-1 flex-col">
+                                <span className="truncate">{m.name}</span>
+                                {!t.askable && t.reason && (
+                                  <span className="truncate text-[11px] text-muted-foreground">{t.reason}</span>
+                                )}
+                              </span>
+                              {selectedMatterId === m.id && (
+                                <CheckIcon className="size-3.5 text-foreground" />
+                              )}
+                            </DropdownMenuItem>
+                          );
+                        })}
                       </DropdownMenuGroup>
                     </>
                   )}
@@ -544,7 +567,8 @@ export function AskChatView({
               size="icon-sm"
               disabled={
                 !question.trim() ||
-                (!selectedMatter && attachedFiles.length === 0)
+                (!selectedMatter && attachedFiles.length === 0) ||
+                (selectedMatter !== null && attachedFiles.length === 0 && !target.askable)
               }
               aria-label="Start research"
               className="shrink-0 rounded-xl"
@@ -553,6 +577,20 @@ export function AskChatView({
             </Button>
             </div>
           </div>
+          {selectedMatter && !target.askable && target.reason && (
+            <p className="flex items-center justify-between gap-2 px-1.5 text-xs text-muted-foreground">
+              <span>{target.reason}</span>
+              {onOpenMatter && (
+                <button
+                  type="button"
+                  onClick={() => onOpenMatter(selectedMatter.id)}
+                  className="shrink-0 cursor-pointer font-medium text-citation hover:underline"
+                >
+                  Open matter
+                </button>
+              )}
+            </p>
+          )}
           <p
             role="status"
             aria-live="polite"

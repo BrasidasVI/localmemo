@@ -92,7 +92,8 @@ def label_ok(label: str, quote: str) -> bool:
 # ------------------------------------------------------------------ the form
 
 def form_prompt(doc: rb.Doc, question: str, header: str, text: str, listing: bool) -> tuple[str, str]:
-    system = (f"You are a careful legal research assistant reading one provision of {doc.title}. "
+    unit = "section" if getattr(doc, "ruleset", doc.id) == "contract" else "provision"
+    system = (f"You are a careful legal research assistant reading one {unit} of {doc.title}. "
               "You see only this provision. Report what it says; do not guess about anything else.")
     item = ("\n- \"items\": if the question asks for every instance of something, each instance this "
             "provision itself creates, as {\"what\": \"short name of the obligation/rule\", "
@@ -179,17 +180,43 @@ def fill_form(model: rb.Model, doc: rb.Doc, question: str, i: int, part: int, te
 
 # ------------------------------------------------------------------ pointers
 
-def references_in(doc: rb.Doc, text: str, division: str | None, groups: bool = False) -> list[int]:
+_CON_KEY = re.compile(r"\bD\d+(?::(?:(?:Schedule|Annexure|Appendix)\s+[A-Z0-9]+\b|\d+(?:\.\d+)*))?(?![\w:])")
+_DOC_AFTER = re.compile(r"^\s*,?\s*(?:of|in)\s+(?:the\s+)?Document\s+(\d+)\b", re.I)
+_DOC_BEFORE = re.compile(r"\bDocument\s+(\d+)\s*[,:]?\s*$", re.I)
+
+
+def _contract_refs(text: str) -> list[str]:
+    """References in a client matter: the memo's own keys (D2:9.1, D1:Schedule 2, D3) and clause or
+    schedule citations. "Document N" counts only together with a clause or schedule ("clause 9.1 of
+    Document 2", "Document 2, Schedule 1"): a question about "Document 2" is not a fetch request."""
+    found = [m.group(0) for m in _CON_KEY.finditer(text)]
+    taken = [m.span() for m in _CON_KEY.finditer(text)]
+    for m in rb.bi.CON_CITE.finditer(text):
+        if any(a <= m.start() < b for a, b in taken):
+            continue
+        after = _DOC_AFTER.match(text[m.end():m.end() + 40])
+        before = _DOC_BEFORE.search(text[max(0, m.start() - 20):m.start()])
+        d = (after or before)
+        found.append(f"Document {d.group(1)} {m.group(0)}" if d else m.group(0))
+    return found
+
+
+def references_in(doc: rb.Doc, text: str, division: str | None, groups: bool = False,
+                  here: str | None = None) -> list[int]:
     """Sections a text cites, found with the document's own citation patterns (build_index).
-    A chapter/part/subpart citation gives its first few sections only when `groups` is set."""
+    A chapter/part/subpart citation gives its first few sections only when `groups` is set.
+    `here` is the citing unit's document number in a client matter (ctx["doc"])."""
     bi = rb.bi
     found: list[str] = []
     group_refs: list[str] = []
-    if doc.id == "corporations_act":
+    ruleset = getattr(doc, "ruleset", doc.id)
+    if ruleset == "contract":
+        found = _contract_refs(text)
+    elif ruleset == "corporations_act":
         for m in bi.CORP_CITE.finditer(text):
             found += [f"s {n}" for n in re.findall(r"\d{1,4}[A-Z]{0,4}", m.group(1))]
         group_refs = [m.group(1) for m in bi.CORP_GROUP_CITE.finditer(text)]
-    elif doc.id == "caa2021":
+    elif ruleset == "caa2021":
         # The memo's own keys ("EE:207") and "section 207 of Division EE" / "Division EE, sec. 207".
         found += [f"Division {d} sec. {s}" for d, s in re.findall(r"\b([A-Z]{1,2}):(\d+[A-Z]?)\b", text)]
         found += [f"Division {d} sec. {s}" for s, d in re.findall(
@@ -213,17 +240,19 @@ def references_in(doc: rb.Doc, text: str, division: str | None, groups: bool = F
                 if j not in out and sum(1 for k in out) < GROUP_SECTIONS:
                     out.append(j)
     for ref in found:
-        for j in doc.resolver.resolve(ref, division)[:3]:
+        hits = (doc.resolver.resolve(ref, division, doc=here) if ruleset == "contract"
+                else doc.resolver.resolve(ref, division))
+        for j in hits[:3]:
             j = doc.canonical(j)
             if j not in out:
                 out.append(j)
     return out
 
 
-def resolve_pointer(doc: rb.Doc, pointer: str, division: str | None) -> list[int]:
+def resolve_pointer(doc: rb.Doc, pointer: str, division: str | None, here: str | None = None) -> list[int]:
     if re.search(r"\bthis (clause|section|subsection|paragraph|provision|part|subpart)\b", pointer, re.I):
         return []                                    # points inside the unit's own provision
-    hits = references_in(doc, pointer, division, groups=True)
+    hits = references_in(doc, pointer, division, groups=True, here=here)
     if hits:
         return hits[:3]
     term = pointer.lower().strip(" '\"")
@@ -262,6 +291,20 @@ def build(model: rb.Model, doc: rb.Doc, question: str, max_read_chars: int = 150
     doc.snippets = {}                                   # units always read whole sections
     order = [i for i, _, _ in conc] + [i for i, _, _ in queue]   # literal question wording first
     nodes = list(dict.fromkeys(doc.canonical(i) for i in order))
+    if getattr(doc, "ruleset", doc.id) == "contract" and len(doc.text) <= max_read_chars:
+        # A small client matter is read whole: the plan first, then everything else in order.
+        nodes = list(dict.fromkeys(nodes + [doc.canonical(i) for i in range(len(doc.nodes))]))
+    elif not nodes:
+        # Nothing planned: read from the start, in order, up to the same budget.
+        budget = 0
+        for i in range(len(doc.nodes)):
+            c = doc.canonical(i)
+            if c in nodes:
+                continue
+            if budget and budget + doc.node_size(c) > max_read_chars:
+                break
+            budget += doc.node_size(c)
+            nodes.append(c)
     log(f"{len(nodes)} sections to read ({len(conc)} from the question's own wording), "
         f"{sum(len(units_of(doc, i)) for i in nodes)} units")
     done: set[int] = set()
@@ -276,15 +319,16 @@ def build(model: rb.Model, doc: rb.Doc, question: str, max_read_chars: int = 150
         for f in forms:
             if not f["relevant"]:
                 continue
-            division = (doc.nodes[f["node"]].get("ctx") or {}).get("division")
+            ctx = doc.nodes[f["node"]].get("ctx") or {}
+            division, here = ctx.get("division"), ctx.get("doc")
             for p in f["pointers"]:
-                hits = [j for j in resolve_pointer(doc, p, division) if j not in done]
-                if not hits and not any(j in done for j in resolve_pointer(doc, p, division)):
+                hits = [j for j in resolve_pointer(doc, p, division, here) if j not in done]
+                if not hits and not any(j in done for j in resolve_pointer(doc, p, division, here)):
                     open_pointers.append({"from": f["ref"], "pointer": p})
                 for j in hits:
                     why.setdefault(j, f"{f['ref']} points to {p}")
                     new.append(j)
-            for j in references_in(doc, " ".join(x["quote"] for x in f["findings"]), division):
+            for j in references_in(doc, " ".join(x["quote"] for x in f["findings"]), division, here=here):
                 if j not in done:
                     why.setdefault(j, f"cited in {f['ref']}")
                     new.append(j)
@@ -310,8 +354,12 @@ def _md(s: str) -> str:
 def render(doc: rb.Doc, question: str, state: dict, title_note: str = "") -> str:
     forms = state["forms"]
     rel = [f for f in forms if f["relevant"]]
-    out = [f"# Research memo — {doc.title}{title_note}", "", "## Question", "", question, "",
-           "## Rules that govern the whole document (from the document map)", ""] + doc.global_lines[:12] + [""]
+    out = [f"# Research memo — {doc.title}{title_note}", "", "## Question", "", question, ""]
+    if doc.global_lines:
+        heading = ("## Rules that apply across the matter's documents (from the matter map)"
+                   if getattr(doc, "ruleset", doc.id) == "contract"
+                   else "## Rules that govern the whole document (from the document map)")
+        out += [heading, ""] + doc.global_lines[:12] + [""]
     if state["listing"]:
         # Only the reference and the verified words: the local model's own descriptions (what, who,
         # deadline) are not trusted to be accurate, so they never reach the reader.

@@ -69,21 +69,24 @@ HEADER = re.compile(r"^=== Document \d+ \((?:" + "|".join(re.escape(c) for c in 
 PUBLIC_AUTHORITIES = [
     {"id": "far", "name": "Federal Acquisition Regulation", "kind": "public_authority", "docId": "far",
      "description": "48 CFR Chapter 1 (eCFR as of 2025-01-01) — Public authority mapped once by Savant.",
-     "mapStatus": "mapped", "hasMap": True, "estimatedTokens": 1_639_769,
+     "mapStatus": "mapped", "hasMap": True, "askable": True, "askableReason": None,
+     "estimatedTokens": 1_639_769,
      "files": [{"id": "far-ecfr", "name": "FAR_48_CFR_Ch1_2025.xml", "sizeBytes": 6_559_076,
                 "category": "Statute / Regulation", "addedAt": "Pre-mapped"}],
      "updatedAt": "Pre-mapped"},
     {"id": "corporations_act", "name": "Corporations Act 2001 (Cth)", "kind": "public_authority",
      "docId": "corporations_act",
      "description": "Compilation No. 149, Volumes 1–7 — Australian federal statute mapped once by Savant.",
-     "mapStatus": "mapped", "hasMap": True, "estimatedTokens": 1_980_000,
+     "mapStatus": "mapped", "hasMap": True, "askable": True, "askableReason": None,
+     "estimatedTokens": 1_980_000,
      "files": [{"id": "corps-act-vol1-7", "name": "Corporations_Act_2001_Vol1-7.txt", "sizeBytes": 7_920_000,
                 "category": "Statute / Regulation", "addedAt": "Pre-mapped"}],
      "updatedAt": "Pre-mapped"},
     {"id": "caa2021", "name": "Consolidated Appropriations Act, 2021", "kind": "public_authority",
      "docId": "caa2021",
      "description": "H.R. 133 / Pub. L. 116-260 (Enrolled Bill) — Public authority mapped once by Savant.",
-     "mapStatus": "mapped", "hasMap": True, "estimatedTokens": 1_550_000,
+     "mapStatus": "mapped", "hasMap": True, "askable": True, "askableReason": None,
+     "estimatedTokens": 1_550_000,
      "files": [{"id": "caa2021-hr133", "name": "HR133_CAA_2021_Enrolled.txt", "sizeBytes": 6_200_000,
                 "category": "Statute / Regulation", "addedAt": "Pre-mapped"}],
      "updatedAt": "Pre-mapped"},
@@ -236,9 +239,79 @@ def to_wire(m: dict) -> dict:
         "activeJobId": ACTIVE.get(m["id"]),
         "review": _review_summary(m["id"]),
         "hasMap": (_folder(m["id"]) / "map.json").is_file(),
+        **dict(zip(("askable", "askableReason"), askable(m)[:2])),
         "files": [{"id": f["id"], "name": f["name"], "sizeBytes": f["size_bytes"], "category": f["category"],
                    "ext": f["ext"], "chars": f["chars"], "addedAt": f["added_at"]} for f in m.get("files", [])],
     }
+
+
+# ------------------------------------------------------------------ asking questions over a matter
+
+def corpus_manifest(folder: Path) -> dict | None:
+    """corpus.json, if it and corpus.txt are both there and it parses; else None."""
+    try:
+        if not (folder / "corpus.txt").is_file():
+            return None
+        data = json.loads((folder / "corpus.json").read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else None
+    except (OSError, json.JSONDecodeError):
+        return None
+
+
+def askable(m: dict) -> tuple[bool, str | None, int]:
+    """Can a question be asked over this matter now? (ok, reason, HTTP status for a refusal).
+    Cheap: existence and the map hash only. The full integrity check is run_branches.Doc.from_matter."""
+    mid = m["id"]
+    folder = _folder(mid)
+    status = m.get("map_status", "pending")
+    has_map = (folder / "map.json").is_file() and (folder / "map.index.json").is_file()
+    if mid in ACTIVE or status in ("mapping", "sending"):
+        return False, "Mapping in progress.", 409
+    if status == "awaiting_review":
+        return False, "Waiting for your approval.", 409
+    if status == "failed":
+        return False, "Mapping failed: map again.", 409
+    if status == "needs_remap" and has_map:
+        return False, "Files changed since the map: map again.", 409
+    if status != "mapped" or not has_map:
+        return False, "Not mapped yet.", 409
+    man = corpus_manifest(folder)
+    if man is None or man.get("map_hash") != m.get("map_hash"):
+        return False, "Map again to ask questions.", 409
+    return True, None, 200
+
+
+def _anchor_concepts(index: dict, entries: list) -> None:
+    """Give each concept built from a map entry the nodes the entry itself points to, so a concept whose
+    keywords are paraphrases (absent from the text) is not dropped. Text hits stay first."""
+    by_label = {c["label"].lower(): c for c in index.get("concepts", [])}
+    resolver = bi.Resolver("contract", index["nodes"])
+    for e in entries:
+        if not isinstance(e, dict) or not isinstance(e.get("topic"), str):
+            continue
+        c = by_label.get(" ".join(e["topic"].split()).lower())
+        if c is None:
+            continue
+        rule = e.get("rule") or {}
+        targets = resolver.resolve(str(rule.get("ref", "")))
+        here = (index["nodes"][targets[0]].get("ctx") or {}).get("doc") if len(targets) == 1 else None
+        for mod in e.get("modifiers") or []:
+            if isinstance(mod, dict):
+                targets += resolver.resolve(str(mod.get("ref", "")), doc=here)[:3]
+        have = {int(n) for n, _ in c["nodes"]}
+        for t in targets:
+            if t not in have:
+                c["nodes"].append([t, 1])
+                have.add(t)
+
+
+def concepts_from_entries(entries: list) -> list[dict]:
+    out = []
+    for e in entries or []:
+        if isinstance(e, dict) and isinstance(e.get("topic"), str) and e["topic"].strip():
+            kws = [k for k in e.get("keywords") or [] if isinstance(k, str)]
+            out.append({"label": e["topic"], "variants": kws, "plain": [e["topic"]], "acronyms": []})
+    return out
 
 
 # ------------------------------------------------------------------ matters
@@ -790,7 +863,9 @@ def run_prepare(mid: str, emit: Callable[..., None], names_model_factory: Callab
         m = _load(mid)
         folder = _folder(mid)
         h = matter_hash(m, names_model_name)
-        if h == m.get("map_hash") and (folder / "map.json").is_file() and (folder / "map.index.json").is_file():
+        man = corpus_manifest(folder)
+        if (h == m.get("map_hash") and (folder / "map.json").is_file() and (folder / "map.index.json").is_file()
+                and man is not None and man.get("map_hash") == h):
             _set(mid, map_status="mapped", map_error=None)
             emit("done", skipped=True, matter=mid,
                  text="Nothing changed since the last map; Savant was not called.")
@@ -936,10 +1011,21 @@ def run_send(mid: str, rev: dict, emit: Callable[..., None], client) -> None:
 
         emit("stage", stage="index", text="Building the local index")
         files_by_id = {f["id"]: f for f in m["files"]}
-        bodies = [_inside(folder, f"text/{f['id']}.txt").read_text(encoding="utf-8") for f in rev["files"]
-                  if f["id"] in files_by_id]
-        index = bi.build_from("contract", join_corpus(headers, bodies), restored, doc_id=mid)
+        missing = [f["id"] for f in rev["files"] if f["id"] not in files_by_id]
+        if missing:
+            raise RuntimeError(f"{len(missing)} approved file(s) are no longer in the matter; map again.")
+        bodies = [_inside(folder, f"text/{f['id']}.txt").read_text(encoding="utf-8") for f in rev["files"]]
+        corpus = join_corpus(headers, bodies)
+        entries = restored.get("entries") or []
+        index = bi.build_from("contract", corpus, restored, concepts_from_entries(entries), doc_id=mid)
+        _anchor_concepts(index, entries)
         _write_json(folder / "map.index.json", index)
+        _write_text(folder / "corpus.txt", corpus)
+        _write_json(folder / "corpus.json", {
+            "files": [{"id": f["id"], "name": files_by_id[f["id"]]["name"], "category": f["category"],
+                       "header": h} for f, h in zip(rev["files"], headers)],
+            "map_hash": rev["matter_hash"], "sha256": hashlib.sha256(corpus.encode("utf-8")).hexdigest(),
+            "chars": len(corpus)})
 
         entries = len(parsed.get("entries") or [])
         with lock(mid):

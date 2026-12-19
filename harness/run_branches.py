@@ -19,6 +19,7 @@ Usage: python harness/run_branches.py --questions eval/local_questions.json --mo
 from __future__ import annotations
 
 import argparse
+import hashlib
 import inspect
 import json
 import math
@@ -147,30 +148,78 @@ def find_definitions(text: str, starts: list[int], labels: list[str] | None = No
     return out
 
 
+class MatterCorrupt(Exception):
+    """A matter's frozen corpus or index does not match: it must be mapped again."""
+
+
 class Doc:
     """One document: text, index, resolver and global-rule one-liners."""
 
     def __init__(self, doc_id: str, index_tag: str = ""):
-        self.id = doc_id
-        self.text = (bi.EXTRACT_DIR / f"{doc_id}.txt").read_text(encoding="utf-8")
+        text = (bi.EXTRACT_DIR / f"{doc_id}.txt").read_text(encoding="utf-8")
         name = f"{doc_id}.index-{index_tag}.json" if index_tag else f"{doc_id}.index.json"
-        self.index = json.loads((bi.MAPS_DIR / name).read_text(encoding="utf-8"))
+        index = json.loads((bi.MAPS_DIR / name).read_text(encoding="utf-8"))
+        v1 = json.loads((bi.MAPS_DIR / f"{doc_id}.json").read_text(encoding="utf-8"))
+        self._populate(doc_id, text, index, v1, ruleset=doc_id, title=v1.get("title", doc_id))
+
+    def _populate(self, doc_id: str, text: str, index: dict, v1: dict, ruleset: str, title: str,
+                  file_names: dict[str, str] | None = None) -> None:
+        self.id = doc_id
+        self.ruleset = ruleset
+        self.file_names = file_names or {}
+        self.text = text
+        self.index = index
         self.nodes = self.index["nodes"]
         self.starts = [n["chars"][0] for n in self.nodes]
-        self.resolver = bi.Resolver(doc_id, self.nodes)
+        self.resolver = bi.Resolver(ruleset, self.nodes, text if ruleset == "contract" else None)
         self.concepts = [c for c in self.index["concepts"] if c["nodes"]]
         self._concept_tokens = [tokens(c["label"] + " " + " ".join(c["search_words"])) for c in self.concepts]
-        v1 = json.loads((bi.MAPS_DIR / f"{doc_id}.json").read_text(encoding="utf-8"))
         self.global_lines = [f"- {r.get('ref', '')}: {r.get('rule', '')}"
                              for r in v1.get("global_rules") or [] if isinstance(r, dict)]
-        self.title = v1.get("title", doc_id)
+        self.title = title
         self.group_titles = group_titles(self.text)
         self.definitions = find_definitions(self.text, self.starts, [n.get("label", "") for n in self.nodes])
 
+    @classmethod
+    def from_matter(cls, folder: Path, title: str, map_hash: str | None = None) -> "Doc":
+        """A mapped client matter, from the corpus frozen when Savant mapped it. Raises MatterCorrupt."""
+        try:
+            data = (folder / "corpus.txt").read_bytes()
+            manifest = json.loads((folder / "corpus.json").read_text(encoding="utf-8"))
+            index = json.loads((folder / "map.index.json").read_text(encoding="utf-8"))
+            v1 = json.loads((folder / "map.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise MatterCorrupt(f"matter files unreadable: {type(exc).__name__}") from None
+        if hashlib.sha256(data).hexdigest() != manifest.get("sha256"):
+            raise MatterCorrupt("corpus.txt does not match its recorded hash")
+        if map_hash is not None and manifest.get("map_hash") != map_hash:
+            raise MatterCorrupt("corpus.json belongs to another map")
+        text = data.decode("utf-8")
+        n = len(text)
+        for node in index.get("nodes") or []:
+            a, b = node.get("chars") or (None, None)
+            if not (isinstance(a, int) and isinstance(b, int) and 0 <= a <= b <= n + 1 and a <= n):
+                raise MatterCorrupt("an index node points outside the matter text")
+        names = {str(i): f.get("name", "") for i, f in enumerate(manifest.get("files") or [], 1)}
+        doc = cls.__new__(cls)
+        doc._populate(folder.name, text, index, v1, ruleset="contract", title=title, file_names=names)
+        return doc
+
     def where(self, i: int) -> str:
-        """Plain location of a section, with the names of its division/chapter/part."""
+        """Plain location of a section, with the names of its division/chapter/part (or, in a client
+        matter, the file it is in and the schedule it belongs to)."""
+        ctx = self.nodes[i].get("ctx") or {}
+        if getattr(self, "ruleset", self.id) == "contract":
+            parts = []
+            d = str(ctx.get("doc") or "")
+            if d:
+                parts.append(getattr(self, "file_names", {}).get(d) or f"Document {d}")
+            scope = str(ctx.get("scope") or "")
+            if scope:
+                parts.append(scope.split(":", 1)[-1])
+            return " › ".join(parts)
         parts = []
-        for kind, value in (self.nodes[i].get("ctx") or {}).items():
+        for kind, value in ctx.items():
             if not value or kind == "title":
                 continue
             name = self.group_titles.get((kind.lower(), str(value)))
@@ -346,13 +395,21 @@ def select(model: Model, doc: Doc, question: str) -> dict:
         c = doc.concepts[ci]
         lines.append(f"{n}: {c['label']} — {len(c['nodes'])} sections — wordings: "
                      f"{'; '.join(c['variants'][:4])}")
-    system = (f"You plan research in {doc.title}. You see only an index of concepts, not the law. "
-              "Pick what must be read to answer the question completely, including provisions that "
-              "could create exceptions, extend or narrow scope, or change dates and thresholds.")
+    contract = getattr(doc, "ruleset", doc.id) == "contract"
+    if contract:
+        system = (f"You plan research in {doc.title}, a client matter. You see only an index of concepts, "
+                  "not the documents. Pick what must be read to answer the question completely, including "
+                  "sections of the matter's documents that could create exceptions, extend or narrow scope, "
+                  "or change dates, amounts and thresholds.")
+    else:
+        system = (f"You plan research in {doc.title}. You see only an index of concepts, not the law. "
+                  "Pick what must be read to answer the question completely, including provisions that "
+                  "could create exceptions, extend or narrow scope, or change dates and thresholds.")
+    phrase_source = "a contract or agreement" if contract else "a statute"
     user = (f"Question:\n{question}\n\nConcept index (number: label — how many sections — wordings "
             "used in the document):\n" + ("\n".join(lines) or "(no matching concepts)") +
             "\n\nReturn JSON: {\"concepts\": [up to 8 numbers from the index], "
-            "\"search\": [up to 8 exact words or short phrases a statute would use for this question, "
+            f"\"search\": [up to 8 exact words or short phrases {phrase_source} would use for this question, "
             "including formal and abbreviated forms]}")
     raw = model.chat(system, user, json_mode=True, max_tokens=400)
     obj = strip_json(raw)
@@ -379,7 +436,7 @@ def question_keywords(doc: Doc, question: str, k: int = 6) -> list[str]:
     scored = []
     for w in words:
         hits = doc.search(w)
-        if hits and len(hits) <= len(doc.nodes) // 20:
+        if hits and len(hits) <= max(3, len(doc.nodes) // 20):
             scored.append((len(hits), w))
     scored.sort()
     return [w for _, w in scored[:k]]

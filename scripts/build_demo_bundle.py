@@ -48,9 +48,10 @@ EXAMPLES = [
      "source_runs": [RUN_B, RUN_C]},
 ]
 
-# --- ports of app/web/src/lib/citations.tsx (keep verbatim) ---
+# --- ports of app/web/src/lib/refKeys.ts and citations.tsx (keep verbatim) ---
 BRACKET_REF = re.compile(
-    r"\[((?:[A-Z]{1,3}:L?\d+[A-Za-z0-9.\-]*|s{1,2} \d+[A-Z]{0,4}|\d{1,2}\.\d{3,4}(?:-\d+)?)[^\]]{0,40})\]")
+    r"\[((?:D\d+:(?:Schedule|Annexure|Appendix) [A-Z0-9]+|D\d+(?::\d+(?:\.\d+)*)?(?=[\s(,;\]|])"
+    r"|[A-Z]{1,3}:L?\d+[A-Za-z0-9.\-]*|s{1,2} \d+[A-Z]{0,4}|\d{1,2}\.\d{3,4}(?:-\d+)?)[^\]]{0,40})\]")
 BARE_CORPS_REF = re.compile(r"\b(ss? )(\d{2,4}[A-Z]{0,4})(?=[\s(,.;:)\]]|$)")
 BARE_FAR_REF = re.compile(r"(?<![\d.])(\d{1,2}\.\d{3,4}(?:-\d{1,4})?)(?=[\s(,.;:)\]]|$)")
 

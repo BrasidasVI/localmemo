@@ -14,7 +14,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { docShortName } from "@/lib/api";
+import { isMatterDoc, itemDocName } from "@/lib/api";
 import type { Matter } from "@/lib/matters";
 import type { ItemDetail } from "@/lib/types";
 
@@ -107,9 +107,13 @@ export function ChatHeader({
           </div>
         ) : item ? (
           <div className="flex min-w-0 items-center gap-2 px-1">
-            <BookOpenIcon className="size-3.5 shrink-0 text-muted-foreground" />
+            {isMatterDoc(item.doc) ? (
+              <FolderIcon className="size-3.5 shrink-0 text-local" />
+            ) : (
+              <BookOpenIcon className="size-3.5 shrink-0 text-muted-foreground" />
+            )}
             <span className="truncate text-sm font-medium text-foreground">
-              {docShortName(item.doc)}
+              {itemDocName(item)}
             </span>
           </div>
         ) : (

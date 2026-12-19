@@ -154,9 +154,17 @@ The server listens on `127.0.0.1` only. A memo takes about 5–10 minutes on an 
 
 ---
 
-## Coming next
+## Your own matters
 
-**Questions over your own client matters.** You add a matter's files and ask a question. If the files have no map yet, or a file was added since the last one, LocalMemo redacts them, shows you what will be sent, and maps them with Savant before the local model writes the memo.
+You can ask questions about your own files as well as the three public-law documents. This needs a SubQ Savant API key (add it in Settings).
+
+1. **Create a client matter** and add its files (txt, md, pdf, docx, html or xml).
+2. **Prepare.** LocalMemo extracts the text and replaces names, parties, places and matter numbers with placeholders. This happens on your computer.
+3. **Review.** You see each file's original and redacted text side by side, and can redact more.
+4. **Approve.** The redacted text you approved goes to Savant once, which maps it. The map comes back, the names are restored on your computer, and it is indexed there.
+5. **Ask.** Pick the matter in the Ask view. The local model writes the memo from the map and your files, and follow-ups work as they do for public law.
+
+**What is sent:** the redacted text you approved, once per map. **What is never sent:** your questions, memos, follow-ups, file names and the matter's name. Adding or removing a file means mapping the matter again; until then it says so instead of answering. Matters mapped by an earlier version of LocalMemo must be mapped again before you can ask about them.
 
 ---
 

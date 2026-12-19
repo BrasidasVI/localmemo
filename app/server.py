@@ -24,6 +24,7 @@ import sys
 import threading
 import time
 import uuid
+from collections import OrderedDict
 from datetime import datetime, timezone
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -73,6 +74,8 @@ _SAFE = re.compile(r"^[A-Za-z0-9._:\-]+$")
 
 _docs: dict[str, rb.Doc] = {}
 _docs_lock = threading.Lock()
+_matter_docs: "OrderedDict[str, tuple[str, rb.Doc]]" = OrderedDict()   # mid -> (map_hash, doc), LRU
+MATTER_DOC_CACHE_CAP = 4
 _meta_cache: dict[tuple[str, str, str], object] = {}   # (scope, doc_id, field) -> value
 
 
@@ -120,7 +123,7 @@ def demo_available() -> bool:
 
 
 # Port of normalizeRefKey in app/web/src/lib/citations.tsx: keep the two in step.
-_REF_KEY = re.compile(r"^([A-Z]{1,3}:L?\d+[A-Za-z0-9.\-]*?|s{1,2} \d+[A-Z]{0,4}|\d{1,2}\.\d{3,4}(?:-\d+)?)(?=$|[\s(,;])")
+_REF_KEY = re.compile(r"^(D\d+:(?:Schedule|Annexure|Appendix) [A-Z0-9]+|D\d+(?::\d+(?:\.\d+)*)?(?=$|[\s(,;\]])|[A-Z]{1,3}:L?\d+[A-Za-z0-9.\-]*?|s{1,2} \d+[A-Z]{0,4}|\d{1,2}\.\d{3,4}(?:-\d+)?)(?=$|[\s(,;])")
 
 
 def normalize_ref_key(inner: str) -> str:
@@ -129,7 +132,66 @@ def normalize_ref_key(inner: str) -> str:
 _jobs: dict[str, dict] = {}
 
 
+MATTER_PREFIX = "matter:"
+
+
+def is_doc_handle(handle) -> bool:
+    return isinstance(handle, str) and (handle in DOC_IDS or handle.startswith(MATTER_PREFIX))
+
+
+def _matter_doc(handle: str) -> rb.Doc:
+    """A mapped client matter as a document, or ChatError with the status the plan's table gives."""
+    mid = handle[len(MATTER_PREFIX):]
+    if not matters.MATTER_ID.match(mid):
+        raise ChatError(HTTPStatus.BAD_REQUEST, "malformed document handle")
+    try:
+        with matters.lock(mid):
+            m = matters.get(mid)
+            ok, reason, status = matters.askable(m)
+    except matters.MatterError:
+        raise ChatError(HTTPStatus.NOT_FOUND, "Matter not found (it may have been deleted).") from None
+    if not ok:
+        raise ChatError(HTTPStatus(status), reason, mapStatus=m.get("map_status"))
+    h = m.get("map_hash")
+    with _docs_lock:
+        hit = _matter_docs.get(mid)
+        if hit is not None and hit[0] == h:
+            _matter_docs.move_to_end(mid)
+            return hit[1]
+    try:
+        with matters.lock(mid):
+            doc = rb.Doc.from_matter(matters.MATTERS_DIR / mid, m.get("name") or "Client matter", map_hash=h)
+    except rb.MatterCorrupt:
+        raise ChatError(HTTPStatus.UNPROCESSABLE_ENTITY, "Matter files are damaged: map again.") from None
+    doc.by_key = {}
+    for j, n in enumerate(doc.nodes):
+        doc.by_key.setdefault(n["key"].split("~")[0], j)
+    doc.handle = handle
+    with _docs_lock:
+        _matter_docs[mid] = (h, doc)
+        _matter_docs.move_to_end(mid)
+        while len(_matter_docs) > MATTER_DOC_CACHE_CAP:
+            _matter_docs.popitem(last=False)
+    return doc
+
+
+def forget_matter_doc(mid: str) -> None:
+    with _docs_lock:
+        _matter_docs.pop(mid, None)
+
+
+def matter_snapshot(handle: str) -> dict:
+    """What a chat keeps about its matter, so it stays displayable after the matter is deleted."""
+    m = matters.get(handle[len(MATTER_PREFIX):])
+    return {"matter_title": m.get("name"), "matter_chars": sum(f.get("chars", 0) for f in m.get("files", [])),
+            "matter_outbound_chars": m.get("outbound_chars"), "matter_mapped_at": m.get("mapped_at")}
+
+
 def get_doc(doc_id: str) -> rb.Doc:
+    if isinstance(doc_id, str) and doc_id.startswith(MATTER_PREFIX):
+        return _matter_doc(doc_id)
+    if doc_id not in DOC_IDS:
+        raise ChatError(HTTPStatus.BAD_REQUEST, "choose a document")
     with _docs_lock:
         if doc_id not in _docs:
             doc = rb.Doc(doc_id, "thes")
@@ -244,6 +306,8 @@ def item_detail(run: str, model: str, qid: str, scope: str = "workspace") -> dic
     base = {"run": run, "model": model, "id": qid, "question": q.get("question", ""), "doc": q.get("doc"),
             "doc_title": _doc_field(q["doc"], "title", scope) if known else q.get("doc"),
             "doc_chars": _doc_field(q["doc"], "chars", scope) if known else None}
+    if scope != "demo" and isinstance(q.get("doc"), str) and q["doc"].startswith(MATTER_PREFIX):
+        base.update(_matter_detail(q))
     if scope != "demo" and _is_chat(run) and (folder / "state.json").exists():
         st = chat.load_state(folder)
         first = st["sections"][0].get("build", {}) if st.get("sections") else {}
@@ -277,6 +341,24 @@ def item_detail(run: str, model: str, qid: str, scope: str = "workspace") -> dic
                       if k in build},
             "units": _count_forms(folder), "readers": readers, "followups": [], "active_job": None,
             "sent_total": sent}
+
+
+def _matter_detail(q: dict) -> dict:
+    """Title, size and what left the computer for a chat over a client matter: from the live matter,
+    else from the snapshot the chat kept when it started. Never fails for a deleted matter."""
+    live = None
+    mid = q["doc"][len(MATTER_PREFIX):]
+    if matters.MATTER_ID.match(mid):
+        try:
+            live = matter_snapshot(q["doc"])
+        except matters.MatterError:
+            live = None
+    def pick(k):
+        v = (live or {}).get(k)
+        return v if v is not None else q.get(k)
+    return {"doc_title": pick("matter_title") or "Client matter", "doc_chars": pick("matter_chars"),
+            "egress": {"kind": "matter", "outbound_chars": pick("matter_outbound_chars"),
+                       "mapped_at": pick("matter_mapped_at")}}
 
 
 def _count_forms(folder: Path) -> dict:
@@ -323,23 +405,28 @@ def _model_folder(model_name: str) -> str:
     return model_name.replace(":", "_").replace("/", "_")
 
 
-def start_job(doc_id: str, question: str, model_name: str) -> str:
-    """A new chat: the local model builds the first memo. Nothing leaves this computer."""
+def start_job(doc_id: str, question: str, model_name: str, doc: rb.Doc | None = None) -> str:
+    """A new chat: the local model builds the first memo. Nothing leaves this computer.
+    The document is loaded (and any refusal raised) before the job exists."""
+    is_matter = doc_id.startswith(MATTER_PREFIX)
+    if doc is None and is_matter:
+        doc = get_doc(doc_id)
+    extra = matter_snapshot(doc_id) if is_matter else None
     job_id, job, emit = _new_job()
     _jobs[job_id] = job
 
     def work():
         try:
-            doc = get_doc(doc_id)
+            d = doc or get_doc(doc_id)
             run = f"{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}-chat"
             qid = f"live-{job_id}"
             folder = RUNS / run / _model_folder(model_name) / qid
             folder.mkdir(parents=True, exist_ok=True)
             model = _local_model(model_name)
             model.trace_path = folder / "trace.jsonl"
-            emit("stage", stage="build", text=f"Local model {model_name} is reading {doc.title}")
-            memo = chat.start(model, doc, doc_id, question, folder, qid, model_name,
-                              log=lambda t: emit("log", text=t))
+            emit("stage", stage="build", text=f"Local model {model_name} is reading {d.title}")
+            memo = chat.start(model, d, doc_id, question, folder, qid, model_name,
+                              log=lambda t: emit("log", text=t), extra=extra)
             emit("stage", stage="memo", text=f"Memo ready: {len(memo):,} characters, {model.calls} local model "
                                              "calls. Nothing left this computer.")
             emit("done", run=run, model=folder.parent.name, id=qid)
@@ -384,8 +471,10 @@ def start_followup(run: str, model_folder: str, qid: str, message: str) -> str:
         raise ChatError(HTTPStatus.BAD_REQUEST, "write a follow-up first")
     q = _live_question(folder) or {}
     doc_id = q.get("doc")
-    if doc_id not in DOC_IDS:
+    if not is_doc_handle(doc_id):
         raise ChatError(HTTPStatus.BAD_REQUEST, "this chat's document is not available")
+    # A matter's refusals (deleted, stale, damaged) come back before any job exists.
+    doc = get_doc(doc_id) if doc_id.startswith(MATTER_PREFIX) else None
     key = str(folder)
     with _chat_lock:
         if key in _chat_active:
@@ -399,12 +488,12 @@ def start_followup(run: str, model_folder: str, qid: str, message: str) -> str:
             model_name = q.get("model") or config.local_model()
             model = _local_model(model_name)
             model.trace_path = folder / "trace.jsonl"
-            doc = get_doc(doc_id)
-            kind, _ = chat.classify(doc, message)
+            d = doc or get_doc(doc_id)
+            kind, _ = chat.classify(d, message)
             emit("stage", stage="followup", route=kind,
                  text=("Fetching the provisions you named" if kind == "fetch"
                        else f"Local model {model_name} is researching your follow-up"))
-            entry = chat.followup(model, doc, folder, message, log=lambda t: emit("log", text=t))
+            entry = chat.followup(model, d, folder, message, log=lambda t: emit("log", text=t))
             emit("followup", entry=entry)
             emit("done", run=run, model=model_folder, id=qid)
         except Exception as e:  # noqa: BLE001
@@ -629,8 +718,11 @@ class Handler(BaseHTTPRequestHandler):
                                   {"state": "unavailable", "model": "", "reason": "dictation is not loaded"})
             if parts[1] == "item" and len(parts) == 5 and all(_SAFE.match(p) for p in parts[2:]):
                 return self._json(item_detail(*parts[2:]))
-            if parts[1] == "source" and len(parts) == 4 and parts[2] in DOC_IDS:
-                return self._json(source(parts[2], parts[3]))
+            if parts[1] == "source" and len(parts) == 4 and is_doc_handle(parts[2]):
+                try:
+                    return self._json(source(parts[2], parts[3]))
+                except ChatError as e:
+                    return self._json({"error": e.message, **e.extra}, e.status)
             if parts[1] == "jobs" and len(parts) == 4 and parts[3] == "events":
                 return self._stream(parts[2])
         except SourceUnavailable as e:
@@ -795,6 +887,7 @@ class Handler(BaseHTTPRequestHandler):
     def _delete_matter(self, mid: str):
         matters.delete(mid)
         explorer.invalidate(mid)
+        forget_matter_doc(mid)
         return self._json({"deleted": mid})
 
     def _post_files(self, mid: str):
@@ -838,12 +931,12 @@ class Handler(BaseHTTPRequestHandler):
     def _post_ask(self):
         body = self._read_json_body()
         doc_id, question = body.get("doc"), str(body.get("question") or "").strip()
-        if doc_id not in DOC_IDS or not question:
+        if not is_doc_handle(doc_id) or not question:
             raise ChatError(HTTPStatus.BAD_REQUEST, "choose a document and write a question")
         model = str(body.get("model") or "").strip() or config.local_model()
         if not _SAFE.match(model):
             raise ChatError(HTTPStatus.BAD_REQUEST, "bad model name")
-        job = start_job(doc_id, question, model)
+        job = start_job(doc_id, question, model)   # a matter's refusals come back as HTTP statuses
         return self._json({"job": job}, HTTPStatus.ACCEPTED)
 
     def _post_followup(self, run: str, model: str, qid: str):

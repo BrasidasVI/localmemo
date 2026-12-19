@@ -118,7 +118,8 @@ class RoutesTest(DemoBase):
 
 class CitationParityTest(DemoBase):
     def test_regexes_are_verbatim_ports(self):
-        tsx = (ROOT / "app" / "web" / "src" / "lib" / "citations.tsx").read_text(encoding="utf-8")
+        lib = ROOT / "app" / "web" / "src" / "lib"
+        tsx = "".join((lib / f).read_text(encoding="utf-8") for f in ("refKeys.ts", "citations.tsx"))
         flat = re.sub(r"\s+", "", tsx)
         for name, pat in (("BRACKET_REF", bdb.BRACKET_REF), ("BARE_CORPS_REF", bdb.BARE_CORPS_REF),
                           ("BARE_FAR_REF", bdb.BARE_FAR_REF)):

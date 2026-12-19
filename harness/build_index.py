@@ -262,6 +262,14 @@ class Resolver:
         """'clause 9.1', 'cl 9.1', '9.1', 'Schedule 2', 'Annexure A', optionally 'Document 2 ...'.
         An explicit document wins; else the only document with that clause; else the one holding the
         reference's quote; else the referring document; else the first (noted)."""
+        km = re.match(r"^\s*\[?D(\d+)(?::\s*(.+?))?\]?\s*$", ref)
+        if km:                                   # the index's own keys: D2:9.1, D1:Schedule 2, D3
+            if not km.group(2):
+                return self.by_key.get(f"D{km.group(1)}")
+            sfx = km.group(2).strip()
+            sm = re.fullmatch(r"(Schedule|Annexure|Appendix)\s+([A-Za-z0-9]+)", sfx, re.I)
+            key = f"{sm.group(1).capitalize()} {sm.group(2).upper()}" if sm else sfx
+            return self.by_key.get(f"D{km.group(1)}:{key}")
         dm = re.search(r"\bDocument\s+(\d+)\b", ref, re.I)
         rest = ref[:dm.start()] + ref[dm.end():] if dm else ref
         sm = re.search(r"\b(Schedule|Annexure|Appendix)\s+([A-Z0-9]+)\b", rest, re.I)

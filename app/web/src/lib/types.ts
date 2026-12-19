@@ -88,6 +88,9 @@ export interface ItemDetail {
   /** Characters that left this computer for this item: 0 for a chat. */
   sent_total?: number;
   followup_hint?: string;
+  /** A chat over a client matter: the one approved redacted map that was sent to Savant. Fields are
+   * null when not recorded (chats from before this was kept). */
+  egress?: { kind: "matter"; outbound_chars: number | null; mapped_at: string | null };
 }
 
 export interface SourceText {

@@ -33,6 +33,16 @@ export function docShortName(doc: DocId | undefined): string {
   return DOC_SHORT_NAMES[doc] ?? doc;
 }
 
+/** True for a chat over a client matter (doc handle "matter:<id>"). */
+export function isMatterDoc(doc: DocId | undefined): boolean {
+  return typeof doc === "string" && doc.startsWith("matter:");
+}
+
+/** The name to show for an item's document: a client matter's own name, else the short name. */
+export function itemDocName(item: { doc: DocId; doc_title?: string }): string {
+  return isMatterDoc(item.doc) ? item.doc_title || "Client matter" : docShortName(item.doc);
+}
+
 export function docBadgeLabel(doc: DocId | undefined): string {
   if (!doc) return "Doc";
   return DOC_BADGE_LABELS[doc] ?? doc;

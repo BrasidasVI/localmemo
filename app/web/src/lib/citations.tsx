@@ -1,21 +1,10 @@
 import * as React from "react";
 import type { DocId } from "./types";
-
-// Bracketed references in memos and answers, e.g. [EE:212], [s 254SA], [16.505], [A:736(a)].
-const BRACKET_REF =
-  /\[((?:[A-Z]{1,3}:L?\d+[A-Za-z0-9.\-]*|s{1,2} \d+[A-Z]{0,4}|\d{1,2}\.\d{3,4}(?:-\d+)?)[^\]]{0,40})\]/g;
+import { BRACKET_REF, normalizeRefKey } from "./refKeys";
 
 // Unbracketed section numbers in answers, per document.
 const BARE_CORPS_REF = /\b(ss? )(\d{2,4}[A-Z]{0,4})(?=[\s(,.;:)\]]|$)/g;
 const BARE_FAR_REF = /(?<![\d.])(\d{1,2}\.\d{3,4}(?:-\d{1,4})?)(?=[\s(,.;:)\]]|$)/g;
-
-export function normalizeRefKey(inner: string): string {
-  const m = inner.match(
-    /^([A-Z]{1,3}:L?\d+[A-Za-z0-9.\-]*?|s{1,2} \d+[A-Z]{0,4}|\d{1,2}\.\d{3,4}(?:-\d+)?)(?=$|[\s(,;])/
-  );
-  if (!m) return inner;
-  return m[1].replace(/^ss /, "s ");
-}
 
 export function CitationButton({
   refKey,

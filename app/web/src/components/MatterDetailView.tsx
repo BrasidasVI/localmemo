@@ -288,14 +288,21 @@ export function MatterDetailView({
                 Review overrides
               </Button>
             )}
-            <Button
-              type="button"
-              onClick={() => onStartResearchInMatter(matter)}
-              className="shrink-0"
-            >
-              New research in this matter
-              <ArrowRightIcon data-icon="inline-end" />
-            </Button>
+            {matter.askable !== false ? (
+              <Button
+                type="button"
+                onClick={() => onStartResearchInMatter(matter)}
+                className="shrink-0"
+              >
+                New research in this matter
+                <ArrowRightIcon data-icon="inline-end" />
+              </Button>
+            ) : (
+              <span className="max-w-56 text-right text-xs text-muted-foreground">
+                {matter.askableReason ?? "Not mapped yet."} Prepare the matter below, then approve the map
+                to ask questions.
+              </span>
+            )}
           </div>
         </div>
 

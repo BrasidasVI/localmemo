@@ -25,6 +25,7 @@ import {
   type Scope,
 } from "@/lib/hash-route";
 import { reportUploads, useMattersStore, type Matter } from "@/lib/matters";
+import { matterHandle } from "@/lib/askTarget";
 import { useLocalSettings } from "@/lib/settings";
 import type { ReaderId, RunItemSummary } from "@/lib/types";
 
@@ -93,6 +94,7 @@ export function App() {
     remapMatter,
     approveMatter,
     discardReview,
+    refresh: refreshMatters,
   } = useMattersStore(scope === "workspace");
 
   const [viewingMatterId, setViewingMatterId] = React.useState<string | null>(
@@ -323,6 +325,10 @@ export function App() {
     setViewingMatterId(matter.id);
   }, []);
 
+  const handleOpenMatterById = React.useCallback((id: string) => {
+    setViewingMatterId(id);
+  }, []);
+
   const handleStartResearchInMatter = React.useCallback(
     (matter: Matter) => {
       setComposerMatterId(matter.id);
@@ -352,7 +358,7 @@ export function App() {
         name: input.name,
         matterNumber: input.matterNumber,
       });
-      setComposerMatterId(created.id);
+      // A new matter is not mapped yet, so it is not offered in the composer.
       setViewingMatterId(created.id);
       if (input.files.length > 0) {
         reportUploads(await addFiles(created.id, input.files, onUploaded));
@@ -429,8 +435,9 @@ export function App() {
   );
 
   const relatedMatterItems = React.useMemo(() => {
-    if (!viewingMatter?.docId) return [];
-    return allItems.filter((it) => it.doc === viewingMatter.docId).slice(0, 8);
+    if (!viewingMatter) return [];
+    const handle = matterHandle(viewingMatter);
+    return allItems.filter((it) => it.doc === handle).slice(0, 8);
   }, [viewingMatter, allItems]);
 
   const item = itemQuery.data;
@@ -602,6 +609,8 @@ export function App() {
               onSelectSample={handleSelectItem}
               onJobDone={handleJobDone}
               onOpenSetup={handleOpenSettings}
+              onOpenMatter={handleOpenMatterById}
+              onAskRefused={() => void refreshMatters()}
             />
           )}
         </div>

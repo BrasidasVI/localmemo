@@ -31,7 +31,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
-  docShortName,
+  itemDocName,
   fetchSource,
   formatDuration,
   formatModelName,
@@ -55,6 +55,16 @@ interface InspectorPanelProps {
   memoPct: string | null;
   /** Where source text is read from: the workspace, or the committed demo bundle. */
   scope?: Scope;
+}
+
+/** What left the computer for a chat over a client matter: one approved redacted map, nothing since. */
+function matterEgressText(e: { outbound_chars: number | null; mapped_at: string | null }): string {
+  const parts = [
+    e.outbound_chars != null ? `${formatNumber(e.outbound_chars)} chars` : "",
+    e.mapped_at ? new Date(e.mapped_at).toLocaleDateString() : "",
+  ].filter(Boolean);
+  return `One approved redacted map sent to Savant${parts.length ? ` (${parts.join(", ")})` : ""}. ` +
+    "Questions and follow-ups: 0 chars sent.";
 }
 
 export function InspectorPanel({
@@ -97,6 +107,7 @@ export function InspectorPanel({
   const estTokens = item.doc_chars ? Math.round(item.doc_chars / 4) : null;
   // Your own chats send nothing: the bars and the ledger then say so.
   const local = sentTotal === 0;
+  const matterEgress = item?.egress?.kind === "matter" ? item.egress : null;
   const pctNum =
     !local && item.doc_chars && item.doc_chars > 0
       ? Math.min(100, (item.memo.length / item.doc_chars) * 100)
@@ -247,14 +258,14 @@ export function InspectorPanel({
                 <AlertDescription>
                   Could not locate{" "}
                   <span className="font-mono">{sourceKey}</span> in{" "}
-                  {docShortName(item.doc)}.
+                  {itemDocName(item)}.
                 </AlertDescription>
               </Alert>
             ) : sourceQuery.data ? (
               <>
                 <div className="flex flex-col gap-1.5 border-b border-border pb-3">
                   <p className="font-mono text-[11px] text-muted-foreground">
-                    {sourceQuery.data.where || docShortName(item.doc)}
+                    {sourceQuery.data.where || itemDocName(item)}
                   </p>
                   <h3 className="font-serif text-base font-semibold leading-snug text-foreground">
                     {sourceQuery.data.key}
@@ -352,7 +363,7 @@ export function InspectorPanel({
                     <div className="flex items-center justify-between gap-1">
                       <span className="font-medium text-foreground">1. Map</span>
                       <span className="font-mono text-[10px] text-egress">
-                        Public · Once
+                        {matterEgress ? "Redacted · Once" : "Public · Once"}
                       </span>
                     </div>
                     <p className="text-[11px] text-muted-foreground">
@@ -561,17 +572,21 @@ export function InspectorPanel({
                 <div className="rounded-lg border border-border bg-card p-3">
                   <div className="flex items-center gap-1.5 font-medium text-foreground">
                     <ArrowUpRightIcon className="size-3.5" />
-                    Sent off this computer: nothing
+                    {matterEgress ? "Sent off this computer by this chat: nothing" : "Sent off this computer: nothing"}
                   </div>
                   <ul className="mt-1.5 flex list-disc flex-col gap-1 pl-4 text-[11.5px] leading-relaxed text-foreground">
                     <li>
                       0 characters sent — nothing left this computer. The local
                       model wrote the memo and answers your follow-ups here.
                     </li>
-                    <li>
-                      The map was built once, by Savant, from the public document,
-                      before you asked. Your question was not sent.
-                    </li>
+                    {matterEgress ? (
+                      <li>{matterEgressText(matterEgress)}</li>
+                    ) : (
+                      <li>
+                        The map was built once, by Savant, from the public document,
+                        before you asked. Your question was not sent.
+                      </li>
+                    )}
                   </ul>
                 </div>
               ) : (

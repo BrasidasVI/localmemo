@@ -55,7 +55,14 @@ A fresh clone has no `runs/` (git-ignored), so its own "Past research" starts em
     for public law, or the file and line for a client matter, and "Show in source" opens the text around the quote
     with it highlighted. Client quotes are located in your own files each time the view opens; nothing is sent
     anywhere (plan: `docs/plans/override-explorer.md`).
-  - Asking questions over a client matter is not wired yet (`app/web/BACKEND_TODO.md` §4).
+  - Asking: once a matter is mapped, `POST /api/ask` takes `{"doc": "matter:<id>", "question": …}` (plan:
+    `docs/plans/ask-own-matters.md`). The memo is built from the corpus frozen when Savant mapped it
+    (`matters/<id>/corpus.txt`, checked against `corpus.json`), by the local model only: no Savant call, and the
+    SubQ key is not used. A matter that cannot be asked is refused before any job starts: 400 for a malformed
+    handle, 404 if it does not exist, 409 while it is unmapped, waiting for approval, mapping, failed or changed
+    since its map (`askable`/`askableReason` on `GET /api/matters` say which), and 422 if its saved files are
+    damaged. Follow-ups and `GET /api/source/matter:<id>/<key>` (keys such as `D1:9.1`, `D2:Schedule 2`) work
+    the same way. A chat keeps the matter's name and map record, so it stays readable after the matter is deleted.
 
 ## Path to a desktop program
 
