@@ -43,8 +43,7 @@ This checklist tracks every backend capability that the redesigned UI in `app/we
   - Accept `matter_id` (covering both public authorities and client matters) instead of only `doc` in `DOC_IDS`.
   - Support optional ad-hoc file uploads on a single chat (creating an ephemeral local matter or prompting to save into a persistent matter so Savant only maps once).
   - Restore redacted placeholders locally before showing final research memos and source text to the user.
-- [ ] **Default reader configuration:**
-  - Since the Sonnet/Savant slider was removed from the user-facing UI, configure the default reader (and optional fallback) via server config/settings rather than requiring per-chat reader selection.
+- [x] **No readers in the product:** live questions are answered by the local model only (`harness/chat.py`); the evaluation readers moved to [localmemo-eval](https://github.com/BrasidasVI/localmemo-eval). The default local model comes from `LOCALMEMO_MODEL` in `.env`, else the hardware recommendation.
 
 ## 5. Source Citations Across Multi-File Matters
 
@@ -57,6 +56,6 @@ This checklist tracks every backend capability that the redesigned UI in `app/we
   - Persist default local Ollama model (`qwen3.5:4b`, `qwen3.5:9b`, etc.), local context window, and monthly spend alert cap on disk (e.g. `settings.json`, git-ignored) rather than browser `localStorage`.
   - Pass the configured `localModel` and `contextWindow` automatically into `POST /api/ask`.
 - [ ] **Savant API usage & spend ledger (`GET /api/usage`):**
-  - Log exact input/output/reasoning token counts and estimated USD cost for every SubQ Savant API call (mapping calls and optional reader calls) into a local append-only `runs/usage.jsonl` ledger.
-  - Surface month-to-date total spend, one-time mapping spend vs. memo-only query spend, and per-matter cost breakdown in `SettingsView.tsx`.
+  - Log exact input/output/reasoning token counts and estimated USD cost for every SubQ Savant API call (mapping calls only; research is local) into a local append-only `runs/usage.jsonl` ledger.
+  - Surface month-to-date total spend, one-time public-law mapping vs. client matter mapping, and per-matter cost breakdown in `SettingsView.tsx`.
   - Enforce optional soft/hard monthly spend alert cap before dispatching new Savant mapping calls.

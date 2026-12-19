@@ -126,6 +126,8 @@ def main(argv: list[str] | None = None) -> int:
     bm.choose_part_offsets(parts, bm.QuoteLocator(text))
     slices = bm.plan_slices(parts, bm.default_max_slices(len(text)), len(text))
 
+    import config  # .env, as the app reads it
+    config.load_env()
     key = os.environ.get("SUBQ_API_KEY")
     if not key:
         print("SUBQ_API_KEY is not set.", file=sys.stderr)

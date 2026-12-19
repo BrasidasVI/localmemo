@@ -20,7 +20,7 @@ This project (`localmemo`) is licensed under the MIT License (see [LICENSE](LICE
 
 ## 2. Public-Law Source Corpora
 
-The committed maps and indexes in `maps/` are derived from three publicly available legal corpora (the raw PDF/XML source files in `documents/` are not redistributed in this repository):
+The committed maps and indexes in `maps/` are derived from three publicly available legal corpora. Their plain text is redistributed in `documents/.extracted/` (format conversion only; see [documents/.extracted/README.md](documents/.extracted/README.md)). The original PDF/XML files are not redistributed.
 
 1. **Consolidated Appropriations Act, 2021 (Pub. L. 116-260; H.R. 133 enrolled bill)**
    - Source: U.S. Congress / U.S. Government Publishing Office (GovInfo).
@@ -31,7 +31,7 @@ The committed maps and indexes in `maps/` are derived from three publicly availa
 3. **Corporations Act 2001 (Cth), Compilation No. 149 (19 September 2026), Volumes 1–7**
    - Source: Commonwealth of Australia, Federal Register of Legislation (`https://www.legislation.gov.au`).
    - License: **Creative Commons Attribution 4.0 International (CC BY 4.0)** (`https://creativecommons.org/licenses/by/4.0/`).
-   - Attribution & changes notice: Contains material sourced from the Federal Register of Legislation © Commonwealth of Australia. The files `maps/corporations_act*.json` and `maps/corporations_act.report.md` are derived structural maps, cross-reference graphs, and term indexes generated from the Act; no endorsement by the Commonwealth of Australia is implied.
+   - Attribution & changes notice: Contains material sourced from the Federal Register of Legislation © Commonwealth of Australia. The file `documents/.extracted/corporations_act.txt` is the Act's text adapted by format conversion only (PDF to plain text). The files `maps/corporations_act*.json` and `maps/corporations_act.report.md` are derived structural maps, cross-reference graphs, and term indexes generated from the Act; no endorsement by the Commonwealth of Australia is implied.
 
 ---
 
@@ -46,7 +46,7 @@ The committed maps and indexes in `maps/` are derived from three publicly availa
 - `ctranslate2` (`4.9.3`) — MIT
 - `onnxruntime` (`1.32.0`) — MIT
 - `PyYAML` (`6.0.5`) — MIT
-- `av` (`19.1.0`) — BSD-3-Clause
+- `av` (`19.1.0`) — BSD-3-Clause. Its wheels bundle the FFmpeg libraries (LGPL-2.1-or-later), which dictation uses to decode browser audio; no system ffmpeg is needed.
 - `click` (`8.5.1`) — BSD-3-Clause
 - `numpy` (`2.5.5`) — BSD-3-Clause (with 0BSD/MIT/Zlib/CC0-1.0 components)
 - `protobuf` (`7.37.0`) — BSD-3-Clause

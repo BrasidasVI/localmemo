@@ -28,6 +28,7 @@ import type {
   RunGroup,
   RunItemSummary,
 } from "@/lib/types";
+import { activeModel, hasModel } from "@/lib/setupRows";
 import { cn } from "@/lib/utils";
 
 interface ChatSidebarProps {
@@ -42,6 +43,8 @@ interface ChatSidebarProps {
   clientMatters: Matter[];
   publicAuthorities: Matter[];
   env?: EnvironmentInfo;
+  /** The model picked in Settings ("" follows the server's default). */
+  localModel?: string;
   theme: "light" | "dark";
   onToggleTheme: () => void;
   onOpenSettings: () => void;
@@ -72,6 +75,7 @@ export function ChatSidebar({
   clientMatters,
   publicAuthorities,
   env,
+  localModel = "",
   theme,
   onToggleTheme,
   onOpenSettings,
@@ -95,8 +99,9 @@ export function ChatSidebar({
     return list;
   }, [runs, query]);
 
+  const model = env ? activeModel(env, localModel) : "";
   const localReady = Boolean(
-    env?.local_models.some((m) => m.startsWith("qwen3.5"))
+    env && env.ollama === "running" && hasModel(env.local_models, model)
   );
 
   return (
@@ -357,7 +362,9 @@ export function ChatSidebar({
           <TooltipContent side="top" align="start">
             <div className="flex flex-col gap-0.5 text-xs">
               <span>Local server only — full documents stay on this machine.</span>
-              <span>Local reader: {localReady ? "ready" : "offline"}</span>
+              <span>
+                Local model{model ? ` ${model}` : ""}: {localReady ? "ready" : "not ready (see Settings)"}
+              </span>
             </div>
           </TooltipContent>
         </Tooltip>

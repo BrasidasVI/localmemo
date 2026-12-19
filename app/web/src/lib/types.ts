@@ -53,6 +53,17 @@ export interface UnitStats {
   sections?: number;
 }
 
+/** One follow-up in a chat: what the user asked and the memo section the local pipeline added. */
+export interface FollowUp {
+  n: number;
+  message: string;
+  kind: "fetch" | "research";
+  requests: string[];
+  section_md: string;
+  created: string;
+  chars_sent: number;
+}
+
 export interface ItemDetail {
   run: string;
   model: string;
@@ -61,10 +72,22 @@ export interface ItemDetail {
   doc: DocId;
   doc_title?: string;
   doc_chars: number | null;
+  /** "chat": your own local chat. "evaluation": a recorded run with AI-reader rounds (read-only). */
+  kind?: "chat" | "evaluation";
+  /** The first memo, without follow-ups. */
   memo: string;
+  /** memo.md with every follow-up appended (what "Copy question + memo" copies). */
+  memo_full?: string;
   build: BuildStats;
   units: UnitStats;
+  /** Recorded evaluation readers only. Never present for a chat. */
   readers: Record<string, ReaderDetail>;
+  followups?: FollowUp[];
+  /** A follow-up job still running for this chat (reconnect to its events). */
+  active_job?: string | null;
+  /** Characters that left this computer for this item: 0 for a chat. */
+  sent_total?: number;
+  followup_hint?: string;
 }
 
 export interface SourceText {
@@ -80,10 +103,25 @@ export interface EnvDoc {
   title: string;
 }
 
+export interface Recommendation {
+  model: string | null;
+  reason: string;
+  accelerator: string;
+  memory_gb: number | null;
+}
+
 export interface EnvironmentInfo {
+  /** The model the server uses when the browser has not picked one. */
+  default_model: string;
+  recommendation: Recommendation;
+  model_sizes_gb: Record<string, number>;
+  ollama: "running" | "not_running";
   local_models: string[];
+  documents: { ready: boolean; missing: string[] };
+  /** A SubQ Savant API key is saved (only needed to map client matters). Never the key itself. */
   savant: boolean;
-  claude_cli: boolean;
+  /** A model download still running (reconnect to its events). */
+  active_pull_job: string | null;
   docs: EnvDoc[];
   /** True when the committed demo bundle is present and valid. */
   demo_available?: boolean;
@@ -92,20 +130,25 @@ export interface EnvironmentInfo {
 export interface AskJobPayload {
   doc: DocId;
   question: string;
-  readers: ReaderId[];
+  /** Left out to use the server's default model. */
   model?: string;
 }
 
 export interface JobEvent {
   t: number;
-  kind: "stage" | "log" | "egress" | "done" | "error";
+  kind: "stage" | "log" | "egress" | "done" | "error" | "followup" | "progress";
   stage?: string;
+  route?: "fetch" | "research";
   reader?: string;
   chars?: number;
   text?: string;
   run?: string;
   model?: string;
   id?: string;
+  entry?: FollowUp;
+  status?: string;
+  total?: number;
+  completed?: number;
 }
 
 /** Demo: what each reader finally said about one question, with its grade. */

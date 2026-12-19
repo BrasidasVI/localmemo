@@ -27,6 +27,8 @@ interface ChatHeaderProps {
   inspectorOpen: boolean;
   onToggleInspector: () => void;
   memoPct: string | null;
+  /** Characters that left this computer for this item (0 for your own chats). */
+  sentTotal: number;
   onOpenEgress: () => void;
 }
 
@@ -39,6 +41,7 @@ export function ChatHeader({
   inspectorOpen,
   onToggleInspector,
   memoPct,
+  sentTotal,
   onOpenEgress,
 }: ChatHeaderProps) {
   const handleCopyLink = async () => {
@@ -132,11 +135,17 @@ export function ChatHeader({
               >
                 <ShieldCheckIcon className="size-3.5" />
                 <span className="font-mono tabular-nums">
-                  {memoPct ? `${memoPct}% left machine` : "Memo only"}
+                  {sentTotal === 0
+                    ? "0 characters sent"
+                    : memoPct
+                      ? `Memo sent to readers (${memoPct}% of the document)`
+                      : "Memo sent to readers"}
                 </span>
               </TooltipTrigger>
               <TooltipContent side="bottom">
-                Inspect what stayed local vs. what was sent
+                {sentTotal === 0
+                  ? "Nothing left this computer. Inspect what stayed local"
+                  : "Inspect what stayed local vs. what was sent"}
               </TooltipContent>
             </Tooltip>
 

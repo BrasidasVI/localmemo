@@ -1,45 +1,44 @@
-# Savant Legal Research — local web app
+# LocalMemo — local web app
 
 The app runs on this computer only. It listens on 127.0.0.1, refuses requests that name any other host, and uses only the Python standard library.
 
 ## Start it
 
 ```bash
-cd ~/Documents/savant-legal-demo
+python3 install.py                        # once: .venv, Ollama check, model, optional Savant key
 .venv/bin/python app/server.py            # then open http://127.0.0.1:8765/
 ```
 
-To offer Savant as a reader, start the app with the key in its environment. The key is never shown or logged:
+The server reads `.env` itself at start-up (a variable already set in the shell wins), so there is no need to export it. **Settings → Setup** shows the same checklist as `install.py --check`: Ollama, the local model (it can download `qwen3.5:4b` or `qwen3.5:9b` through Ollama), the public-law text, and the Savant key, which it can save or remove. The key is written to `.env` with owner-only permissions and is never shown, logged or sent to the browser.
 
-```bash
-set -a && . ./.env && set +a && .venv/bin/python app/server.py
-```
-
-Live questions also need Ollama running with `qwen3.5:4b`. The Claude readers use the `claude` command-line tool.
+Live questions need Ollama running with the local model. The model is the one picked in Settings, else `LOCALMEMO_MODEL` from `.env`, else the one recommended for this computer's hardware.
 
 ## Demo data (no setup needed)
 
-A fresh clone has no `runs/` (git-ignored) and no extracted documents, so its own "Past research" starts empty. The launch screen therefore offers **Go to workspace** or **View demo data**, and the demo is always reachable from **Settings → Demo data** (with **Exit demo** in the banner and in Settings).
+A fresh clone has no `runs/` (git-ignored), so its own "Past research" starts empty. The launch screen therefore offers **Go to workspace** or **View demo data**, and the demo is always reachable from **Settings → Demo data** (with **Exit demo** in the banner and in Settings).
 
-- The demo is read-only: three worked examples on public law (memos, reader rounds, clickable sources) from the committed `demo/` bundle, served under `/api/demo/*` (GET only). In demo there are no live questions, client matters or dictation, and nothing from your workspace is shown.
+- The demo is read-only: three worked examples on public law (memos, evaluation reader rounds, clickable sources) from the committed `demo/` bundle, served under `/api/demo/*` (GET only). In demo there are no live questions, client matters or dictation, and nothing from your workspace is shown.
 - A demo view has its own address, for example `#scope=demo&item=<run>/<model>/<id>`.
 - Rebuild the bundle from the local runs with `.venv/bin/python scripts/build_demo_bundle.py`. It copies memos unchanged and pre-extracts the cited provisions into `demo/sources.json`; its citation patterns mirror `app/web/src/lib/citations.tsx`, so keep the two in step.
 - Tests: `tests/test_demo.py` (Python) and `app/web/tests/hash-route.test.mjs` (`node --test`, Node 22.18 or later).
 
 ## What it shows
 
-- **Past research:** every memo-dialogue run in `runs/`.
-  - If a later run re-read the same memo, that question appears once, with every reader's answer.
-  - Each view shows:
-    - the pipeline: map (Savant, once, public law), read (local model), verify and write (Python), readers;
-    - each reader's rounds, including what it asked for and what Python returned;
-    - the memo itself;
-    - what left the computer.
+- **Past research:** your chats (`runs/*-chat`), and any recorded evaluation runs (`runs/*-memo-dialogue`, made with
+  [localmemo-eval](https://github.com/BrasidasVI/localmemo-eval)).
+  - A chat shows the memo, then each follow-up and its answer. Each view also shows the pipeline (map by Savant,
+    once; read by the local model; verify and write by Python), the memo, and what left the computer: for a chat,
+    "0 characters sent".
+  - A recorded evaluation run also shows each evaluation reader's rounds, what it asked for and what Python returned.
+    If a later run re-read the same memo, that question appears once, with every reader's answer.
   - Every reference, such as [s 254WA] or 16.505, opens the source text.
   - Each view has its own address (`#item=<run>/<model>/<question>&tab=…&src=…`), so a demo can jump straight to it.
-- **Ask a question:** the local model builds a memo, then the chosen readers answer it.
-  - Progress streams live, including every outbound send and its size.
-  - The run is saved in `runs/` like any other.
+- **Ask a question:** the local model builds a memo on this computer. Nothing is sent anywhere.
+  - Progress streams live. The chat is saved in `runs/<stamp>-chat/` (`memo.md`, `state.json`, `followups.jsonl`).
+  - **Follow-ups:** name a provision or put a term in quotes, and Python fetches its exact text; ask anything else,
+    and the local model researches it and adds a section to the memo. A follow-up still running when the page is
+    reloaded is picked up again.
+  - **Copy question + memo** copies the question, the memo and its follow-ups, to paste into any chat app you choose.
 - **Client matters:** a private matter groups a client's case files (TXT, MD, PDF, DOCX, HTML, XML).
   - Files and their extracted text are kept in `matters/<id>/` (git-ignored) and never leave the machine.
   - "Redact and review" redacts every file on this machine (the matter's redaction list, patterns, and a local
@@ -65,30 +64,29 @@ The layers are kept apart so packaging later is a wrap, not a rewrite:
 
 1. **Engine:** `harness/`, plain Python.
 2. **Local server:** `app/server.py`, standard library only.
-3. **Interface:** `app/web/`, a Vite + React + shadcn/ui app (see `docs/ui-brief.md`). Its build, `app/web/dist/`, is served by the local server. Everything is bundled; the page loads nothing from other sites, so no outside script ever sees the private text. `app/static/` is the earlier plain-HTML page, used when no build exists.
+3. **Interface:** `app/web/`, a Vite + React + shadcn/ui app (see `docs/ui-brief.md`). Its build, `app/web/dist/`, is served by the local server. Everything is bundled; the page loads nothing from other sites, so no outside script ever sees the private text. If no build exists the server answers with a short JSON error.
 
 To package it:
 
 - Bundle steps 1–2 with PyInstaller (or a similar tool), and show step 3 in a native window (Tauri or Electron) instead of a browser.
-- The installer checks for Ollama and pulls the model.
+- `install.py` already checks for Ollama and pulls the model; a packaged installer would do the same.
 - Keys move from `.env` to the operating system's keychain.
-- The only internet use is:
-  - building a map of a public document (sent to Savant);
-  - reader calls, which carry memos only, redacted for private matters.
+- The only internet use is building a map (sent to Savant): of a public document, or of a client matter after its
+  redaction is reviewed. Questions, memos and follow-ups never leave the computer.
 
 
 ## Dictation
 
 Speak a question instead of typing it. Speech is transcribed on this computer by faster-whisper (`small.en`, CPU, about 640 MB of RAM, roughly real-time speed). No audio or text leaves the machine, nothing is saved, and dictated text is only put in the box: you still press Send.
 
-Install (once):
+Install (once): answer yes to the dictation question in `python3 install.py`, or run
 
 ```
 .venv/bin/pip install --only-binary=:all: -r requirements-dictation.txt
 .venv/bin/python scripts/install_dictation.py
 ```
 
-The installer shows the model (about 480 MB), where it is cached, and downloads only after you type `yes`. Without a terminal it downloads only if `LOCALMEMO_STT_ALLOW_DOWNLOAD=1` is set. The running server never downloads anything. `ffmpeg` must be installed.
+The installer shows the model (about 480 MB), where it is cached, and downloads only after you type `yes`. Without a terminal it downloads only if `LOCALMEMO_STT_ALLOW_DOWNLOAD=1` is set. The running server never downloads anything. Browser audio is decoded in memory by PyAV, which bundles the FFmpeg libraries it needs, so no `ffmpeg` program is required.
 
 - `--model base.en` on the installer, and `LOCALMEMO_STT_MODEL=base.en` on the server, use the smaller model (about 150 MB) if `small.en` is too slow.
 - `LOCALMEMO_DICTATION=off` hides the microphone button.

@@ -112,6 +112,8 @@ def main(argv=None) -> int:
     if args.redact_only:
         return 0
 
+    import config  # .env, as the app reads it
+    config.load_env()
     key = os.environ.get("SUBQ_API_KEY")
     if not key:
         print("SUBQ_API_KEY is not set.", file=sys.stderr)

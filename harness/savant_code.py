@@ -30,6 +30,8 @@ def main() -> None:
     out = Path(a.out_dir)
     out.mkdir(parents=True, exist_ok=True)
     import openai
+    import config  # .env, as the app reads it
+    config.load_env()
     key = os.environ.get("SUBQ_API_KEY")
     if not key:
         sys.exit("SUBQ_API_KEY is not set")

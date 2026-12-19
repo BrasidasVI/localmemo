@@ -55,7 +55,7 @@ In earlier pipeline iterations (`harness/run_local.py`, `harness/run_branches.py
 
 ## Stage 4 — Architectural Pivot: Verbatim Memo + Reader Dialogue
 
-We redesigned the pipeline (`harness/memo_pipeline.py` + `harness/memo_dialogue.py`) around a strict division of labor:
+We redesigned the pipeline (`harness/memo_pipeline.py` + `memo_dialogue.py`, the reader loop, which now lives in the evaluation repository [localmemo-eval](https://github.com/BrasidasVI/localmemo-eval)) around a strict division of labor:
 
 1. **Deterministic Python chooses what to read** using the Savant map's concepts and modifier links plus exact-wording hits from the question, splitting each candidate section at subsection boundaries into ~3,000-token slices.
 2. **Local Qwen 4B/9B fills one small fixed form per slice** in a fresh context: is this slice relevant, which exact words matter, which instances does it create (for listing questions), and what external provisions does it point to?
@@ -168,10 +168,10 @@ On 104 capitalised phrases ([samples/private/capitalised_truth.json](../samples/
 # 2. Launch local web UI (serves pre-built app/web/dist/ on 127.0.0.1:8765)
 .venv/bin/python app/server.py
 
-# 3. Re-run local redaction test (requires SUBQ_API_KEY + Ollama qwen3.5:4b)
-set -a && . ./.env && set +a
+# 3. Re-run local redaction test (requires SUBQ_API_KEY in .env + Ollama qwen3.5:4b; .env is read automatically)
 .venv/bin/python harness/map_private_test.py
 
-# 4. Run a memo dialogue against a committed public-law map (requires Ollama + reader key)
-.venv/bin/python harness/memo_dialogue.py --help
+# 4. Re-run the reader evaluation: clone https://github.com/BrasidasVI/localmemo-eval next to this repository
+#    (or set LOCALMEMO_PATH), then from that checkout:
+python harness/memo_dialogue.py --help
 ```

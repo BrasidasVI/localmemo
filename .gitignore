@@ -1,11 +1,19 @@
 .venv/
 .env
+.env.lock
+.env.*
 runs/
 !demo/runs/
 matters/
 __pycache__/
 .countersign/
-documents/
+documents/*
+!documents/.extracted/
+documents/.extracted/*
+!documents/.extracted/README.md
+!documents/.extracted/caa2021.txt
+!documents/.extracted/corporations_act.txt
+!documents/.extracted/far.txt
 staging/
 maps/.work/
 node_modules/
@@ -14,3 +22,6 @@ maps/*.log
 SubQ Contextmaxxing Contest.txt
 round2 candidate prompt.txt
 eval/chat answers.txt
+
+# TypeScript build cache
+app/web/tsconfig.tsbuildinfo

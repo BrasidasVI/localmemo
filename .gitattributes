@@ -1,0 +1,3 @@
+# The extracted law is committed byte for byte: the maps' indexes store character offsets into it,
+# so Git must never convert its line endings (Windows checkouts with core.autocrlf would shift them).
+documents/.extracted/*.txt -text

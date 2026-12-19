@@ -27,7 +27,7 @@ Build a new React app in **`app/web/`**. Model it on `~/Documents/daily-digest/a
 
 **How it runs:**
 - Dev: `pnpm dev` with Vite's `server.proxy` sending `/api` to `http://127.0.0.1:8765`. SSE needs to pass through the proxy unbuffered.
-- Production: `pnpm build` writes `app/web/dist/`. `app/server.py` already serves that folder when `dist/index.html` exists (it falls back to the old `app/static/` page). One origin, one port: no CORS.
+- Production: `pnpm build` writes `app/web/dist/`. `app/server.py` serves that folder (the old `app/static/` fallback page has since been removed). One origin, one port: no CORS.
 - **Routing must use the URL hash** (`#item=...`). The Python server only serves real files, so path routes such as `/item/x` would 404 on reload.
 
 Online use is fine: the lawyer will be connected anyway, since Savant needs the internet to map a new public document. The concern is **data privacy**:

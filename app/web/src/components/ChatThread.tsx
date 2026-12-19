@@ -1,5 +1,6 @@
 import * as React from "react";
 import {
+  ArrowUpIcon,
   ArrowUpRightIcon,
   ChevronDownIcon,
   ChevronRightIcon,
@@ -9,6 +10,7 @@ import {
   FileCheck2Icon,
   FileTextIcon,
   GlobeIcon,
+  Loader2Icon,
   LockIcon,
   MessageSquarePlusIcon,
   PlusIcon,
@@ -29,9 +31,11 @@ import {
   formatModelName,
   formatNumber,
   readerName,
+  startFollowUp,
 } from "@/lib/api";
 import { CitationButton, linkCitationsInText } from "@/lib/citations";
-import type { ItemDetail, ReaderId, ReaderRound } from "@/lib/types";
+import { buildCopyText } from "@/lib/copyText";
+import type { ItemDetail, JobEvent, ReaderId, ReaderRound } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 interface ChatThreadProps {
@@ -47,6 +51,87 @@ interface ChatThreadProps {
   onNewResearch: () => void;
   /** Label for the bottom button: "New research", or "Demo examples" in demo scope. */
   newResearchLabel?: string;
+  /** Your own chats take follow-ups; demo items and recorded evaluation runs are read-only. */
+  canFollowUp?: boolean;
+  /** Reload the item (after a follow-up finishes). */
+  onRefresh?: () => void;
+}
+
+interface ProgressLine {
+  kind: JobEvent["kind"];
+  text: string;
+}
+
+/** Ask the local model a follow-up, and follow its job until it ends. */
+function useFollowUp(item: ItemDetail | undefined, onRefresh?: () => void) {
+  const [running, setRunning] = React.useState(false);
+  const [pending, setPending] = React.useState<string | null>(null);
+  const [lines, setLines] = React.useState<ProgressLine[]>([]);
+  const esRef = React.useRef<EventSource | null>(null);
+
+  const follow = React.useCallback(
+    (job: string) => {
+      esRef.current?.close();
+      setRunning(true);
+      const es = new EventSource(`/api/jobs/${encodeURIComponent(job)}/events`);
+      esRef.current = es;
+      es.onmessage = (evt) => {
+        const data = JSON.parse(evt.data) as JobEvent;
+        if (data.kind === "done") {
+          es.close();
+          setRunning(false);
+          setPending(null);
+          setLines([]);
+          onRefresh?.();
+        } else if (data.kind === "error") {
+          es.close();
+          setRunning(false);
+          setLines((prev) => [...prev, { kind: "error", text: data.text || "The follow-up failed" }]);
+        } else if (data.text) {
+          setLines((prev) => [...prev, { kind: data.kind, text: data.text as string }]);
+        }
+      };
+      es.onerror = () => {
+        if (es.readyState === EventSource.CLOSED) setRunning(false);
+      };
+    },
+    [onRefresh]
+  );
+
+  // A different chat: drop the old one's job. Declared first, so that when an item loads, its reset runs
+  // before the reconnect below rather than closing the stream the reconnect just opened.
+  React.useEffect(() => {
+    esRef.current?.close();
+    esRef.current = null;
+    setRunning(false);
+    setPending(null);
+    setLines([]);
+  }, [item?.run, item?.model, item?.id]);
+
+  // After a reload, pick up a follow-up that is still running.
+  React.useEffect(() => {
+    if (item?.active_job && !esRef.current) follow(item.active_job);
+  }, [item?.active_job, follow]);
+
+  React.useEffect(() => () => esRef.current?.close(), []);
+
+  const send = React.useCallback(
+    async (message: string) => {
+      if (!item) return;
+      setPending(message);
+      setLines([]);
+      try {
+        const { job } = await startFollowUp(item.run, item.model, item.id, message);
+        follow(job);
+      } catch (err) {
+        setPending(null);
+        toast.error(err instanceof Error ? err.message : "Could not start the follow-up");
+      }
+    },
+    [item, follow]
+  );
+
+  return { running, pending, lines, send };
 }
 
 export function ChatThread({
@@ -61,9 +146,13 @@ export function ChatThread({
   onOpenEgress,
   onNewResearch,
   newResearchLabel = "New research",
+  canFollowUp = false,
+  onRefresh,
 }: ChatThreadProps) {
   const [questionExpanded, setQuestionExpanded] = React.useState(false);
   const [traceExpanded, setTraceExpanded] = React.useState(false);
+  const [draft, setDraft] = React.useState("");
+  const followUp = useFollowUp(item, onRefresh);
 
   // Reset collapse states when switching threads
   React.useEffect(() => {
@@ -114,14 +203,28 @@ export function ChatThread({
   const b = item.build || {};
   const u = item.units || {};
   const estTokens = item.doc_chars ? Math.round(item.doc_chars / 4) : null;
+  const isChat = item.kind === "chat" || Object.keys(item.readers).length === 0;
+  const local = sentTotal === 0;
+  const followups = item.followups ?? [];
 
-  const handleCopyAnswer = async (text: string) => {
+  const copy = async (text: string, what: string) => {
     try {
       await navigator.clipboard.writeText(text);
-      toast.success("Answer copied");
+      toast.success(`${what} copied`);
     } catch {
-      toast.error("Could not copy answer");
+      toast.error(`Could not copy ${what.toLowerCase()}`);
     }
+  };
+  const handleCopyAnswer = (text: string) => copy(text, "Answer");
+  const copyQuestionAndMemo = () =>
+    copy(buildCopyText({ question: item.question, memo: item.memo, followups }), "Question and memo");
+
+  const submitFollowUp = (e?: React.FormEvent) => {
+    e?.preventDefault();
+    const text = draft.trim();
+    if (!text || followUp.running) return;
+    setDraft("");
+    void followUp.send(text);
   };
 
   return (
@@ -177,11 +280,14 @@ export function ChatThread({
               <span className="truncate">
                 Built verified memo locally ({formatModelName(item.model)} ·{" "}
                 {formatNumber(u.units)} passages · {formatDuration(b.seconds)}) ·{" "}
-                <span className="font-mono text-egress">
-                  {formatNumber(item.memo.length)} chars
-                  {memoPct ? ` (${memoPct}%)` : ""}
-                </span>{" "}
-                sent
+                {local ? (
+                  <span className="font-mono text-local">0 characters sent — nothing left this computer</span>
+                ) : (
+                  <>
+                    <span className="font-mono text-egress">{formatNumber(sentTotal)} chars</span> sent to
+                    evaluation readers
+                  </>
+                )}
               </span>
               <ChevronRightIcon
                 className={cn(
@@ -230,7 +336,7 @@ export function ChatThread({
                     <span className="text-muted-foreground">
                       {" "}
                       — {formatNumber(item.memo.length)} chars of verbatim quotes
-                      &amp; checked topic labels ({memoPct ? `${memoPct}%` : "fraction"} of corpus)
+                      &amp; checked topic labels{memoPct ? ` (${memoPct}% of the document)` : ""}
                     </span>
                   </div>
                 </div>
@@ -254,14 +360,98 @@ export function ChatThread({
                     className="h-6 text-[11px]"
                   >
                     <ShieldCheckIcon data-icon="inline-start" />
-                    Inspect what left ({formatNumber(sentTotal)} chars)
+                    {local
+                      ? "Inspect what left (nothing)"
+                      : `Inspect what left (${formatNumber(sentTotal)} chars)`}
                   </Button>
                 </div>
               </div>
             )}
           </div>
 
-          {/* Reader Dialogue Rounds */}
+          {/* Your chat: the memo, then each follow-up the local model answered */}
+          {isChat && (
+            <article className="flex flex-col gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                <div className="flex items-center gap-2">
+                  <span
+                    aria-hidden="true"
+                    className="flex size-5 items-center justify-center rounded-full border border-border bg-card font-serif text-[11px] font-semibold text-foreground"
+                  >
+                    §
+                  </span>
+                  <span className="font-medium text-foreground">Research memo</span>
+                  <span>· {formatModelName(item.model)} on this computer</span>
+                </div>
+              </div>
+              <LegalMarkdown content={item.memo} doc={item.doc} onOpenSource={onOpenSource} />
+            </article>
+          )}
+
+          {isChat &&
+            followups.map((f) => (
+              <React.Fragment key={`followup-${f.n}`}>
+                <div className="flex justify-end">
+                  <div className="max-w-[88%] whitespace-pre-wrap rounded-2xl bg-bubble px-4 py-3 text-[14.5px] leading-relaxed text-foreground">
+                    {f.message}
+                  </div>
+                </div>
+                <article className="flex flex-col gap-3">
+                  <div className="text-xs text-muted-foreground">
+                    <span className="font-medium text-foreground">
+                      {f.kind === "fetch" ? "Fetched from the document" : "Researched locally"}
+                    </span>{" "}
+                    · {f.kind === "fetch" ? "exact text, found by Python" : formatModelName(item.model)}
+                  </div>
+                  <LegalMarkdown content={f.section_md} doc={item.doc} onOpenSource={onOpenSource} />
+                </article>
+              </React.Fragment>
+            ))}
+
+          {isChat && followUp.pending && (
+            <div className="flex justify-end">
+              <div className="max-w-[88%] whitespace-pre-wrap rounded-2xl bg-bubble px-4 py-3 text-[14.5px] leading-relaxed text-foreground">
+                {followUp.pending}
+              </div>
+            </div>
+          )}
+          {isChat && (followUp.running || followUp.lines.length > 0) && (
+            <div className="flex flex-col gap-1.5" role="status" aria-live="polite">
+              {followUp.running && (
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <Loader2Icon className="size-3.5 animate-spin text-local" />
+                  Working on your follow-up locally…
+                </div>
+              )}
+              <ol className="ml-1.5 flex flex-col gap-1 border-l border-border pl-4 font-mono text-xs">
+                {followUp.lines.slice(-8).map((l, i) => (
+                  <li key={i} className={cn(l.kind === "error" ? "text-destructive" : "text-muted-foreground")}>
+                    {l.text}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
+
+          {isChat && (
+            <div className="flex items-center gap-1">
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                onClick={copyQuestionAndMemo}
+                className="h-7 gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+              >
+                <CopyIcon data-icon="inline-start" />
+                Copy question + memo
+              </Button>
+              <span className="text-[11px] text-muted-foreground">
+                for a second opinion in any chat app you choose
+              </span>
+            </div>
+          )}
+
+          {/* Recorded evaluation: an AI reader (a stand-in for a lawyer) read the memo */}
           {rounds.map((round, idx) => {
             const hasRequests = (round.requests?.length ?? 0) > 0;
             const resolvedMap = new Map(
@@ -278,7 +468,7 @@ export function ChatThread({
                     <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
                       <MessageSquarePlusIcon className="size-3.5 text-citation" />
                       Round {round.round ?? idx + 1} ·{" "}
-                      {readerKey ? readerName(readerKey) : "Reader"} asked for{" "}
+                      Evaluation reader {readerKey ? readerName(readerKey) : ""} asked for{" "}
                       {round.requests.length} follow-up
                       {round.requests.length === 1 ? "" : "s"}
                     </span>
@@ -371,7 +561,7 @@ export function ChatThread({
                       §
                     </span>
                     <span className="font-medium text-foreground">
-                      {readerKey ? readerName(readerKey) : "Reader"}
+                      Evaluation reader: {readerKey ? readerName(readerKey) : "Reader"}
                     </span>
                     <span>· Round {round.round ?? idx + 1} · from memo alone</span>
                   </div>
@@ -458,14 +648,65 @@ export function ChatThread({
         </div>
       </div>
 
-      {/* Subtle docked bottom bar (preserves authentic chat silhouette) */}
+      {canFollowUp && isChat ? (
+        <div className="shrink-0 px-4 pb-3 pt-1">
+          <form
+            onSubmit={submitFollowUp}
+            className="mx-auto flex w-full max-w-[760px] flex-col gap-1.5 rounded-2xl border border-border bg-composer p-2.5 focus-within:border-ring"
+          >
+            <div className="flex items-end gap-2">
+              <textarea
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+                    e.preventDefault();
+                    submitFollowUp();
+                  }
+                }}
+                rows={2}
+                disabled={followUp.running}
+                placeholder="Ask a follow-up"
+                aria-label="Ask a follow-up"
+                className="min-w-0 flex-1 resize-none bg-transparent px-1.5 py-1 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground focus:outline-none disabled:opacity-60"
+              />
+              <Button
+                type="submit"
+                size="icon-sm"
+                disabled={!draft.trim() || followUp.running}
+                aria-label="Send follow-up"
+                className="shrink-0 rounded-xl"
+              >
+                {followUp.running ? <Loader2Icon className="animate-spin" /> : <ArrowUpIcon />}
+              </Button>
+            </div>
+            <div className="flex items-center justify-between gap-2 px-1.5 text-[11px] text-muted-foreground">
+              <span className="flex min-w-0 items-center gap-1.5">
+                <LockIcon className="size-3 shrink-0 text-local" />
+                <span className="truncate">
+                  {item.followup_hint ??
+                    "Name a provision or put a term in quotes to fetch it; ask anything else to research it."}
+                </span>
+              </span>
+              <button
+                type="button"
+                onClick={onNewResearch}
+                className="shrink-0 cursor-pointer font-medium text-foreground hover:underline"
+              >
+                {newResearchLabel}
+              </button>
+            </div>
+          </form>
+        </div>
+      ) : (
       <div className="shrink-0 px-4 pb-3 pt-1">
         <div className="mx-auto flex w-full max-w-[760px] items-center justify-between gap-3 rounded-2xl border border-border bg-composer px-4 py-2.5 text-xs text-muted-foreground">
           <div className="flex min-w-0 items-center gap-2">
             <LockIcon className="size-3.5 shrink-0 text-local" />
             <span className="truncate">
-              Archived research · Click any highlighted citation to read the
-              source provision locally
+              {isChat
+                ? "Click any highlighted citation to read the source provision locally"
+                : "Recorded evaluation run · Click any highlighted citation to read the source provision locally"}
             </span>
           </div>
           <Button
@@ -480,6 +721,7 @@ export function ChatThread({
           </Button>
         </div>
       </div>
+      )}
     </div>
   );
 }

@@ -309,6 +309,8 @@ def main(argv=None) -> int:
         client = fake_model.FakeClient(fake_model.dry_run_script())
         model = "fake-model"
     else:
+        import config  # .env, as the app reads it
+        config.load_env()
         key = os.environ.get("SUBQ_API_KEY")
         if not key:
             print("SUBQ_API_KEY is not set. Export it in your shell first.", file=sys.stderr)

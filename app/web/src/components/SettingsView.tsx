@@ -31,6 +31,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
+import { SetupCard } from "@/components/SetupCard";
 import {
   Table,
   TableBody,
@@ -70,20 +71,16 @@ const SAMPLE_SPEND_LEDGER = [
     costUsd: 2.97,
   },
   {
-    date: "Dec 14",
-    matter: "FAR · Subcontracting limits",
-    operation: "Memo-only reader (2 rounds)",
-    tokens: 4_215,
-    costUsd: 0.02,
-  },
-  {
     date: "Dec 13",
-    matter: "CAA 2021 · Persistent poverty",
-    operation: "Memo-only reader (2 rounds)",
-    tokens: 5_840,
-    costUsd: 0.03,
+    matter: "Client matter (redacted)",
+    operation: "Client matter map, after review",
+    tokens: 42_310,
+    costUsd: 0.06,
   },
 ];
+
+/** Value of the Select option that follows the server's recommendation. */
+const RECOMMENDED = "__recommended__";
 
 function DictationRow() {
   const d = useDictationStatus();
@@ -120,12 +117,12 @@ export function SettingsView({
 }: SettingsViewProps) {
   const inDemo = scope === "demo";
   const localModels = env?.local_models ?? [];
-  const ollamaOnline = localModels.length > 0;
+  const ollamaOnline = env?.ollama === "running";
   const totalSpend = SAMPLE_SPEND_LEDGER.reduce((s, r) => s + r.costUsd, 0);
   const mappingSpend = SAMPLE_SPEND_LEDGER.filter((r) =>
     r.operation.includes("map")
   ).reduce((s, r) => s + r.costUsd, 0);
-  const readerSpend = totalSpend - mappingSpend;
+  const clientSpend = totalSpend - mappingSpend;
   const budgetPct =
     settings.monthlyBudgetUsd > 0
       ? Math.min(100, (totalSpend / settings.monthlyBudgetUsd) * 100)
@@ -139,7 +136,7 @@ export function SettingsView({
             Settings
           </h2>
           <p className="text-xs text-muted-foreground">
-            Configure local on-device models and monitor Savant API spending.
+            Set up the local model, and see what Savant mapping has cost.
           </p>
         </div>
 
@@ -152,9 +149,9 @@ export function SettingsView({
                 Demo data
               </CardTitle>
               <CardDescription className="text-xs">
-                Three worked examples on public law, read-only: memos, reader
-                rounds and sources. Nothing in your workspace is shown or
-                changed.
+                Three worked examples on public law, read-only: memos,
+                evaluation reader rounds and sources. Nothing in your workspace
+                is shown or changed.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -168,6 +165,8 @@ export function SettingsView({
             </CardContent>
           </Card>
         )}
+
+        {!inDemo && env && <SetupCard env={env} picked={settings.localModel} />}
 
         {/* Section 1: Local Models */}
         <Card className="border-border bg-card shadow-2xs">
@@ -186,13 +185,13 @@ export function SettingsView({
                 }
               >
                 {ollamaOnline
-                  ? `${localModels.length} model${localModels.length === 1 ? "" : "s"} detected`
-                  : "Ollama offline"}
+                  ? `${localModels.length} model${localModels.length === 1 ? "" : "s"} installed`
+                  : "Ollama not running"}
               </Badge>
             </div>
             <CardDescription className="text-xs">
-              Reads mapped sections on this machine without sending full
-              documents off-device.
+              Reads the document, writes the memo and answers your follow-ups,
+              all on this computer.
             </CardDescription>
           </CardHeader>
 
@@ -204,10 +203,15 @@ export function SettingsView({
                     Default local model
                   </FieldLabel>
                   <Select
-                    value={settings.localModel}
+                    value={settings.localModel || RECOMMENDED}
                     onValueChange={(val) => {
                       if (!val) return;
-                      onUpdateSettings({ localModel: val });
+                      if (val === RECOMMENDED) {
+                        onUpdateSettings({ localModel: "", localModelExplicit: false });
+                        toast.success("Using the recommended model");
+                        return;
+                      }
+                      onUpdateSettings({ localModel: val, localModelExplicit: true });
                       toast.success(`Default local model set to ${val}`);
                     }}
                     disabled={!ollamaOnline}
@@ -220,6 +224,9 @@ export function SettingsView({
                     </SelectTrigger>
                     <SelectContent>
                       <SelectGroup>
+                        <SelectItem value={RECOMMENDED} className="font-mono text-xs">
+                          Recommended (server default: {env?.default_model ?? "…"})
+                        </SelectItem>
                         {localModels.map((m) => (
                           <SelectItem
                             key={m}
@@ -233,8 +240,9 @@ export function SettingsView({
                     </SelectContent>
                   </Select>
                   <FieldDescription>
-                    Qwen3.5 4B (~5–10 min on 8 GB GPU) or 9B (~30 min on 16 GB
-                    unified memory).
+                    {env?.recommendation.model
+                      ? `Recommended for this computer: ${env.recommendation.model} (${env.recommendation.reason}).`
+                      : "Qwen3.5 4B (~5–10 min on an 8 GB GPU) or 9B (~30 min on 16 GB unified memory)."}
                   </FieldDescription>
                 </Field>
 
@@ -319,7 +327,7 @@ export function SettingsView({
                   }
                 >
                   <KeyRoundIcon className="mr-1 size-3" />
-                  {env?.savant ? "SUBQ_API_KEY loaded" : "No API key in env"}
+                  {env?.savant ? "Savant key saved" : "No Savant key"}
                 </Badge>
                 <Badge variant="secondary" className="font-mono text-[10px]">
                   Preview data
@@ -327,8 +335,8 @@ export function SettingsView({
               </div>
             </div>
             <CardDescription className="text-xs">
-              Savant maps each corpus once; ongoing research runs locally so
-              recurring API spend stays minimal.
+              Savant maps each document once. Research and follow-ups run on
+              this computer and cost nothing.
             </CardDescription>
           </CardHeader>
 
@@ -361,13 +369,13 @@ export function SettingsView({
 
               <div className="rounded-lg border border-border bg-background/60 p-3">
                 <span className="text-[11px] text-muted-foreground">
-                  Memo-only queries
+                  Client matter maps
                 </span>
-                <div className="mt-1 font-mono text-xl font-semibold tabular-nums text-local">
-                  ${readerSpend.toFixed(2)}
+                <div className="mt-1 font-mono text-xl font-semibold tabular-nums text-foreground">
+                  ${clientSpend.toFixed(2)}
                 </div>
                 <span className="text-[10.5px] text-muted-foreground">
-                  99%+ read locally ($0)
+                  Research itself: $0, local
                 </span>
               </div>
             </div>

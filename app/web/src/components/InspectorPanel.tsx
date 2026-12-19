@@ -95,8 +95,10 @@ export function InspectorPanel({
   const b = item.build || {};
   const u = item.units || {};
   const estTokens = item.doc_chars ? Math.round(item.doc_chars / 4) : null;
+  // Your own chats send nothing: the bars and the ledger then say so.
+  const local = sentTotal === 0;
   const pctNum =
-    item.doc_chars && item.doc_chars > 0
+    !local && item.doc_chars && item.doc_chars > 0
       ? Math.min(100, (item.memo.length / item.doc_chars) * 100)
       : 0;
   const visualBarPct = pctNum > 0 ? Math.max(1.2, pctNum) : 0;
@@ -309,7 +311,9 @@ export function InspectorPanel({
                     <span className="text-local">
                       {(100 - pctNum).toFixed(2)}% local
                     </span>
-                    <span className="text-egress">{memoPct}% sent</span>
+                    <span className="text-egress">
+                      {local ? "0 characters sent" : `${memoPct}% sent`}
+                    </span>
                   </div>
                 </div>
               )}
@@ -328,8 +332,8 @@ export function InspectorPanel({
                   </span>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <span>Total sent to readers</span>
-                  <span className="font-mono tabular-nums text-egress">
+                  <span>{local ? "Sent off this computer" : "Total sent to evaluation readers"}</span>
+                  <span className={cn("font-mono tabular-nums", local ? "text-local" : "text-egress")}>
                     {formatNumber(sentTotal)} chars
                   </span>
                 </div>
@@ -390,12 +394,13 @@ export function InspectorPanel({
                   </div>
                 </div>
 
+                {!local && (
                 <div className="flex items-start gap-2">
                   <ArrowUpRightIcon className="mt-0.5 size-3.5 shrink-0 text-egress" />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-1">
                       <span className="font-medium text-foreground">
-                        4. Readers
+                        4. Evaluation readers
                       </span>
                       <span className="font-mono text-[10px] text-egress">
                         Memo only
@@ -406,6 +411,7 @@ export function InspectorPanel({
                     </p>
                   </div>
                 </div>
+                )}
               </div>
             </section>
 
@@ -437,8 +443,8 @@ export function InspectorPanel({
                 <span className="min-w-0 flex-1 truncate text-foreground">
                   what-left-this-computer
                 </span>
-                <span className="font-mono text-[10px] tabular-nums text-egress">
-                  {egressRows.length} calls
+                <span className={cn("font-mono text-[10px] tabular-nums", local ? "text-local" : "text-egress")}>
+                  {local ? "nothing" : `${egressRows.length} calls`}
                 </span>
               </button>
 
@@ -518,7 +524,9 @@ export function InspectorPanel({
                 </div>
                 <div className="flex justify-between font-mono text-[10.5px] tabular-nums">
                   <span className="text-egress">
-                    Memo: {formatNumber(item.memo.length)} ({memoPct}%)
+                    {local
+                      ? "Sent: 0"
+                      : `Memo: ${formatNumber(item.memo.length)} (${memoPct}%)`}
                   </span>
                   <span className="text-local">
                     Corpus: {formatNumber(item.doc_chars)}
@@ -549,10 +557,28 @@ export function InspectorPanel({
                 </ul>
               </div>
 
+              {local ? (
+                <div className="rounded-lg border border-border bg-card p-3">
+                  <div className="flex items-center gap-1.5 font-medium text-foreground">
+                    <ArrowUpRightIcon className="size-3.5" />
+                    Sent off this computer: nothing
+                  </div>
+                  <ul className="mt-1.5 flex list-disc flex-col gap-1 pl-4 text-[11.5px] leading-relaxed text-foreground">
+                    <li>
+                      0 characters sent — nothing left this computer. The local
+                      model wrote the memo and answers your follow-ups here.
+                    </li>
+                    <li>
+                      The map was built once, by Savant, from the public document,
+                      before you asked. Your question was not sent.
+                    </li>
+                  </ul>
+                </div>
+              ) : (
               <div className="rounded-lg border border-egress-border bg-egress-subtle/35 p-3">
                 <div className="flex items-center gap-1.5 font-medium text-egress">
                   <ArrowUpRightIcon className="size-3.5" />
-                  Sent to the readers
+                  Sent to the evaluation readers
                 </div>
                 <ul className="mt-1.5 flex list-disc flex-col gap-1 pl-4 text-[11.5px] leading-relaxed text-foreground">
                   <li>
@@ -568,6 +594,7 @@ export function InspectorPanel({
                   </li>
                 </ul>
               </div>
+              )}
             </div>
 
             {/* Transmission ledger */}
@@ -583,7 +610,7 @@ export function InspectorPanel({
               <Table>
                 <TableHeader>
                   <TableRow className="bg-muted/35 hover:bg-muted/35">
-                    <TableHead className="h-8 pl-3 text-[11px]">Reader</TableHead>
+                    <TableHead className="h-8 pl-3 text-[11px]">Evaluation reader</TableHead>
                     <TableHead className="h-8 text-[11px]">Rd</TableHead>
                     <TableHead className="h-8 text-[11px]">Payload</TableHead>
                     <TableHead className="h-8 pr-3 text-right text-[11px]">
@@ -615,7 +642,9 @@ export function InspectorPanel({
                         colSpan={4}
                         className="py-4 text-center text-xs text-muted-foreground"
                       >
-                        No reader rounds recorded.
+                        {local
+                          ? "0 characters sent — nothing left this computer."
+                          : "No reader rounds recorded."}
                       </TableCell>
                     </TableRow>
                   )}

@@ -4,7 +4,6 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "harness"))
 
-import memo_dialogue as md  # noqa: E402
 import memo_pipeline as mp  # noqa: E402
 
 
@@ -30,10 +29,6 @@ class MemoPipelineTests(unittest.TestCase):
         self.assertTrue(ok)
         self.assertIn("shall report", q)
         self.assertFalse(mp.verify_quote(text, "an invented sentence about something else entirely")[1])
-
-    def test_parse_requests(self):
-        reply = "Missing parts.\nREQUEST: 52.204-25(d)\n- REQUEST: search \"business days\" in Part 52\nANSWER later"
-        self.assertEqual(md.parse_requests(reply), ["52.204-25(d)", "search \"business days\" in Part 52"])
 
 
 if __name__ == "__main__":

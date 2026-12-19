@@ -1,7 +1,8 @@
 """Dictation: speech to text on this computer. Nothing here sends audio or text anywhere.
 
-The browser sends short WebM / Ogg / MP4 audio pieces to POST /api/dictation/transcribe. The system
-`ffmpeg` decodes them in memory (never to disk) and faster-whisper turns them into text on the CPU.
+The browser sends short WebM / Ogg / MP4 audio pieces to POST /api/dictation/transcribe. PyAV (the
+`av` package, which bundles FFmpeg's libraries) decodes them in memory, never to disk, and faster-whisper
+turns them into text on the CPU. No system ffmpeg is needed.
 
 Importing this module has no side effects: no thread, no environment change, no heavy import. A
 `DictationService` is created and started only from the server's startup entry point. The package
@@ -11,10 +12,9 @@ scripts/install_dictation.py.
 """
 from __future__ import annotations
 
+import io
 import os
 import re
-import shutil
-import subprocess
 import threading
 
 import dictation_models
@@ -28,14 +28,13 @@ DEMUXERS = {"audio/webm": "webm", "audio/ogg": "ogg", "audio/mp4": "mp4"}
 SAMPLE_RATE = 16000
 MAX_SECONDS = 200
 MIN_SAMPLES = 1600           # under 0.1 s
-FFMPEG_TIMEOUT = 30
+MAX_PACKETS = 50 * MAX_SECONDS * 2    # a corrupt stream cannot loop: ~50 packets/s is typical
 BUSY_WAIT = 20               # seconds a second request waits for the model
 NO_SPEECH_PROB = 0.6
 AVG_LOGPROB = -1.0
 
 R_NOT_DOWNLOADED = "model not downloaded; run scripts/install_dictation.py"
 R_NO_PACKAGE = "install the dictation extra (requirements-dictation.txt)"
-R_NO_FFMPEG = "ffmpeg not installed"
 R_UNKNOWN_MODEL = "unknown model name"
 R_LOAD_FAILED = "speech model failed to load"
 R_OFF = "turned off (LOCALMEMO_DICTATION=off)"
@@ -97,14 +96,13 @@ def _real_loader(repo_id: str):
 
 
 class DictationService:
-    def __init__(self, environ=None, which=shutil.which):
+    def __init__(self, environ=None):
         self._environ = os.environ if environ is None else environ
-        self._which = which
         self._lock = threading.Lock()
         self._state_lock = threading.Lock()
         self._model = None
         self._np = None
-        self._ffmpeg: str | None = None
+        self._av = None
         self.state = "unavailable"
         self.reason = "not started"
         self.model_name = dictation_models.DEFAULT
@@ -120,11 +118,11 @@ class DictationService:
             self.state, self.reason = state, reason
 
     # ------------------------------------------------------------ start
-    def start(self, loader=None, np_module=None) -> None:
+    def start(self, loader=None, np_module=None, av_module=None) -> None:
         """Run the start-up checks in order. The first that fails sets the state.
 
-        `loader(repo_id)` and `np_module` are for tests; the real ones are imported here, in the
-        server process only."""
+        `loader(repo_id)`, `np_module` and `av_module` are for tests; the real ones are imported here,
+        in the server process only."""
         env = self._environ
         if (env.get("LOCALMEMO_DICTATION") or "").strip().lower() == "off":
             return self._set("off", R_OFF)
@@ -132,9 +130,14 @@ class DictationService:
         if resolved is None:
             return self._set("unavailable", R_UNKNOWN_MODEL)
         self.model_name, repo_id = resolved
-        self._ffmpeg = self._which("ffmpeg")
-        if not self._ffmpeg:
-            return self._set("unavailable", R_NO_FFMPEG)
+        if av_module is None:
+            try:
+                import av as av_module
+            except Exception:  # noqa: BLE001 - any import problem means "not installed"
+                return self._set("unavailable", R_NO_PACKAGE)
+        # libav writes its own warnings to stderr and the libav.* loggers: keep both quiet.
+        av_module.logging.set_level(av_module.logging.PANIC)
+        self._av = av_module
         if loader is None:
             # Offline by default: the server never downloads. Set before huggingface_hub is imported.
             os.environ["HF_HUB_OFFLINE"] = "1"
@@ -168,23 +171,41 @@ class DictationService:
     def decode(self, body: bytes, content_type: str):
         """Audio bytes to float32 samples at 16 kHz, in memory only."""
         demuxer = DEMUXERS.get(content_type)
-        if demuxer is None or not self._ffmpeg:
+        av, np = self._av, self._np
+        if demuxer is None or av is None:
             raise DictationError(415, "unsupported audio type")
-        argv = [self._ffmpeg, "-nostdin", "-hide_banner", "-loglevel", "error",
-                "-protocol_whitelist", "pipe", "-f", demuxer, "-i", "pipe:0",
-                "-t", "200.5", "-vn", "-sn", "-dn", "-ac", "1", "-ar", str(SAMPLE_RATE),
-                "-f", "f32le", "pipe:1"]
+        chunks, samples, packets = [], 0, 0
+        limit = MAX_SECONDS * SAMPLE_RATE
         try:
-            proc = subprocess.run(argv, input=body, stdout=subprocess.PIPE,
-                                  stderr=subprocess.DEVNULL, timeout=FFMPEG_TIMEOUT)
-        except (subprocess.TimeoutExpired, OSError):
+            with av.open(io.BytesIO(body), mode="r", format=demuxer) as container:
+                if not container.streams.audio:
+                    raise DictationError(400, "no audio stream")
+                stream = container.streams.audio[0]
+                resampler = av.AudioResampler(format="flt", layout="mono", rate=SAMPLE_RATE)
+                for packet in container.demux(stream):
+                    packets += 1
+                    if packets > MAX_PACKETS:
+                        raise DictationError(400, "audio could not be read")
+                    for frame in packet.decode():
+                        for out in resampler.resample(frame):
+                            chunk = out.to_ndarray().reshape(-1)
+                            chunks.append(chunk)
+                            samples += len(chunk)
+                    if samples > limit:
+                        raise DictationError(413, "recording too long")
+                for out in resampler.resample(None):
+                    chunk = out.to_ndarray().reshape(-1)
+                    chunks.append(chunk)
+                    samples += len(chunk)
+        except DictationError:
+            raise
+        except (av.error.FFmpegError, ValueError, OSError, EOFError):
             raise DictationError(400, "audio could not be read") from None
-        if proc.returncode != 0 or len(proc.stdout) % 4 != 0:
-            raise DictationError(400, "audio could not be read")
-        audio = self._np.frombuffer(proc.stdout, self._np.float32)
-        if len(audio) > MAX_SECONDS * SAMPLE_RATE:
+        if samples > limit:
             raise DictationError(413, "recording too long")
-        return audio
+        if not chunks:
+            return np.zeros(0, dtype=np.float32)
+        return np.concatenate(chunks).astype(np.float32, copy=False)
 
     def transcribe(self, body: bytes, content_type: str) -> str:
         if self.state != "ready":

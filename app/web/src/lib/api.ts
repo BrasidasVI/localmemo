@@ -119,6 +119,40 @@ export function fetchSource(
   );
 }
 
+async function postJson<T>(url: string, body: unknown, method = "POST"): Promise<T> {
+  return fetchJson<T>(url, {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body ?? {}),
+  });
+}
+
+/** Ask the local model a follow-up in one of your chats. */
+export function startFollowUp(
+  run: string,
+  model: string,
+  id: string,
+  message: string
+): Promise<{ job: string }> {
+  return postJson<{ job: string }>(
+    `/api/chat/${encodeURIComponent(run)}/${encodeURIComponent(model)}/${encodeURIComponent(id)}/followup`,
+    { message }
+  );
+}
+
+/** Download a local model through Ollama (qwen3.5:4b or qwen3.5:9b). */
+export function startPull(model: string): Promise<{ job: string }> {
+  return postJson<{ job: string }>("/api/setup/pull", { model });
+}
+
+export function saveSavantKey(key: string): Promise<{ savant: boolean }> {
+  return postJson<{ savant: boolean }>("/api/setup/key", { key });
+}
+
+export function removeSavantKey(): Promise<{ savant: boolean }> {
+  return fetchJson<{ savant: boolean }>("/api/setup/key", { method: "DELETE" });
+}
+
 export function startAskJob(payload: AskJobPayload): Promise<{ job: string }> {
   return fetchJson<{ job: string }>("/api/ask", {
     method: "POST",

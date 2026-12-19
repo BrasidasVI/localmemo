@@ -45,7 +45,13 @@ CHARS_PER_TOKEN = 3.2                        # legal text, as in run_branches.py
 MAX_PROMPT_TOKENS = 3_200_000                # leaves >= 0.8M of the 4M window for output
 MAX_UPLOAD_BYTES = 50 * 1024 * 1024
 MAX_DOCX_XML_BYTES = 20 * 1024 * 1024
-DEFAULT_NAMES_MODEL = os.environ.get("SAVANT_NAMES_MODEL", "qwen3.5:4b")
+
+
+def names_model_name_default() -> str:
+    """The local model that finds names to redact: SAVANT_NAMES_MODEL, else the app's local model.
+    Resolved at call time, so a .env loaded after import (and the model install.py chose) apply."""
+    import config
+    return (os.environ.get("SAVANT_NAMES_MODEL") or "").strip() or config.local_model()
 
 CATEGORIES = ("Statute / Regulation", "Contract / Agreement", "Pleadings & Motions",
               "Discovery / Exhibits", "Research & Authorities")
@@ -618,12 +624,14 @@ def _usage_input_tokens(usage) -> int | None:
     return int(v) if isinstance(v, (int, float)) else None
 
 
-def ollama_names_model(name: str = DEFAULT_NAMES_MODEL, host: str | None = None):
+def ollama_names_model(name: str | None = None, host: str | None = None):
     """Production factory: probe Ollama without swallowing errors, then build the model."""
     import urllib.request
+    import config
     import run_branches as rb
     import run_local as rl
-    host = host or os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434")
+    name = name or names_model_name_default()
+    host = host or config.ollama_host()
     try:
         with urllib.request.urlopen(f"{host}/api/tags", timeout=5) as resp:
             names = {x.get("name") for x in json.load(resp).get("models", [])}
@@ -774,9 +782,10 @@ def _fail_message(exc: Exception) -> str:
 
 
 def run_prepare(mid: str, emit: Callable[..., None], names_model_factory: Callable[[], Any],
-                names_model_name: str = DEFAULT_NAMES_MODEL) -> None:
+                names_model_name: str | None = None) -> None:
     """Redact and check on this machine, then stop at 'awaiting_review'. Never calls Savant.
     begin_map() must have succeeded first. Always leaves ACTIVE clear."""
+    names_model_name = names_model_name or names_model_name_default()
     try:
         m = _load(mid)
         folder = _folder(mid)

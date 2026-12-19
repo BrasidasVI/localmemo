@@ -1,4 +1,6 @@
-"""Dictation: the speech service and its HTTP endpoints. The real ffmpeg is used; the Whisper model is fake.
+"""Dictation: the speech service and its HTTP endpoints. Real PyAV decoding; the Whisper model is fake.
+
+All test audio is made in memory with PyAV (no system ffmpeg, no committed fixtures).
 
 Run: .venv/bin/python -m unittest discover tests
 """
@@ -10,8 +12,6 @@ import io
 import json
 import logging
 import os
-import shutil
-import subprocess
 import sys
 import tempfile
 import threading
@@ -33,17 +33,59 @@ try:
 except Exception:  # noqa: BLE001
     HAVE_NUMPY = False
 
-FFMPEG = shutil.which("ffmpeg")
+try:
+    import av  # noqa: F401
+    HAVE_AV = True
+except Exception:  # noqa: BLE001
+    HAVE_AV = False
 SENTINEL_TEXT = "SENTINEL-7f3a-transcript"
 SENTINEL_AUDIO = b"SENTINEL-AUDIO"
 
 
-def make_audio(seconds: int, kind: str = "webm") -> bytes:
-    """A sine tone encoded in memory with the real ffmpeg."""
-    codec = ["-c:a", "libopus", "-b:a", "8k", "-f", "webm"] if kind == "webm" else \
-        ["-c:a", "aac", "-b:a", "16k", "-f", "mp4", "-movflags", "frag_keyframe+empty_moov"]
-    return subprocess.run([FFMPEG, "-v", "error", "-f", "lavfi", "-i", f"sine=d={seconds}", *codec, "pipe:1"],
-                          capture_output=True, check=True).stdout
+# (container, codec, options) per kind; the browser sends webm/opus, ogg/opus or mp4/aac.
+KINDS = {"webm": ("webm", "libopus", {}), "ogg": ("ogg", "libopus", {}), "mp4": ("mp4", "aac", {}),
+         "fmp4": ("mp4", "aac", {"movflags": "frag_keyframe+empty_moov"})}
+
+
+def make_audio(seconds: float, kind: str = "webm") -> bytes:
+    """A 440 Hz tone encoded in memory with PyAV."""
+    import numpy as np
+    fmt, codec, opts = KINDS[kind]
+    rate = 48000
+    buf = io.BytesIO()
+    with av.open(buf, "w", format=fmt, options=opts) as c:
+        stream = c.add_stream(codec, rate=rate)
+        stream.codec_context.layout = "mono"
+        stream.codec_context.bit_rate = 16000
+        size = stream.codec_context.frame_size or 960
+        total = int(rate * seconds)
+        for start in range(0, total, size):
+            n = min(size, total - start)
+            t = (np.arange(start, start + n) / rate).astype(np.float32)
+            frame = av.AudioFrame.from_ndarray((0.3 * np.sin(2 * np.pi * 440 * t)).reshape(1, -1),
+                                               format="flt", layout="mono")
+            frame.sample_rate = rate
+            for packet in stream.encode(frame):
+                c.mux(packet)
+        for packet in stream.encode(None):
+            c.mux(packet)
+    return buf.getvalue()
+
+
+def video_only() -> bytes:
+    """A webm with a video stream and no audio."""
+    import numpy as np
+    buf = io.BytesIO()
+    with av.open(buf, "w", format="webm") as c:
+        stream = c.add_stream("libvpx", rate=10)
+        stream.width, stream.height, stream.pix_fmt = 32, 32, "yuv420p"
+        for _ in range(3):
+            frame = av.VideoFrame.from_ndarray(np.zeros((32, 32, 3), dtype=np.uint8), format="rgb24")
+            for packet in stream.encode(frame):
+                c.mux(packet)
+        for packet in stream.encode(None):
+            c.mux(packet)
+    return buf.getvalue()
 
 
 class Seg:
@@ -83,6 +125,9 @@ def ready_service(model=None, environ=None):
     return svc, model
 
 
+FAKE_AV = mock.Mock()         # for state tests that never decode
+
+
 class EnvCase(unittest.TestCase):
     def setUp(self):
         self._env = dict(os.environ)
@@ -114,20 +159,36 @@ class ServiceStates(EnvCase):
         self.assertEqual(svc.status()["state"], "unavailable")
         self.assertEqual(svc.status()["reason"], dictation.R_UNKNOWN_MODEL)
 
-    def test_ffmpeg_missing_never_starts_the_loader(self):
-        svc = dictation.DictationService(environ={}, which=lambda name: None)
+    def test_av_missing_never_starts_the_loader(self):
+        svc = dictation.DictationService(environ={})
         loader = mock.Mock()
-        svc.start(loader=loader)
-        self.assertEqual(svc.status()["reason"], dictation.R_NO_FFMPEG)
+        with mock.patch.dict(sys.modules, {"av": None}):         # import av raises ImportError
+            svc.start(loader=loader, np_module=object())
+        self.assertEqual(svc.status()["reason"], dictation.R_NO_PACKAGE)
         loader.assert_not_called()
         self.assertIsNone(svc.thread)
+
+    def test_start_quiets_libav_logging(self):
+        fake_av = mock.Mock()
+        fake_av.logging.PANIC = 0
+        svc = dictation.DictationService(environ={})
+        svc.start(loader=lambda repo: FakeModel(), np_module=object(), av_module=fake_av)
+        svc.thread.join(5)
+        fake_av.logging.set_level.assert_called_once_with(0)
+
+    def test_import_needs_no_av(self):
+        import importlib
+        with mock.patch.dict(sys.modules, {"av": None, "numpy": None, "faster_whisper": None}):
+            mod = importlib.reload(dictation)
+            self.assertTrue(hasattr(mod, "DictationService"))
+        importlib.reload(dictation)
 
     def test_package_missing(self):
         svc = dictation.DictationService(environ={})
         real_import = builtins.__import__
 
         def fake_import(name, *a, **k):
-            if name in ("faster_whisper", "numpy"):
+            if name in ("faster_whisper", "numpy", "av"):
                 raise ImportError(name)
             return real_import(name, *a, **k)
 
@@ -141,7 +202,7 @@ class ServiceStates(EnvCase):
         def loader(repo):
             raise type("LocalEntryNotFoundError", (Exception,), {})("secret path /home/x")
 
-        svc.start(loader=loader, np_module=object())
+        svc.start(loader=loader, np_module=object(), av_module=FAKE_AV)
         svc.thread.join(5)
         self.assertEqual(svc.status()["state"], "unavailable")
         self.assertEqual(svc.status()["reason"], dictation.R_NOT_DOWNLOADED)
@@ -150,7 +211,7 @@ class ServiceStates(EnvCase):
     def test_loading_then_ready(self):
         gate = threading.Event()
         svc = dictation.DictationService(environ={})
-        svc.start(loader=lambda repo: (gate.wait(5), FakeModel())[1], np_module=object())
+        svc.start(loader=lambda repo: (gate.wait(5), FakeModel())[1], np_module=object(), av_module=FAKE_AV)
         self.assertEqual(svc.status()["state"], "loading")
         gate.set()
         svc.thread.join(5)
@@ -159,7 +220,7 @@ class ServiceStates(EnvCase):
     def test_model_is_loaded_with_the_allowlisted_repo(self):
         seen = []
         svc = dictation.DictationService(environ={"LOCALMEMO_STT_MODEL": "base.en"})
-        svc.start(loader=lambda repo: seen.append(repo) or FakeModel(), np_module=object())
+        svc.start(loader=lambda repo: seen.append(repo) or FakeModel(), np_module=object(), av_module=FAKE_AV)
         svc.thread.join(5)
         self.assertEqual(seen, ["Systran/faster-whisper-base.en"])
 
@@ -172,7 +233,7 @@ class ServiceStates(EnvCase):
         self.assertEqual(kwargs["device"], "cpu")
 
 
-@unittest.skipUnless(HAVE_NUMPY and FFMPEG, "needs numpy and ffmpeg")
+@unittest.skipUnless(HAVE_NUMPY and HAVE_AV, "needs numpy and av (requirements-dictation.txt)")
 class Transcribing(EnvCase):
     def test_text_and_arguments(self):
         svc, model = ready_service()
@@ -183,15 +244,23 @@ class Transcribing(EnvCase):
         self.assertFalse(kw["condition_on_previous_text"])
         self.assertEqual(kw["initial_prompt"], dictation.PROMPT)
 
+    def test_every_container_decodes_to_16k_mono_float32(self):
+        svc, _ = ready_service()
+        for kind, ctype in (("webm", "audio/webm"), ("ogg", "audio/ogg"), ("mp4", "audio/mp4"),
+                            ("fmp4", "audio/mp4")):
+            with self.subTest(kind=kind):
+                audio = svc.decode(make_audio(1, kind), ctype)
+                self.assertEqual(audio.ndim, 1)
+                self.assertEqual(str(audio.dtype), "float32")
+                self.assertAlmostEqual(len(audio) / dictation.SAMPLE_RATE, 1.0, delta=0.1)
+
     def test_fragmented_mp4(self):
         svc, _ = ready_service()
-        self.assertEqual(svc.transcribe(make_audio(1, "mp4"), "audio/mp4"), "Does the rule apply?")
+        self.assertEqual(svc.transcribe(make_audio(1, "fmp4"), "audio/mp4"), "Does the rule apply?")
 
     def test_too_short_returns_empty_without_the_model(self):
         svc, model = ready_service()
-        tiny = subprocess.run([FFMPEG, "-v", "error", "-f", "lavfi", "-i", "sine=d=0.05", "-c:a", "libopus",
-                               "-f", "webm", "pipe:1"], capture_output=True, check=True).stdout
-        self.assertEqual(svc.transcribe(tiny, "audio/webm"), "")
+        self.assertEqual(svc.transcribe(make_audio(0.05), "audio/webm"), "")
         self.assertEqual(model.calls, [])
 
     def test_over_200_seconds_is_413(self):
@@ -200,48 +269,38 @@ class Transcribing(EnvCase):
             svc.transcribe(make_audio(201), "audio/webm")
         self.assertEqual(cm.exception.status, 413)
 
-    def test_garbage_is_400_without_stderr_text(self):
+    def test_packet_cap_is_400(self):
+        svc, _ = ready_service()
+        with mock.patch.object(dictation, "MAX_PACKETS", 5):
+            with self.assertRaises(dictation.DictationError) as cm:
+                svc.decode(make_audio(1), "audio/webm")
+        self.assertEqual((cm.exception.status, cm.exception.message), (400, "audio could not be read"))
+
+    def test_no_audio_stream_is_400(self):
         svc, _ = ready_service()
         with self.assertRaises(dictation.DictationError) as cm:
-            svc.transcribe(b"this is not audio at all" * 20, "audio/webm")
+            svc.decode(video_only(), "audio/webm")
+        self.assertEqual((cm.exception.status, cm.exception.message), (400, "no audio stream"))
+
+    def test_garbage_is_400_without_stderr_text(self):
+        svc, _ = ready_service()
+        err = io.StringIO()
+        with mock.patch("sys.stderr", err):
+            with self.assertRaises(dictation.DictationError) as cm:
+                svc.transcribe(b"this is not audio at all" * 20, "audio/webm")
         self.assertEqual(cm.exception.status, 400)
         self.assertEqual(cm.exception.message, "audio could not be read")
+        self.assertEqual(err.getvalue(), "")
 
-    def test_odd_byte_count_is_400(self):
-        svc, _ = ready_service()
-        fake = subprocess.CompletedProcess([], 0, stdout=b"1234567")
-        with mock.patch.object(dictation.subprocess, "run", return_value=fake):
-            with self.assertRaises(dictation.DictationError) as cm:
-                svc.transcribe(b"x", "audio/webm")
-        self.assertEqual(cm.exception.status, 400)
-
-    def test_ffmpeg_timeout_is_400(self):
-        svc, _ = ready_service()
-        with mock.patch.object(dictation.subprocess, "run",
-                               side_effect=subprocess.TimeoutExpired("ffmpeg", 30)):
-            with self.assertRaises(dictation.DictationError) as cm:
-                svc.transcribe(b"x", "audio/webm")
-        self.assertEqual(cm.exception.status, 400)
-
-    def test_ffmpeg_argument_list(self):
-        svc, _ = ready_service()
-        captured = {}
-
-        def fake_run(argv, **kw):
-            captured.update(argv=argv, kw=kw)
-            return subprocess.CompletedProcess(argv, 0, stdout=b"\0" * 4 * 16000)
-
-        with mock.patch.object(dictation.subprocess, "run", fake_run):
-            svc.transcribe(b"x", "audio/webm")
-        argv = captured["argv"]
-        for flag in ("-nostdin", "-vn", "-sn", "-dn"):
-            self.assertIn(flag, argv)
-        self.assertEqual(argv[argv.index("-protocol_whitelist") + 1], "pipe")
-        self.assertEqual(argv[argv.index("-f") + 1], "webm")           # the forced demuxer
-        self.assertEqual(argv[argv.index("-t") + 1], "200.5")
-        self.assertEqual([a for a in argv if a.startswith("pipe:")], ["pipe:0", "pipe:1"])
-        self.assertIs(captured["kw"]["stderr"], subprocess.DEVNULL)
-        self.assertEqual(captured["kw"]["timeout"], 30)
+    def test_zero_frames_is_an_empty_array(self):
+        svc, model = ready_service()
+        # A recording cut off right after its header: an audio stream with no packets.
+        full = make_audio(1, "webm")
+        empty = full[:full.find(bytes.fromhex("1F43B675")) + 4]      # up to the first Cluster id
+        audio = svc.decode(empty, "audio/webm")
+        self.assertEqual(len(audio), 0)
+        self.assertEqual(svc.transcribe(empty, "audio/webm"), "")
+        self.assertEqual(model.calls, [])
 
     def test_never_two_transcriptions_at_once(self):
         model = FakeModel(delay=0.4)
@@ -276,7 +335,7 @@ class Hallucinations(unittest.TestCase):
         self.assertEqual(c("Okay, so what about the FAR threshold?"), "Okay, so what about the FAR threshold?")
         self.assertEqual(c("   "), "")
 
-    @unittest.skipUnless(HAVE_NUMPY and FFMPEG, "needs numpy and ffmpeg")
+    @unittest.skipUnless(HAVE_NUMPY and HAVE_AV, "needs numpy and av (requirements-dictation.txt)")
     def test_segments_with_no_speech_are_dropped(self):
         model = FakeModel([Seg("ghost words", no_speech_prob=0.9, avg_logprob=-1.5), Seg("real words")])
         svc, _ = ready_service(model)
@@ -286,7 +345,7 @@ class Hallucinations(unittest.TestCase):
         self.assertEqual(svc2.transcribe(make_audio(1), "audio/webm"), "unsure but speech")
 
 
-@unittest.skipUnless(HAVE_NUMPY and FFMPEG, "needs numpy and ffmpeg")
+@unittest.skipUnless(HAVE_NUMPY and HAVE_AV, "needs numpy and av (requirements-dictation.txt)")
 class Http(EnvCase):
     """The real request handler on a real socket, with a fake model."""
 

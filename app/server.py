@@ -1,15 +1,17 @@
-"""Savant legal research: local web app.
+"""LocalMemo: local web app.
 
 Runs on this machine only (127.0.0.1). Standard library only, so it can later be packaged as a desktop
-program without a dependency tree. Two modes:
+program without a dependency tree.
 
-- Replay: browse finished memo-dialogue runs in runs/ (question, how the memo was built, the memo with
-  every cited provision clickable to its source text, each reader's rounds, and what was sent out).
-- Live: ask a new question; the local model builds the memo and the chosen readers answer, with progress
-  streamed to the page. Live runs are saved in runs/ like any other and appear in Replay.
+- Chat: ask a question about a document; the local model builds a research memo, then answers follow-ups
+  (fetching named provisions or quoted terms, or researching a new question). Nothing is sent anywhere.
+  Chats are saved in runs/<stamp>-chat/ and listed with past research.
+- Past research also lists earlier evaluation runs (runs/*-memo-dialogue), whose recorded AI-reader rounds
+  are shown read-only. The code that ran those readers lives in the localmemo-eval repo.
+- Client matters: the only path that calls a cloud model (Savant maps the redacted files, after review).
 
 Start:  .venv/bin/python app/server.py [--port 8765]
-For the Savant reader, start it with SUBQ_API_KEY in the environment (e.g. set -a; . ./.env; set +a).
+Settings such as SUBQ_API_KEY and LOCALMEMO_MODEL are read from .env (see install.py).
 """
 from __future__ import annotations
 
@@ -18,7 +20,6 @@ import json
 import os
 import queue
 import re
-import shutil
 import sys
 import threading
 import time
@@ -31,17 +32,23 @@ from urllib.parse import parse_qs, unquote, urlparse
 
 ROOT = Path(__file__).resolve().parent.parent
 _APP = Path(__file__).resolve().parent
-# The built React app (app/web/dist) wins when it exists; app/static is the old page.
-STATIC = _APP / "web" / "dist" if (_APP / "web" / "dist" / "index.html").is_file() else _APP / "static"
+STATIC = _APP / "web" / "dist"     # the built React app (committed)
 RUNS = ROOT / "runs"
 DEMO = ROOT / "demo"   # committed, read-only worked examples (scripts/build_demo_bundle.py)
 sys.path.insert(0, str(ROOT / "harness"))
 
+import config  # noqa: E402
+
+config.load_env()     # before the other harness modules read os.environ
+
+import build_map as bm  # noqa: E402
+import chat  # noqa: E402
 import explorer  # noqa: E402
+import hardware  # noqa: E402
 import matters  # noqa: E402
-import memo_dialogue as md  # noqa: E402
 import memo_pipeline as mp  # noqa: E402
 import run_branches as rb  # noqa: E402
+import run_local as rl  # noqa: E402
 
 # Dictation is optional: a broken or missing import never stops the server.
 sys.path.insert(0, str(_APP))
@@ -58,7 +65,10 @@ NAMES_MODEL_FACTORY = None
 
 DOC_IDS = ("caa2021", "corporations_act", "far")
 QUESTION_FILES = ("local_questions.json", "fresh_questions.json")
-READERS = ("sonnet", "savant", "opus")
+# Recorded evaluation runs (runs/*-memo-dialogue and demo/) may hold these readers' rounds. They are only
+# read and shown; a new question never goes to a reader.
+RECORDED_READERS = ("sonnet", "savant", "opus")
+PULL_MODELS = ("qwen3.5:4b", "qwen3.5:9b")
 _SAFE = re.compile(r"^[A-Za-z0-9._:\-]+$")
 
 _docs: dict[str, rb.Doc] = {}
@@ -141,28 +151,35 @@ def all_questions() -> dict[str, dict]:
     return out
 
 
+def _is_chat(run: str) -> bool:
+    return run.endswith("-chat")
+
+
 def list_runs(scope: str = "workspace") -> list[dict]:
-    """Every memo-dialogue run folder with its question folders, newest first.
+    """Every chat and recorded evaluation run with its question folders, newest first.
     In the demo scope: the demo bundle only, in manifest order, each item with its title and summary."""
     root = runs_root(scope)
     questions = all_questions()
+    folders = list(root.glob("*-memo-dialogue")) + ([] if scope == "demo" else list(root.glob("*-chat")))
     runs = []
-    for run in sorted(root.glob("*-memo-dialogue"), reverse=True):
+    for run in sorted(folders, key=lambda r: r.name, reverse=True):
         items = []
         for memo in sorted(run.glob("*/*/memo.md")):
             qid, model = memo.parent.name, memo.parent.parent.name
-            readers = [r for r in READERS if (memo.parent / f"{r}.md").exists()]
+            readers = [r for r in RECORDED_READERS if (memo.parent / f"{r}.md").exists()]
             q = questions.get(qid) or _live_question(memo.parent)
-            if not readers or not q:
+            if not q or (not readers and not _is_chat(run.name)):
                 continue
             items.append({"run": run.name, "model": model, "id": qid, "doc": q["doc"],
                           "question": q["question"], "set": q.get("set", "live"), "readers": readers})
         if items:
             runs.append({"run": run.name, "items": items})
-    # One entry per memo: a later run that re-read the same memo (memo_dialogue --reuse) adds its
-    # readers to the run that built it.
+    # One entry per memo: a later evaluation run that re-read the same memo adds its readers to the run
+    # that built it. Chats are never merged.
     seen: dict[tuple, dict] = {}
     for run in reversed(runs):
+        if _is_chat(run["run"]):
+            continue
         keep = []
         for it in run["items"]:
             k = (it["id"], it["model"], _memo_hash(root / it["run"] / it["model"] / it["id"]))
@@ -223,11 +240,25 @@ def item_detail(run: str, model: str, qid: str, scope: str = "workspace") -> dic
     if not (folder / "memo.md").exists():
         raise KeyError(qid)
     q = all_questions().get(qid) or _live_question(folder) or {}
+    known = q.get("doc") in DOC_IDS
+    base = {"run": run, "model": model, "id": qid, "question": q.get("question", ""), "doc": q.get("doc"),
+            "doc_title": _doc_field(q["doc"], "title", scope) if known else q.get("doc"),
+            "doc_chars": _doc_field(q["doc"], "chars", scope) if known else None}
+    if scope != "demo" and _is_chat(run) and (folder / "state.json").exists():
+        st = chat.load_state(folder)
+        first = st["sections"][0].get("build", {}) if st.get("sections") else {}
+        return {**base, "kind": "chat", "memo": chat.first_memo(folder, st),
+                "memo_full": (folder / "memo.md").read_text(encoding="utf-8"),
+                "build": {k: first.get(k) for k in ("listing", "seconds", "calls", "sections_read", "timed_out")
+                          if k in first},
+                "units": chat.units(st), "readers": {}, "followups": chat.read_followups(folder),
+                "active_job": _chat_active.get(str(folder)), "sent_total": 0,
+                "followup_hint": chat.FOLLOWUP_HINT}
     memo = (folder / "memo.md").read_text(encoding="utf-8")
     result = load_results(run, scope).get((model, qid), {})
     build = result.get("build", {})
     readers = {}
-    for r in READERS:
+    for r in RECORDED_READERS:
         for f in sibling_folders(run, model, qid, scope):
             if (f / f"{r}.md").exists():
                 break
@@ -240,13 +271,12 @@ def item_detail(run: str, model: str, qid: str, scope: str = "workspace") -> dic
                                   "requests": x.get("requests") or [],
                                   "resolved": x.get("resolved") or [],
                                   "reply": x.get("reply", "")} for x in rounds]}
-    known = q.get("doc") in DOC_IDS
-    return {"run": run, "model": model, "id": qid, "question": q.get("question", ""), "doc": q.get("doc"),
-            "doc_title": _doc_field(q["doc"], "title", scope) if known else q.get("doc"),
-            "doc_chars": _doc_field(q["doc"], "chars", scope) if known else None, "memo": memo,
+    sent = sum(int(x.get("prompt_chars") or 0) for rd in readers.values() for x in rd["rounds"])
+    return {**base, "kind": "evaluation", "memo": memo, "memo_full": memo,
             "build": {k: build.get(k) for k in ("listing", "seconds", "calls", "sections_read", "timed_out")
                       if k in build},
-            "units": _count_forms(folder), "readers": readers}
+            "units": _count_forms(folder), "readers": readers, "followups": [], "active_job": None,
+            "sent_total": sent}
 
 
 def _count_forms(folder: Path) -> dict:
@@ -285,68 +315,156 @@ def source(doc_id: str, key: str) -> dict:
 
 # ---------------------------------------------------------------- live jobs
 
-def start_job(doc_id: str, question: str, readers: list[str], model_name: str) -> str:
-    job_id = uuid.uuid4().hex[:12]
-    events: queue.Queue = queue.Queue()
-    job = {"id": job_id, "events": events, "history": [], "done": False}
-    _jobs[job_id] = job
+def _local_model(model_name: str) -> rb.Model:
+    return rb.Model(model_name, config.ollama_host(), 65536, show_fn=rl.ollama_show)
 
-    def emit(kind: str, **data):
-        ev = {"t": round(time.time(), 2), "kind": kind, **data}
-        job["history"].append(ev)
-        events.put(ev)
+
+def _model_folder(model_name: str) -> str:
+    return model_name.replace(":", "_").replace("/", "_")
+
+
+def start_job(doc_id: str, question: str, model_name: str) -> str:
+    """A new chat: the local model builds the first memo. Nothing leaves this computer."""
+    job_id, job, emit = _new_job()
+    _jobs[job_id] = job
 
     def work():
         try:
-            client = None
-            if "savant" in readers:
-                key = os.environ.get("SUBQ_API_KEY")
-                if not key:
-                    raise RuntimeError("The Savant reader needs SUBQ_API_KEY in the server's environment.")
-                import openai
-                client = openai.OpenAI(api_key=key, base_url=md.mj.bm.BASE_URL, max_retries=0, timeout=3600)
             doc = get_doc(doc_id)
-            run = f"{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}-memo-dialogue"
-            model = rb.Model(model_name, os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434"), 65536,
-                             show_fn=md.rl.ollama_show)
+            run = f"{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}-chat"
             qid = f"live-{job_id}"
-            folder = RUNS / run / model_name.replace(":", "_").replace("/", "_") / qid
+            folder = RUNS / run / _model_folder(model_name) / qid
             folder.mkdir(parents=True, exist_ok=True)
-            (folder / "question.json").write_text(json.dumps({"id": qid, "doc": doc_id, "question": question,
-                                                              "set": "live"}), encoding="utf-8")
+            model = _local_model(model_name)
             model.trace_path = folder / "trace.jsonl"
             emit("stage", stage="build", text=f"Local model {model_name} is reading {doc.title}")
-            log = lambda s: emit("log", text=s)  # noqa: E731
-            state = mp.build(model, doc, question, log=log)
-            memo = mp.render(doc, question, state)
-            (folder / "memo.md").write_text(memo, encoding="utf-8")
-            emit("stage", stage="memo", text=f"Memo ready: {len(memo):,} characters, {state['calls']} local "
-                                             f"model calls, {state['seconds']} s")
-            q = {"id": qid, "question": question}
-            result = {"id": qid, "model": model_name, "memo_chars": len(memo),
-                      "build": {k: v for k, v in state.items() if k != "forms"}}
-            original_ask = md.ask
-
-            def logged_ask(reader, client_, prompt):
-                emit("egress", reader=reader, chars=len(prompt),
-                     text=f"Sent to {reader}: {len(prompt):,} characters (memo and supplements only)")
-                return original_ask(reader, client_, prompt)
-
-            md.ask = logged_ask
-            try:
-                for reader in readers:
-                    emit("stage", stage="reader", text=f"{reader} is reading the memo")
-                    result[reader] = md.dialogue(reader, client, model, doc, q, memo, state, folder, log)
-            finally:
-                md.ask = original_ask
-            mp.save(folder / "forms.json", {"forms": [{k: v for k, v in f.items() if k != "text"}
-                                                      for f in state["forms"]]})
-            with (RUNS / run / "results.jsonl").open("a", encoding="utf-8") as fh:
-                fh.write(json.dumps(result, ensure_ascii=False, default=str) + "\n")
+            memo = chat.start(model, doc, doc_id, question, folder, qid, model_name,
+                              log=lambda t: emit("log", text=t))
+            emit("stage", stage="memo", text=f"Memo ready: {len(memo):,} characters, {model.calls} local model "
+                                             "calls. Nothing left this computer.")
             emit("done", run=run, model=folder.parent.name, id=qid)
         except Exception as e:  # report every failure to the page
             emit("error", text=f"{type(e).__name__}: {e}")
         finally:
+            job["done"] = True
+
+    threading.Thread(target=work, daemon=True).start()
+    return job_id
+
+
+_chat_active: dict[str, str] = {}      # chat folder -> running follow-up job id
+_chat_lock = threading.Lock()
+
+
+class ChatError(Exception):
+    def __init__(self, status: HTTPStatus, message: str, **extra):
+        super().__init__(message)
+        self.status, self.message, self.extra = status, message, extra
+
+
+def chat_folder(run: str, model: str, qid: str) -> Path:
+    """The folder of a chat that may take follow-ups. Demo items and recorded evaluation runs are
+    read-only (403)."""
+    if not all(_SAFE.match(x) and x not in (".", "..") for x in (run, model, qid)):
+        raise ChatError(HTTPStatus.BAD_REQUEST, "bad path")
+    if not _is_chat(run):
+        raise ChatError(HTTPStatus.FORBIDDEN, "only your own chats take follow-ups")
+    folder = (RUNS / run / model / qid).resolve()
+    if RUNS.resolve() not in folder.parents:
+        raise ChatError(HTTPStatus.FORBIDDEN, "only your own chats take follow-ups")
+    if not (folder / "state.json").is_file():
+        raise ChatError(HTTPStatus.NOT_FOUND, "chat not found")
+    return folder
+
+
+def start_followup(run: str, model_folder: str, qid: str, message: str) -> str:
+    folder = chat_folder(run, model_folder, qid)
+    message = message.strip()
+    if not message:
+        raise ChatError(HTTPStatus.BAD_REQUEST, "write a follow-up first")
+    q = _live_question(folder) or {}
+    doc_id = q.get("doc")
+    if doc_id not in DOC_IDS:
+        raise ChatError(HTTPStatus.BAD_REQUEST, "this chat's document is not available")
+    key = str(folder)
+    with _chat_lock:
+        if key in _chat_active:
+            raise ChatError(HTTPStatus.CONFLICT, "a follow-up is already running", job=_chat_active[key])
+        job_id, job, emit = _new_job()
+        _jobs[job_id] = job
+        _chat_active[key] = job_id
+
+    def work():
+        try:
+            model_name = q.get("model") or config.local_model()
+            model = _local_model(model_name)
+            model.trace_path = folder / "trace.jsonl"
+            doc = get_doc(doc_id)
+            kind, _ = chat.classify(doc, message)
+            emit("stage", stage="followup", route=kind,
+                 text=("Fetching the provisions you named" if kind == "fetch"
+                       else f"Local model {model_name} is researching your follow-up"))
+            entry = chat.followup(model, doc, folder, message, log=lambda t: emit("log", text=t))
+            emit("followup", entry=entry)
+            emit("done", run=run, model=model_folder, id=qid)
+        except Exception as e:  # noqa: BLE001
+            emit("error", text=f"{type(e).__name__}: {e}")
+        finally:
+            with _chat_lock:
+                _chat_active.pop(key, None)
+            job["done"] = True
+
+    threading.Thread(target=work, daemon=True).start()
+    return job_id
+
+
+_pull = {"job": None}
+_pull_lock = threading.Lock()
+PULL_READ_TIMEOUT = 120      # seconds without a progress line before a pull is given up
+
+
+def start_pull(model_name: str, opener=None) -> str:
+    """Download a local model through Ollama's /api/pull, with progress on the job's events."""
+    import urllib.request
+    if model_name not in PULL_MODELS:
+        raise ChatError(HTTPStatus.BAD_REQUEST, "unknown model")
+    with _pull_lock:
+        if _pull["job"]:
+            raise ChatError(HTTPStatus.CONFLICT, "a download is already running", job=_pull["job"])
+        job_id, job, emit = _new_job()
+        _jobs[job_id] = job
+        _pull["job"] = job_id
+    opener = opener or urllib.request.urlopen
+
+    def work():
+        try:
+            req = urllib.request.Request(f"{config.ollama_host()}/api/pull",
+                                         json.dumps({"model": model_name, "stream": True}).encode(),
+                                         {"Content-Type": "application/json"})
+            emit("stage", stage="pull", text=f"Downloading {model_name}")
+            last = 0.0
+            with opener(req, timeout=PULL_READ_TIMEOUT) as r:
+                for raw in r:
+                    if not raw.strip():
+                        continue
+                    msg = json.loads(raw)
+                    if msg.get("error"):
+                        raise RuntimeError(msg["error"])
+                    total, done = msg.get("total"), msg.get("completed")
+                    now = time.monotonic()
+                    if now - last > 0.5 or msg.get("status") == "success":
+                        last = now
+                        emit("progress", status=msg.get("status", ""), total=total, completed=done)
+                    if msg.get("status") == "success":
+                        break
+                else:
+                    raise RuntimeError("the download ended before it finished")
+            emit("done", model=model_name)
+        except Exception as e:  # noqa: BLE001
+            emit("error", text=f"{type(e).__name__}: {e}")
+        finally:
+            with _pull_lock:
+                _pull["job"] = None
             job["done"] = True
 
     threading.Thread(target=work, daemon=True).start()
@@ -369,7 +487,7 @@ def _savant_client():
     if SAVANT_CLIENT_FACTORY is not None:
         return SAVANT_CLIENT_FACTORY()
     import openai
-    return openai.OpenAI(api_key=os.environ["SUBQ_API_KEY"], base_url=md.mj.bm.BASE_URL, max_retries=0,
+    return openai.OpenAI(api_key=os.environ["SUBQ_API_KEY"], base_url=bm.BASE_URL, max_retries=0,
                          timeout=3600)
 
 
@@ -413,17 +531,29 @@ def start_send_job(matter_id: str, review_id) -> str:
     return job_id
 
 
+def documents_status() -> dict:
+    missing = [d for d in DOC_IDS if not (rb.bi.EXTRACT_DIR / f"{d}.txt").is_file()]
+    return {"ready": not missing, "missing": missing}
+
+
 def environment() -> dict:
     import urllib.request
+    host = config.ollama_host()
     try:
-        host = os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434")
         with urllib.request.urlopen(f"{host}/api/tags", timeout=2) as r:
             models = [m["name"] for m in json.load(r).get("models", [])]
-    except OSError:
-        models = []
-    return {"local_models": models,
+        ollama = "running"
+    except (OSError, ValueError):
+        models, ollama = [], "not_running"
+    rec = config.recommendation()
+    return {"default_model": config.local_model(),
+            "recommendation": rec,
+            "model_sizes_gb": dict(hardware.SIZES_GB),
+            "ollama": ollama,
+            "local_models": models,
+            "documents": documents_status(),
             "savant": bool(os.environ.get("SUBQ_API_KEY")),
-            "claude_cli": bool(shutil.which("claude")),
+            "active_pull_job": _pull["job"],
             "docs": [{"id": d, "title": _doc_field(d, "title")} for d in DOC_IDS],
             "demo_available": demo_available()}
 
@@ -446,6 +576,9 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def _static(self, rel: str):
+        if not (STATIC / "index.html").is_file():
+            return self._json({"error": "app/web/dist is missing: build it with pnpm build in app/web"},
+                              HTTPStatus.NOT_FOUND)
         p = (STATIC / (rel or "index.html")).resolve()
         if STATIC.resolve() not in p.parents or not p.is_file():
             return self._json({"error": "not found"}, HTTPStatus.NOT_FOUND)
@@ -578,9 +711,12 @@ class Handler(BaseHTTPRequestHandler):
             return None
         path = urlparse(self.path).path
         routes = {"/api/ask": self._post_ask, "/api/dictation/transcribe": self._post_transcribe,
-                  "/api/matters": self._post_matter}
+                  "/api/matters": self._post_matter, "/api/setup/pull": self._post_pull,
+                  "/api/setup/key": self._post_key}
         route = routes.get(path)
         parts = [p for p in path.split("/") if p]
+        if route is None and len(parts) == 6 and parts[:2] == ["api", "chat"] and parts[5] == "followup":
+            route = lambda: self._post_followup(*parts[2:5])  # noqa: E731
         if route is None and len(parts) == 4 and parts[:2] == ["api", "matters"]:
             route = {"files": lambda: self._post_files(parts[2]), "map": lambda: self._post_map(parts[2]),
                      "approve": lambda: self._post_approve(parts[2])}.get(parts[3])
@@ -603,6 +739,8 @@ class Handler(BaseHTTPRequestHandler):
         if not self._gate():
             return None
         parts = [p for p in urlparse(self.path).path.split("/") if p]
+        if parts == ["api", "setup", "key"]:
+            return self._matter_call(self._delete_key)
         if len(parts) == 3 and parts[:2] == ["api", "matters"]:
             return self._matter_call(lambda: self._delete_matter(parts[2]))
         if len(parts) == 5 and parts[:2] == ["api", "matters"] and parts[3] == "files":
@@ -613,7 +751,7 @@ class Handler(BaseHTTPRequestHandler):
     def _matter_call(self, fn):
         try:
             return fn()
-        except matters.MatterError as e:
+        except (matters.MatterError, ChatError) as e:
             return self._reject(e.status, e.message, **e.extra)
 
     def _content_length(self, limit: int) -> int:
@@ -698,15 +836,43 @@ class Handler(BaseHTTPRequestHandler):
         return self._json({"status": m["map_status"]})
 
     def _post_ask(self):
-        length = int(self.headers.get("Content-Length") or 0)
-        body = json.loads(self.rfile.read(min(length, 100_000)) or b"{}")
-        doc_id, question = body.get("doc"), (body.get("question") or "").strip()
-        readers = [r for r in body.get("readers", []) if r in READERS]
-        if doc_id not in DOC_IDS or not question or not readers:
-            return self._json({"error": "choose a document, a question and at least one reader"},
-                              HTTPStatus.BAD_REQUEST)
-        job = start_job(doc_id, question, readers, body.get("model") or "qwen3.5:4b")
-        return self._json({"job": job})
+        body = self._read_json_body()
+        doc_id, question = body.get("doc"), str(body.get("question") or "").strip()
+        if doc_id not in DOC_IDS or not question:
+            raise ChatError(HTTPStatus.BAD_REQUEST, "choose a document and write a question")
+        model = str(body.get("model") or "").strip() or config.local_model()
+        if not _SAFE.match(model):
+            raise ChatError(HTTPStatus.BAD_REQUEST, "bad model name")
+        job = start_job(doc_id, question, model)
+        return self._json({"job": job}, HTTPStatus.ACCEPTED)
+
+    def _post_followup(self, run: str, model: str, qid: str):
+        chat_folder(run, model, qid)               # 400/403/404 before the body is read
+        body = self._read_json_body()
+        job = start_followup(run, model, qid, str(body.get("message") or ""))
+        return self._json({"job": job}, HTTPStatus.ACCEPTED)
+
+    def _post_pull(self):
+        body = self._read_json_body()
+        job = start_pull(str(body.get("model") or ""))
+        return self._json({"job": job}, HTTPStatus.ACCEPTED)
+
+    def _post_key(self):
+        body = self._read_json_body()
+        try:
+            key = config.check_secret(body.get("key"))
+            config.write_env(config.ENV_PATH, {"SUBQ_API_KEY": key})
+        except config.EnvError as e:
+            raise ChatError(HTTPStatus.BAD_REQUEST, str(e)) from None
+        os.environ["SUBQ_API_KEY"] = key
+        return self._json({"savant": True})
+
+    def _delete_key(self):
+        n = self._content_length(MAX_JSON_BYTES) if self.headers.get("Content-Length") else 0
+        self._read_exact(n)
+        config.write_env(config.ENV_PATH, remove=("SUBQ_API_KEY",))
+        os.environ.pop("SUBQ_API_KEY", None)
+        return self._json({"savant": False})
 
     def _reject(self, http_status, message, **extra):
         # Unread request bytes must not be taken for the next request on this connection.

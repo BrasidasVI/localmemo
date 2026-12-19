@@ -1,14 +1,16 @@
-import { BookOpenIcon, FolderLockIcon } from "lucide-react";
+import { BookOpenIcon, FolderLockIcon, SettingsIcon } from "lucide-react";
 import { LocalMemoLogo } from "@/components/LocalMemoLogo";
 import { Button } from "@/components/ui/button";
 
 interface LaunchScreenProps {
   onWorkspace: () => void;
   onDemo: () => void;
+  /** Open the setup checklist (Ollama, the local model, the documents, the Savant key). */
+  onSetup?: () => void;
 }
 
 /** Shown once per browser session, when demo data is available and the URL names no view. */
-export function LaunchScreen({ onWorkspace, onDemo }: LaunchScreenProps) {
+export function LaunchScreen({ onWorkspace, onDemo, onSetup }: LaunchScreenProps) {
   return (
     <div
       role="dialog"
@@ -23,8 +25,8 @@ export function LaunchScreen({ onWorkspace, onDemo }: LaunchScreenProps) {
             LocalMemo
           </h1>
           <p className="max-w-[460px] text-sm text-muted-foreground">
-            Legal research that reads your documents on this computer, and
-            sends out only what it must.
+            Legal research by a model that runs on this computer. Your
+            question and your documents stay here.
           </p>
         </div>
 
@@ -50,15 +52,23 @@ export function LaunchScreen({ onWorkspace, onDemo }: LaunchScreenProps) {
             <BookOpenIcon className="size-5 text-citation" />
             <span className="text-sm font-semibold">View demo data</span>
             <span className="text-xs text-muted-foreground">
-              Three worked examples on public law: memos, reader rounds and
-              sources. Read-only, and needs no setup.
+              Three worked examples on public law: memos, evaluation reader
+              rounds and sources. Read-only, and needs no setup.
             </span>
           </button>
         </div>
 
-        <p className="text-center text-[11px] text-muted-foreground">
-          You can open the demo again later from Settings.
-        </p>
+        <div className="flex flex-col items-center gap-2">
+          {onSetup && (
+            <Button type="button" variant="outline" size="sm" onClick={onSetup}>
+              <SettingsIcon data-icon="inline-start" />
+              Set up live research
+            </Button>
+          )}
+          <p className="text-center text-[11px] text-muted-foreground">
+            You can open the demo again later from Settings.
+          </p>
+        </div>
       </div>
     </div>
   );

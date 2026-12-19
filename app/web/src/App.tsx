@@ -306,9 +306,8 @@ export function App() {
   const handleSelectItem = React.useCallback(
     (item: RunItemSummary) => {
       setViewingMatterId(null);
-      const defaultTab = item.readers.length
-        ? `reader:${item.readers[0]}`
-        : "memo";
+      // A chat shows its memo in the thread; a recorded evaluation opens on its reader.
+      const defaultTab = item.readers.length ? `reader:${item.readers[0]}` : null;
       updateRoute((prev) => ({
         scope: prev.scope,
         mode: "replay",
@@ -435,8 +434,10 @@ export function App() {
   }, [viewingMatter, allItems]);
 
   const item = itemQuery.data;
+  // The server counts what left the computer; a chat sends nothing.
   const sentTotal = item
-    ? Object.values(item.readers).reduce(
+    ? item.sent_total ??
+      Object.values(item.readers).reduce(
         (sum, r) =>
           sum +
           r.rounds.reduce((acc, round) => acc + (round.prompt_chars || 0), 0),
@@ -478,6 +479,10 @@ export function App() {
         {showLaunch && (
           <LaunchScreen
             onWorkspace={dismissLaunch}
+            onSetup={() => {
+              dismissLaunch();
+              handleOpenSettings();
+            }}
             onDemo={() => {
               dismissLaunch();
               switchScope("demo");
@@ -498,6 +503,7 @@ export function App() {
             clientMatters={clientMatters}
             publicAuthorities={publicAuthorities}
             env={envQuery.data}
+            localModel={settings.localModel}
             theme={theme}
             onToggleTheme={toggleTheme}
             onOpenSettings={handleOpenSettings}
@@ -523,6 +529,7 @@ export function App() {
             inspectorOpen={inspectorOpen}
             onToggleInspector={() => setInspectorOpen((v) => !v)}
             memoPct={memoPct}
+            sentTotal={sentTotal}
             onOpenEgress={() => handleInspectorViewChange("egress")}
           />
 
@@ -579,6 +586,8 @@ export function App() {
               onOpenEgress={() => handleInspectorViewChange("egress")}
               onNewResearch={handleNewResearch}
               newResearchLabel={scope === "demo" ? "Demo examples" : "New research"}
+              canFollowUp={scope === "workspace" && item?.kind === "chat"}
+              onRefresh={() => void itemQuery.refetch()}
             />
           ) : (
             <AskChatView
@@ -592,6 +601,7 @@ export function App() {
               sampleItems={sampleItems}
               onSelectSample={handleSelectItem}
               onJobDone={handleJobDone}
+              onOpenSetup={handleOpenSettings}
             />
           )}
         </div>

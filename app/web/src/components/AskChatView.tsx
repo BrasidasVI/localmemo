@@ -11,6 +11,7 @@ import {
   Loader2Icon,
   LockIcon,
   MicIcon,
+  SettingsIcon,
   SquareIcon,
   UploadIcon,
   XIcon,
@@ -31,6 +32,7 @@ import { useDictation } from "@/hooks/useDictation";
 import { refreshDictationStatus, useDictationStatus } from "@/hooks/useDictationStatus";
 import { startAskJob } from "@/lib/api";
 import { formatBytes, type Matter } from "@/lib/matters";
+import { liveReady, setupRows } from "@/lib/setupRows";
 import type { EnvironmentInfo, JobEvent, RunItemSummary } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -45,6 +47,8 @@ interface AskChatViewProps {
   sampleItems: RunItemSummary[];
   onSelectSample: (item: RunItemSummary) => void;
   onJobDone: (run: string, model: string, id: string) => void;
+  /** Opens Settings at the Setup card. */
+  onOpenSetup?: () => void;
 }
 
 interface LogEntry {
@@ -64,7 +68,11 @@ export function AskChatView({
   sampleItems,
   onSelectSample,
   onJobDone,
+  onOpenSetup,
 }: AskChatViewProps) {
+  // Only what live research needs: a missing Savant key never blocks a question.
+  const blockers = env ? setupRows(env, localModel ?? "").filter((r) => r.blocking) : [];
+  const ready = env ? liveReady(env, localModel ?? "") : true;
   const [question, setQuestion] = React.useState("");
   const [attachedFiles, setAttachedFiles] = React.useState<File[]>([]);
   const [running, setRunning] = React.useState(false);
@@ -138,13 +146,10 @@ export function AskChatView({
       return;
     }
 
-    const defaultReaders = env?.claude_cli
-      ? (["sonnet"] as const)
-      : env?.savant
-        ? (["savant"] as const)
-        : [];
-    if (defaultReaders.length === 0) {
-      toast.error("No reader backend is configured on this machine.");
+    if (!ready) {
+      toast.error(blockers[0]?.title ?? "Live research is not set up yet.", {
+        action: onOpenSetup ? { label: "Set up", onClick: onOpenSetup } : undefined,
+      });
       return;
     }
 
@@ -169,8 +174,8 @@ export function AskChatView({
       const { job } = await startAskJob({
         doc: selectedMatter.docId,
         question: trimmed,
-        readers: [...defaultReaders],
-        model: localModel,
+        // Empty means the server's default (the model install.py chose for this computer).
+        ...(localModel ? { model: localModel } : {}),
       });
 
       const es = new EventSource(`/api/jobs/${encodeURIComponent(job)}/events`);
@@ -180,7 +185,7 @@ export function AskChatView({
         const data = JSON.parse(evt.data) as JobEvent;
         if (data.kind === "done" && data.run && data.model && data.id) {
           es.close();
-          push("stage", "Finished. Opening research memo…");
+          push("stage", "Finished. Opening your research memo…");
           setRunning(false);
           onJobDone(data.run, data.model, data.id);
         } else if (data.kind === "error") {
@@ -281,10 +286,27 @@ export function AskChatView({
             What would you like to research?
           </h2>
           <p className="max-w-md text-xs leading-relaxed text-muted-foreground">
-            Attach case files or choose a mapped matter. Full documents stay on
-            this computer; only the verified research memo leaves.
+            Choose a mapped document. The local model writes a memo of exact
+            quotes and answers your follow-ups; nothing leaves this computer.
           </p>
         </div>
+
+        {env && !ready && (
+          <div
+            role="status"
+            className="flex w-full items-center justify-between gap-3 rounded-xl border border-border bg-card/70 px-3.5 py-2.5 text-xs"
+          >
+            <span className="min-w-0 text-muted-foreground">
+              <span className="font-medium text-foreground">Live research needs setup:</span>{" "}
+              {blockers.map((b) => b.title).join(" · ")}
+            </span>
+            {onOpenSetup && (
+              <Button type="button" size="sm" variant="outline" onClick={onOpenSetup} className="shrink-0">
+                <SettingsIcon /> Set up
+              </Button>
+            )}
+          </div>
+        )}
 
         {/* Hidden local file input */}
         <input
@@ -571,7 +593,7 @@ export function AskChatView({
 
         <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
           <LockIcon className="size-3 text-local" />
-          Runs locally on 127.0.0.1 · Full case files never leave this computer
+          Runs locally on 127.0.0.1 · Your questions and memos never leave this computer
         </p>
       </div>
     </div>

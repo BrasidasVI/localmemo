@@ -680,7 +680,7 @@ def main(argv: list[str] | None = None) -> int:
     title = documents[args.doc_id].get("title", args.doc_id)
     text_path = EXTRACT_DIR / f"{args.doc_id}.txt"
     if not text_path.exists():
-        raise SystemExit(f"Missing extracted text: {text_path}. Run harness/run_baseline.py --extract-only first.")
+        raise SystemExit(f"Missing extracted text: {text_path}. The public-law text is committed in documents/.extracted/; to rebuild it from the source files run harness/extract_docs.py.")
     text = text_path.read_text(encoding="utf-8")
     max_slices = args.max_slices if args.max_slices is not None else default_max_slices(len(text))
 
@@ -688,6 +688,8 @@ def main(argv: list[str] | None = None) -> int:
         dry_run(args.doc_id, title, text, max_slices, args.effort)
         return 0
 
+    import config  # .env, as the app reads it
+    config.load_env()
     key = os.environ.get("SUBQ_API_KEY")
     if not key:
         print("SUBQ_API_KEY is not set. Export it in your shell first.", file=sys.stderr)

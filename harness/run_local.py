@@ -790,8 +790,8 @@ def load_document_text(doc_id: str, doc_spec: dict) -> str:
         return path.read_text(encoding="utf-8")
     if not doc_spec.get("files"):
         raise SystemExit(f"Missing extracted text for {doc_id}: {path}")
-    import run_baseline
-    return run_baseline.document_text(doc_id, doc_spec)
+    import extract_docs
+    return extract_docs.document_text(doc_id, doc_spec)
 
 
 def main(argv: list[str] | None = None,
