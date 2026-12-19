@@ -1,137 +1,180 @@
-# Plan: easier onboarding for a fresh clone
+# Plan: LocalMemo as a local-only chat, with easy onboarding
 
 ## Context
 
-LocalMemo is public (`BrasidasVI/localmemo`). On a fresh clone, demo mode works with nothing installed, but the jump from demo to live research has five manual hurdles. The README only partly documents them:
+LocalMemo is public (`BrasidasVI/localmemo`). The owner has clarified what the product is:
 
-1. `documents/` is git-ignored (`.gitignore:5`). Live research reads `documents/.extracted/<doc_id>.txt` (`harness/run_local.py:788`, `harness/run_branches.py:155`), and no committed script recreates those files. A cloner cannot ask a live question even with Ollama and a key.
-2. The cloner has to work out which local model to pull. 4B is tested on an 8 GB RTX 3070 and 9B on a 16 GB M5 MacBook Air. The UI default is hard-coded to `qwen3.5:4b` (`app/web/src/lib/settings.ts:14`, `app/server.py:708`).
-3. Ollama and the model must be installed by hand.
-4. The Savant key works only if the cloner knows to run `set -a && . ./.env && set +a` before starting the server.
-5. Dictation (an optional user feature that turns speech into a question) needs the system `ffmpeg` command (`app/dictation.py:135,173`), which means a separate OS-level install.
+> LocalMemo works like any AI chatbot, but the model driving the chat is the local model. The only other AI model it ever calls is Savant, to map a matter's files. Hooking a cloud model into developing the memo would break the product's promise.
 
-The goal is a README that leads with the demo video and story, plus an install path of: **install Ollama, clone, run one script, open the app**. Anything still missing can be fixed from inside the app.
+The repo does not match that yet:
+
+1. **Cloud readers are built into the app.** `POST /api/ask` requires at least one reader (`app/server.py:704-707`: Sonnet or Opus through the `claude` CLI, or Savant). `list_runs()` hides runs with no reader files (`app/server.py:154-157`). The Ask view refuses to submit without a reader (`AskChatView.tsx:140-149`). The readers were a simulation: AI stand-ins for a lawyer, used to evaluate memos. They belong in a separate evaluation repo. A user who wants a second opinion copies the question and memo into any chat app they like.
+2. **Follow-ups go to the reader, not the user.** The follow-up engine already exists: `memo_pipeline.supplement()` (`harness/memo_pipeline.py:470`) resolves a named provision or a quoted search term deterministically, and the local model fills its form. Today only a reader can trigger it (`memo_dialogue.dialogue`). The user should drive it from the chat.
+3. **Fresh-clone hurdles:**
+   - `documents/` is git-ignored (`.gitignore:8`), so live research has no source text.
+   - The model choice (4B vs 9B) is hard-coded to `qwen3.5:4b` in three places (`settings.ts:14`, `server.py:708`, `matters.py:48`).
+   - Ollama and the model are installed by hand.
+   - The Savant key needs `set -a && . ./.env`.
+   - Dictation (an optional user feature) needs the system `ffmpeg` command (`app/dictation.py:135,173`).
+
+Goal: a README that leads with the demo video and the story, then **install Ollama, clone, run one script, open the app**. Everything after that happens in a chat with the local model.
 
 ## Decisions (final, owner)
 
-1. The Qwen models and Ollama are **not** put in the repo (multi-GB, per-OS native programs). Ollama remains the one prerequisite the user installs, from its official installer.
-2. The Claude CLI is removed from the README's install steps. Claude readers still work when `claude` is present (`app/server.py:426` already detects it); they are simply not documented as part of setup.
-3. ffmpeg is not shipped. Dictation stops needing it (step 2).
-4. The extracted public-law text is committed (public domain / CC BY 4.0, already credited in `THIRD_PARTY_NOTICES.md`).
-5. Python version: the owner suggested pinning 3.14 unless there is a better option. Drafter's proposal (open to review): the minimum is the **oldest version on which the full test suite passes**. Check 3.12, 3.13 and 3.14 using the official `python:<v>-slim` Docker images (no host interpreter installs). Document "tested on 3.14". If only 3.14 passes, the minimum is 3.14.
-6. The README shows the demo video near the top. The final video is not rendered yet, so this work adds a clearly marked placeholder. The owner uploads the video later.
-7. Work happens on local branch `claude/onboarding-setup`. Local commits are fine. Nothing is pushed or merged without the owner's say-so.
+1. **No cloud readers in LocalMemo.** The reader-simulation code moves to a sister repo, prepared **locally only** at `~/Documents/localmemo-eval` with its own commits; the owner creates the GitHub repo and pushes. Moving out: `harness/memo_dialogue.py`, `memo_judge.py`, `grade_neon.py`, `handoff_pack.py`, `collect_replies.py`, `run_agents.py`, `run_baseline.py`, and the prompt packs `handoff/cross/`, `handoff/fresh/`.
+2. **Evaluation evidence stays in LocalMemo**: `results/`, `handoff/grading/`, `handoff/replies/`, `handoff/REPLIES.md`, `demo/`, `docs/RESEARCH.md`, and the README's metric tables. The README says the readers were AI stand-ins for a lawyer and links to the sister repo for the code that ran them. The demo keeps its recorded reader rounds, labelled as evaluation.
+3. **The local model drives the chat.** After a memo, the user's next messages are follow-ups. The local pipeline fetches what they ask for, or researches the follow-up question and extends the memo. No cloud model touches a memo.
+4. **Savant is called only to map a matter's files.** The public-law maps are committed, so research on public law needs no key. Building the map for a client matter keeps the existing review-and-approve gate (`docs/plans/redaction-review.md`).
+5. **Each memo gets a "Copy question + memo" button** for pasting into any chat app.
+6. Ollama and the Qwen models are not put in the repo. Ollama is the one user-installed prerequisite. The Claude CLI is not mentioned anywhere in setup.
+7. ffmpeg is not shipped. Dictation switches to PyAV, which is already pinned in `requirements-dictation.txt`.
+8. The extracted public-law text is committed.
+9. Python version: the owner suggested pinning 3.14 unless there's a better option. Proposal: the minimum is the oldest of 3.12/3.13/3.14 on which the full suite (including `requirements-dictation.txt` installed with `--only-binary=:all:`) passes, checked in official `python:<v>-slim` Docker images. Document "tested on 3.14".
+10. The README video is a placeholder until the video is rendered.
+11. Branch `claude/onboarding-setup`, local commits only. Nothing is pushed or merged without the owner.
+
+## Out of scope (next plan)
+
+**Asking questions over a client matter** (`app/web/BACKEND_TODO.md` §4–5). The owner's intended flow is: the user creates a matter and asks a question. If the matter has no map, or a file was added since the last map, the review-and-approve step runs, then Savant maps it, then the local model researches. That needs `/api/ask` to accept matter IDs, citations across multiple files, and placeholder restoration in memos. It gets its own plan after this one. This plan only prepares for it: the chat and follow-up code takes a generic document handle, not a public-law ID, and the README describes matter questions as "coming next".
+
+Also out of scope: desktop packaging, rendering the video, and pushing or publishing.
 
 ## Constraints
 
-- `app/server.py` stays stdlib-only and bound to 127.0.0.1. New POST routes get the same Host/Origin protections as existing POST routes.
-- The server never downloads anything without an explicit user action. A model pull is a user-pressed button with the size shown, matching the consent pattern of `scripts/install_dictation.py`.
-- The Savant key is never shown, logged or sent to the browser. Only a boolean `savant: true/false` is exposed (as today in `environment()`).
-- The setup script uses only the standard library, so it runs before the venv exists.
-- Nothing here asks for `sudo` or installs system packages. Where something is missing, the script prints the official install link or command and stops.
-- Existing `tests/test_public_docs.py` checks (metric tags, link resolution, secret hygiene) keep passing. README metric numbers stay inside their `<!-- metric:... -->` tags.
-- `app/web/dist/` is rebuilt with the project's build script and committed if the frontend changes.
+- `app/server.py` stays stdlib-only and bound to 127.0.0.1. New POST routes reuse the existing Host/Origin checks and body-size limits.
+- Nothing is downloaded without an explicit user action. Model pulls show the size and need a click or a `y`.
+- The Savant key is never shown, logged or sent to the browser.
+- `install.py` uses only the standard library and runs on Linux, macOS and Windows.
+- No `sudo`, no system package installs. Print the official instruction instead.
+- `tests/test_public_docs.py` keeps passing. Its harness index check means every moved or new module updates `harness/README.md`.
+- `app/web/dist/` is rebuilt with the project's build script and committed.
 
 ## Step 0: checks before coding
 
 | Check | Why |
 |---|---|
-| Confirm the committed indexes/maps (`maps/*.index*.json`) were built from the current `documents/.extracted/*.txt` (line counts / any recorded hash) | Committed text must match the offsets the indexes point at |
-| Run `tests/test_public_docs.py::test_repo_wide_secret_and_path_hygiene` with the 21 MB of text staged | It scans the repo; make sure legal text does not trip secret patterns or slow it badly |
-| Run the suite on python:3.12-slim, 3.13-slim and 3.14-slim (Docker, repo mounted read-only, `pip install -r requirements.txt`) | Decides the Python minimum (decision 5) |
-| Confirm PyAV 19.1.0 (already pinned in `requirements-dictation.txt`) decodes webm/opus, ogg/opus and mp4/aac from bytes | It replaces ffmpeg for exactly the three types in `DEMUXERS` |
+| Verify `maps/*.index-thes.json` node offsets against `documents/.extracted/*.txt` (slice a sample of nodes and compare labels) | Committed text must match the indexes |
+| Scan the three `.txt` files directly against `HOME_PATH_RE` and `SECRET_PATTERNS` | `test_public_docs.py:199-200` skips files over 5 MB, and all three are larger |
+| Run the suite in `python:3.12/3.13/3.14-slim`, with `requirements.txt` and `requirements-dictation.txt` (`--only-binary=:all:`) | Sets the Python minimum (decision 9) |
+| PyAV 19.1.0 decodes webm/opus, ogg/opus and mp4/aac from bytes | It replaces ffmpeg for the three `DEMUXERS` types |
+| List every import of the modules being moved (`tests/test_memo_pipeline.py`, `tests/test_loop.py`, `app/server.py:42`, `scripts/build_demo_answers.py`, `docs/RESEARCH.md`) | No dangling imports after the move |
+| Check Node/pnpm and Playwright are available to rebuild `dist/` and take screenshots | Verification depends on them |
+| Check the README's figures against the repo: token sizes (`matters.py:63-80` says 1.64M FAR, 1.55M CAA, 1.98M Corporations Act, not the video's 1.4/1.4/2M), the video's "16/18 wrong without the map" and "4 right / 4 partial / 10 wrong", and the 4B partial count (README says 4; `results/summary.json` says 5) | The README must state only what the repo supports |
 
-## Step 1: commit the public-law text
+## Step 1: move the reader simulation to `~/Documents/localmemo-eval`
 
-- `.gitignore`: change `documents/` to `documents/*` plus `!documents/.extracted/`, so the source PDFs/XML stay ignored and the three `.txt` files are tracked (6.2, 8.4 and 6.6 MB; each far under GitHub's 100 MB file limit).
-- Add `documents/.extracted/README.md`, recording the source of each file (GovInfo, FAR XML, Federal Register of Legislation), the date extracted, the extraction tool (pypdf / XML text), and an "adapted from" note for the CC BY 4.0 Corporations Act text.
-- Update `THIRD_PARTY_NOTICES.md` to say the extracted text is redistributed, with changes noted (format conversion only).
-- Effect: `environment()`, item views, citation clicks and live questions work on a fresh clone (this also removes the fresh-clone 500 noted in `docs/plans/demo-mode.md`).
+- New local repo with the modules and prompt packs from decision 1, plus the minimal shared modules they import, copied with their test files. Its README explains what the readers simulated and links back to LocalMemo. MIT licence, matching.
+- In LocalMemo, delete the moved files and update `harness/README.md`, `docs/RESEARCH.md` reproducibility commands (link to the sister repo) and `handoff/` links (`test_markdown_links_resolve` must pass).
+- `app/server.py`: remove `import memo_dialogue`, `READERS`, reader execution in `start_job`, and `claude_cli` in `environment()`. `item_detail()` and `list_runs()` keep *reading* recorded reader files, so the demo and old runs still show them, labelled "Evaluation reader". The UI never offers a reader for a new question.
+- `scripts/build_demo_answers.py`: if it imports moved code, it moves too (the committed `demo/answers.json` stays).
 
-## Step 2: dictation without ffmpeg
+## Step 2: chat with the local model
 
-- `app/dictation.py`: replace the `subprocess` ffmpeg call in `decode()` with PyAV. Use `av.open(io.BytesIO(body), format=demuxer)` and `av.AudioResampler(format="flt", layout="mono", rate=16000)`, concatenating frames into a float32 numpy array.
-- Keep the in-memory-only behaviour (no temp files) and the 415/400/413 errors. Stop decoding as soon as the length passes `MAX_SECONDS`, which replaces the old `-t 200.5` cap. The subprocess timeout disappears; the length cap plus the existing request body limit bound the work.
-- Start-up check: `R_NO_FFMPEG` becomes "PyAV not installed" (folded into `R_NO_PACKAGE`). Drop the `which("ffmpeg")` check.
-- Tests: update `tests/test_dictation.py` to cover decoding a small committed fixture per container type, the over-length 413, and garbage-bytes 400.
-- Docs: remove ffmpeg from `app/README.md` → Dictation.
+- `POST /api/ask {doc, question, model?}` with no readers. It builds the memo with `memo_pipeline.build` and saves the run in a new layout `runs/<stamp>-chat/<model>/<qid>/` (`memo.md`, `question.json`, `state.json`, `trace.jsonl`). `list_runs()` includes `*-chat` runs as well as `*-memo-dialogue` ones, and no longer requires reader files.
+- `POST /api/chat/<run>/<model>/<qid>/followup {message}` → job, with progress over the existing `GET /api/jobs/<id>/events`:
+  - **Step A:** reuse `supplement()`'s parsing (named references via `references_in`, quoted search terms, pointers). If the message names provisions or quoted terms, run `supplement()` with those requests against the saved state and append the result as a numbered section in `followups.jsonl` and `memo.md`.
+  - **Step B:** otherwise treat the message as a new research question on the same document. Run `memo_pipeline.build` for it with the already-read forms seeded from `state.json`, and append it as a new memo section.
+  - All verbatim quoting rules apply unchanged: Python verifies quotes and strips commentary. The local model still never applies law to facts.
+  - One job per conversation at a time (409 if one is busy). Messages are capped by the existing JSON body limit.
+- UI (`ChatThread.tsx`, `AskChatView.tsx`):
+  - The composer stays active after a memo.
+  - Each follow-up shows as a user bubble, then the fetched or added memo section with clickable citations.
+  - The memo shows "0 characters sent — nothing left this computer".
+  - Each memo has a **Copy question + memo** button. It copies the question, the memo and one line: "Answer using only the quoted provisions; ask for any provision you need by its reference."
+  - Remove the reader picker and "No reader backend is configured".
+- Tests: the route (no readers needed, 409, unknown run 404); classification into Step A or B with the model faked (`harness/fake_model.py`); `list_runs()` with `*-chat` runs; and the pure TS helper for the copy text, tested with `node --test` (same pattern as `app/web/tests/hash-route.test.mjs`).
 
-## Step 3: shared hardware detection (`harness/hardware.py`, stdlib only)
+## Step 3: commit the public-law text
 
-`recommend() -> {"model": "qwen3.5:4b"|"qwen3.5:9b"|None, "reason": str, "accelerator": str, "memory_gb": float}`
+- `.gitignore`: replace `documents/` with `documents/*`, `!documents/.extracted/`, `documents/.extracted/*`, then allowlist `!documents/.extracted/README.md` and the three `.txt` files by name.
+- Add `.gitattributes` with `documents/.extracted/*.txt -text`, so Git never converts line endings and Windows checkouts keep the offsets the indexes use.
+- `documents/.extracted/README.md`: source of each file, extraction date and tool, and the CC BY 4.0 "adapted (format conversion only)" note for the Corporations Act. Update `THIRD_PARTY_NOTICES.md` to match.
 
-- NVIDIA: `nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits` (largest GPU). ≥ 12 GB → 9B, ≥ 6 GB → 4B.
-- Apple Silicon: `sysctl -n hw.memsize` and `uname -m == arm64`. ≥ 16 GB → 9B, ≥ 8 GB → 4B.
-- Otherwise (CPU only, AMD, Intel Mac, unknown): 4B with the reason "no supported GPU found; it will run on the CPU and be slow". With < 8 GB system RAM → `None` ("demo mode only").
-- Every probe is wrapped: a missing tool or a parse failure falls through to the next rule and never raises.
-- Optional verification after the model is pulled: reuse `harness/probe_ctx.py` logic to confirm the chosen model sits fully in GPU memory at `num_ctx` 65536 (the size `app/server.py:310` uses). If 9B does not fit, recommend 4B. Run only by the setup script, never at server start.
-- Unit tests with the probe commands faked (thresholds, fall-through, never raising).
+## Step 4: dictation without ffmpeg
 
-## Step 4: `install.py` (repo root, stdlib only)
+- `app/dictation.py` `decode()`:
+  - `av.open(io.BytesIO(body), format=demuxer)` and require an audio stream.
+  - Resample with `av.AudioResampler(format="flt", layout="mono", rate=16000)`. It returns a list of frames; flush with `resample(None)` at the end. Concatenate into a 1-D float32 array.
+  - Stop decoding as soon as `MAX_SECONDS` is passed (413), and cap the number of packets read so a corrupt stream can't loop.
+  - Map `av.error.FFmpegError`, `ValueError` and `OSError` to 400 "audio could not be read". Call `av.logging.set_level(av.logging.PANIC)` so no libav messages reach the logs.
+- `start()` checks `import av` (injectable for tests) and drops the `which("ffmpeg")` check. `R_NO_FFMPEG` goes away.
+- `tests/test_dictation.py`: change skip guards to numpy and av. Generate test audio in memory with PyAV (sine wave per container; over-length; garbage bytes) instead of committing fixtures. Keep `test_log_hygiene`.
+- `app/README.md`: remove ffmpeg.
 
-Named `install.py`, not `setup.py`, so packaging tools don't mistake it for a setuptools script.
+## Step 5: hardware detection (`harness/hardware.py`, stdlib only)
 
-1. Check `sys.version_info` against the minimum from Step 0. If it's too old, print the python.org link and stop.
-2. Create `.venv` if it's missing and install `requirements.txt`. Ask before installing the optional `requirements-dictation.txt` and before running `scripts/install_dictation.py` (it has its own consent step).
-3. Ollama: check `GET $OLLAMA_HOST/api/version`. If it's unreachable, check `which ollama`. If it's not installed, print the official per-OS instruction (macOS/Windows: download page; Linux: the official `install.sh` one-liner, noting that it asks for sudo) and stop with "re-run install.py afterwards". If it's installed but not running, say how to start it.
-4. Model: print `hardware.recommend()` and its reason. Ask "Pull qwen3.5:9b (6.6 GB)? [Y/n]", with an option to choose the other model. Pull through `POST /api/pull` with streamed progress. Skip if the model is already present.
-5. Save the choice as `LOCALMEMO_MODEL=<model>` in `.env`.
-6. Savant key: if `SUBQ_API_KEY` is not in `.env`, explain that it's needed only to map new or private documents and for Savant as a reader, then prompt with `getpass` (Enter skips). Write `.env` with mode 0600, preserving existing lines.
-7. Print the finish line: `.venv/bin/python app/server.py` → http://127.0.0.1:8765/.
+`recommend() -> {"model": "qwen3.5:4b" | "qwen3.5:9b" | None, "reason", "accelerator", "memory_gb"}`
 
-Re-running is safe: every step skips what is already done. Non-interactive mode (no TTY) never downloads, and only reports what's missing.
+- **NVIDIA** (`nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits`, MiB / 1024, largest GPU): ≥ 12 GB → 9B; ≥ 6 GB → 4B; < 6 GB → fall through to the CPU rule.
+- **Apple Silicon** (`sys.platform == "darwin"` and `platform.machine() == "arm64"`, `sysctl -n hw.memsize`): ≥ 16 GB → 9B; ≥ 8 GB → 4B.
+- **Otherwise:** system RAM via `os.sysconf` (Linux/macOS) or `GlobalMemoryStatusEx` through `ctypes` (Windows). ≥ 8 GB → 4B with "no supported GPU: it runs on the CPU and is slow"; less → `None` ("demo only").
+- Every probe has a short timeout and falls through on any failure. It never raises.
+- `fits_gpu(model, host)`: a 1-token request (`num_predict` 1, `num_ctx` 65536), then `/api/ps` `size_vram == size`. Used only by `install.py` after a pull, skipped on CPU-only machines. If 9B doesn't fit, offer 4B.
+- Added to `harness/README.md`. Unit tests with faked commands: thresholds, darwin/arm64 guard, fall-through, never raising.
 
-## Step 5: the server reads `.env` itself
+## Step 6: one default model everywhere
 
-- At start-up, `app/server.py` loads `.env` (simple `KEY=VALUE` parser, stdlib) into `os.environ` without overriding variables already set. This removes the `set -a` instruction from all docs.
-- `environment()` adds:
-  - `default_model`: `LOCALMEMO_MODEL`, or `hardware.recommend()["model"]`, or `qwen3.5:4b`
-  - `recommendation`: model + reason
-  - `ollama`: `"running" | "not_running"`
-  - `documents`: whether all three extracted files are present
-- `start_job` falls back to `default_model` instead of the hard-coded `qwen3.5:4b` (`app/server.py:708`). The browser's saved `localModel` still wins if the user changed it in Settings.
+- `harness/config.py` (stdlib):
+  - `load_env(path)`: parses `KEY=VALUE`, comments, optional `export `, matching quotes. It does not override variables already set.
+  - `local_model()`: `LOCALMEMO_MODEL`, else the cached `hardware.recommend()["model"]`, else `qwen3.5:4b`.
+- `app/server.py` calls `load_env` **before** importing harness modules. `harness/matters.py` resolves the names model at call time (`SAVANT_NAMES_MODEL` → `config.local_model()`), not at import.
+- `harness/build_map.py` and `map_private_test.py` call `load_env` too, so docs can drop `set -a`.
+- `settings.ts`: `localModel` defaults to `""` (meaning "use the server's default") and is only saved when the user picks one in Settings. `AskChatView` omits `model` when it's empty.
+- `environment()` adds `default_model`, `recommendation` (cached per process), `ollama: "running" | "not_running"` (normalised `OLLAMA_HOST`), and `documents` (all three files present). `SettingsView.tsx:117` uses `env.ollama` instead of `localModels.length > 0`.
 
-## Step 6: setup checklist in the app
+## Step 7: `install.py` (repo root, stdlib only)
 
-- New routes:
-  - `POST /api/setup/pull {model}`: allowlist `qwen3.5:4b`, `qwen3.5:9b`. It proxies Ollama's streaming `/api/pull` as server-sent progress events, with one pull at a time.
-  - `POST /api/setup/key {key}`: writes/replaces `SUBQ_API_KEY` in `.env` (mode 0600), sets it in `os.environ` and returns only `{savant: true}`.
-  - `DELETE /api/setup/key`: removes it.
-- UI:
-  - A **Setup** card at the top of `SettingsView.tsx`, also linked from `LaunchScreen.tsx` ("Set up live research") and from the Ask view whenever something is missing.
-  - Rows: Ollama (running / not running, with the official download link), local model (recommended model and why, Pull button with size and progress), Savant key (Add / Replace / Remove; password field; "only needed for…" explanation), public documents (present / missing).
-  - When `claude_cli` is false, the default reader becomes Savant if a key is set (adjusting `settings.ts` `defaultReader` resolution). Claude readers are hidden rather than shown as broken.
-- Tests: Python tests for the routes (allowlist, key never echoed, `.env` permissions, no override of an existing env var), and the existing frontend test setup for the checklist states.
+Named `install.py` so packaging tools don't treat it as a setuptools `setup.py`.
 
-## Step 7: README rewrite
+1. Check the Python version against the minimum from Step 0. If it's too old, print the python.org link and exit 1.
+2. Create `.venv` and install `requirements.txt` with `[venv_python, "-m", "pip", "install", ...]`. `venv_python` is `.venv/Scripts/python.exe` on Windows and `.venv/bin/python` elsewhere. Ask before installing `requirements-dictation.txt` (with `--only-binary=:all:`) and before running `scripts/install_dictation.py` (which has its own consent).
+3. **Ollama:** check `/api/version`. If unreachable and `which ollama` finds nothing, print the official per-OS instruction (macOS/Windows download page; the Linux `install.sh` one-liner, noting it asks for sudo) and exit 1 with "run install.py again afterwards". If installed but not running, say how to start it.
+4. **Model:** show `recommend()` and the reason. If the model is `None`, say "demo only" and offer 4B anyway (default No). Otherwise ask "Pull qwen3.5:9b (6.6 GB)? [Y/n/other]". Pull via `/api/pull`, show progress, stop on an NDJSON `error`, and skip if already present. Then run `fits_gpu`.
+5. Save `LOCALMEMO_MODEL` to `.env`.
+6. **Savant key:** explain that it's only needed to map your own client documents, and that public law works without it. Read it with `getpass` (Enter skips). Reject whitespace and control characters.
+7. Write `.env` atomically: a temporary file opened with mode 0600, fsync, `os.replace`, keeping other lines. On Windows, rely on the user-profile ACL.
+8. Print how to start the server and the URL.
 
-Order:
-1. Title, one-line pitch, **video** (placeholder block: a thumbnail link plus a comment saying where the GitHub-uploaded MP4 URL goes).
-2. *Why LocalMemo*: reliability, privacy, context size; the "directions for a child" analogy (why the output is quotes, not conclusions).
-3. *How it works*: existing Savant section and diagram, plus the token-size comparison from the video (FAR 1.4M, CAA 1.4M, Corporations Act 2M, ~1M for other frontier models, 4M for Savant).
-4. *Is the data safe?*: redaction placeholders, review before sending, zero data retention + DPA, mapping is the only time data leaves.
-5. *Results*: the video's simple version first (16/18 wrong without the map; 4 right / 4 partial / 10 wrong for memos alone; 49/54 with readers, 0 wrong), then the existing detailed table with its metric tags unchanged.
-6. *Installation*:
-   - prerequisites table (Python ≥ minimum, Ollama, optional Savant key)
-   - hardware → model table
-   - the four steps (install Ollama, clone, `python3 install.py`, start the server)
-   - "try the demo with nothing installed"
-   - troubleshooting (Ollama not running, `OLLAMA_HOST`, `SAVANT_NAMES_MODEL`, the key is only needed for…)
-7. Worked example, repository map (add `install.py`, `documents/.extracted/`), credits.
+- **Re-running:** each step skips what's done.
+- **`--check` (and any run without a terminal):** reads only, creates and downloads nothing, reports every missing item, exits non-zero if something required is missing.
+- **`tests/test_install.py`:** version gate, venv path per OS, consent declined (no pull), `--check` makes no changes, `.env` keeps other lines and is 0600, model `None` branch, NDJSON error. All with mocked `urllib`, `subprocess`, `input`, `getpass` and `isatty`.
 
-`app/README.md` drops `set -a` and ffmpeg. `docs/RESEARCH.md` reproducibility drops `set -a`.
+## Step 8: setup checklist in the app
+
+- `POST /api/setup/pull {model}`:
+  - Allowlist `qwen3.5:4b` / `qwen3.5:9b` (400 otherwise).
+  - One pull at a time: 409 with the active job ID if busy.
+  - Returns 202 `{job}`. Progress goes over the existing `GET /api/jobs/<id>/events`, so it survives leaving the Settings page.
+  - NDJSON `error` lines end the job as failed. The lock is released in `finally`.
+- `POST /api/setup/key {key}`: rejects whitespace and control characters (400). Writes `.env` atomically (Step 7 helper, shared in `harness/config.py`), sets `os.environ` and returns `{savant: true}`. `DELETE /api/setup/key` removes it from both and returns `{savant: false}`. The key never appears in a response or log.
+- **Setup card** at the top of `SettingsView.tsx`, also linked from `LaunchScreen.tsx` ("Set up live research") and from the Ask view when something is missing. Rows:
+  - Ollama (status, official download link)
+  - local model (recommendation and reason, Pull button with size and progress)
+  - public documents (present or missing)
+  - Savant key, labelled "optional: only for mapping your own client documents"
+- Hidden in demo scope (demo stays read-only).
+- The row-state logic lives in a pure zero-import TS module tested with `node --test`. Python tests cover the routes: allowlist, 409, key never echoed, `.env` mode, `os.environ` cleared on delete.
+
+## Step 9: README rewrite
+
+1. Title, one-line pitch, **video placeholder**: an HTML comment saying where the GitHub-uploaded MP4 URL goes, so `test_markdown_links_resolve` has no broken link.
+2. **Why LocalMemo:** reliability, privacy, context size. The "directions for a child" analogy explains why the output is quoted provisions, not conclusions.
+3. **How it works:** Savant maps once (only cloud call), then a chat with the local model: memo, follow-ups, Copy button. Diagram updated: no reader box; "you, or any chat app you paste into". Token sizes as verified in Step 0.
+4. **Is your data safe?** Placeholders, review before sending, zero data retention + DPA, mapping is the only time data leaves.
+5. **Results:** the simple version first (figures verified in Step 0), then the existing table, with metric tags kept and the partial count corrected. State plainly that the readers were AI stand-ins for a lawyer used to evaluate the memos, and link to `localmemo-eval`.
+6. **Installation:** prerequisites (Python ≥ minimum, Ollama; Savant key optional, client matters only), hardware → model table, then four steps: install Ollama, clone, `python3 install.py`, start the server. Then "try the demo with nothing installed" and troubleshooting.
+7. **Coming next:** questions over your own client matters (map on first question, re-map when files change).
+8. Worked example, repository map (add `install.py`, `harness/hardware.py`, `harness/config.py`, `documents/.extracted/`; drop moved modules), credits.
+
+`app/README.md` and `docs/RESEARCH.md`: drop `set -a`, ffmpeg and reader instructions, and link to the sister repo.
 
 ## Verification
 
-- Full unit suite on the chosen minimum Python and on 3.14.
-- **Fresh-clone test:** `git clone` the branch into the scratchpad, run `install.py` in non-interactive mode (reports Ollama present, model present, key missing), start the server on another port, and check `/api/env`, an item view, a citation click and one live 4B question end to end with a non-Savant reader skipped. Confirm nothing is downloaded without consent.
-- Dictation: record one sample in Chromium (webm) through the app with Playwright's fake audio device, and confirm transcription works with `ffmpeg` hidden from `PATH`.
-- Setup card: Playwright screenshot in each state (Ollama down, model missing, pulling, ready; key absent/present). Confirm the key never appears in any response body or log.
-- `tests/test_public_docs.py` passes (links, metrics, hygiene).
-
-## Out of scope
-
-- Desktop packaging (PyInstaller / Tauri / keychain): later, as in `app/README.md` "Path to a desktop program".
-- Asking questions over client matters (`app/web/BACKEND_TODO.md` §4).
-- Rendering or uploading the demo video.
-- Pushing, merging or publishing.
+- Full suite on the chosen minimum Python and on 3.14 (Docker), plus the sister repo's tests in its own folder.
+- **Fresh clone** of the branch into the scratchpad:
+  - `install.py --check` creates nothing and reports correctly.
+  - Then create the venv, start the server on another port and check: `/api/env`, a demo item, a citation click, one live 4B question, one follow-up naming a provision (Step A), and one free-text follow-up (Step B).
+  - Confirm nothing was sent off the machine (trace and network log).
+- **Dictation:** Chromium with a fake audio device records webm through the app; transcription works with `ffmpeg` removed from `PATH`.
+- **Screenshots (Playwright):** the chat with a follow-up, the Copy button, and the Setup card in each state (Ollama down, model missing, pulling, ready; key absent and present). The key appears in no response body or log.
+- `tests/test_public_docs.py` passes: links, metrics, hygiene, harness index.
