@@ -5,7 +5,7 @@ by all three, with the whole source document available:
 
 - **Savant** (`subq-savant-1.4`): the whole document in context, web search on.
   Local run log (git-ignored; summarized in [results/summary.json](../../results/summary.json)): `runs/20261213T084831Z-436c5a/baseline`.
-- **Opus**: Claude Code headless as an agent, with file tools (Read/Grep/Glob) over the document
+- **Opus**: an agent with file tools (Read/Grep/Glob) over the document
   plus web tools. Local run logs (git-ignored): `runs/20261213T0822*-agents*` and `runs/20261213T0*-agents-opus-cc`.
 - **Gemini** (`gemini-4-neon-high`, Antigravity CLI): an agent with file tools.
   Local run logs (git-ignored): `runs/20261213T*-agents-gemini`.
