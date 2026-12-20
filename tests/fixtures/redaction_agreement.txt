@@ -1,0 +1,142 @@
+SEPARATION AGREEMENT AND GENERAL RELEASE
+(test fixture: every name, company, place and fact below is invented)
+
+Source file: Acme_Robotics_Separation_Terms_v3.docx
+
+This Separation Agreement and General Release (this "Agreement") is made between Acme Robotics, Inc., a Delaware corporation ("Acme" or the "Company"), and Mireille Gölçük (the "Employee") (each a "Party" and together, the "Parties").
+
+1. DEFINITIONS
+
+1.1 "Separation Date" means the last day of the Employee's employment with the Company.
+1.2 "Released Parties" means the Company, its parents and affiliates, and each of their employees, officers, directors, agents and representatives.
+1.3 "Confidential Information" means all non-public information of the Company, in any form, including copies, notes and summaries.
+1.4 "Business Day" means a day other than a Saturday, Sunday or public holiday in Port Wenlow.
+
+2. SEPARATION
+
+2.1 The Employee's employment with the Company ends on the Separation Date. Mireille Gölçük's final pay includes all wages earned up to and including the Separation Date.
+2.2 Employees of the Company who report to the Employee will be told of the separation by Zoë D'Arcy-Ångström, the Company's Director of People. The Employee will not contact those employees about the separation before that notice is given.
+2.3 The Employee will return all Company property, including laptops, badges, keys and any copies of Confidential Information, by 5:00 p.m. Pacific Time on the Separation Date. Copies kept on personal devices must be deleted, and the Employee will confirm the deletion in writing.
+2.4 His or her access to Company systems, including email, the Internet portal and remote desktop services, ends at the same time. The Company will forward personal messages received after that time for ninety days.
+
+3. SEPARATION PAYMENT
+
+3.1 Subject to the Employee signing and not revoking this Agreement, the Company will pay the Employee a separation payment of $84,500, less applicable withholdings, in equal instalments on the Company's regular pay dates over six months.
+3.2 The Company will also pay the employer share of health insurance premiums for the Employee and her dependants for up to six months, or until the Employee becomes eligible for coverage with a new employer, whichever comes first.
+3.3 The Employee acknowledges that the payments in this section are more than the Employee would otherwise be entitled to receive, and are given in exchange for the release in section 5.
+3.4 Payments will be made by direct deposit to the account the Employee last gave the Company's payroll team. Any change must be requested in writing at least ten Business Days before the next pay date.
+
+4. EQUITY
+
+4.1 Options granted to the Employee under the Acme Robotics 2019 Equity Incentive Plan that have vested by the Separation Date remain exercisable for ninety days after the Separation Date. Unvested options lapse on the Separation Date.
+4.2 Nothing in this Agreement changes the terms of the plan or any award agreement, except as stated in section 4.1.
+
+5. GENERAL RELEASE
+
+5.1 In exchange for the payments in section 3, the Employee releases the Released Parties from all claims, known or unknown, arising from the Employee's employment or its end, up to the date the Employee signs this Agreement.
+5.2 The release includes claims under federal, state or local laws about discrimination, retaliation, wages, leave and benefits, and claims in contract or tort.
+5.3 The release does not include: (a) claims that cannot be waived by law; (b) rights under this Agreement; (c) rights to vested benefits; or (d) the right to file a charge with, or take part in an investigation by, a governmental agency.
+5.4 Nothing in this Agreement prevents the Employee from communicating with the Equal Employment Opportunity Commission (the "EEOC"), the Commission's state counterparts, or any other federal, state or local agency, or from giving truthful information to any such agency. The Employee waives any right to recover money from a charge filed with the Commission, except where that waiver is not allowed.
+
+6. CONFIDENTIALITY AND NON-DISPARAGEMENT
+
+6.1 The Employee will keep the terms of this Agreement confidential, except that the Employee may tell her spouse, her attorney, her tax adviser and any governmental agency that asks.
+6.2 The Employee will not make statements that disparage the Company, its products or its employees. The Company will instruct Zoë D'Arcy-Ångström and the members of its executive team not to make statements that disparage the Employee.
+6.3 Representatives of the Company who answer reference requests will confirm only the Employee's job title and dates of employment.
+6.4 Nothing in this section limits communications protected by law, including communications with a governmental agency about possible violations of law.
+
+7. CONTINUING OBLIGATIONS
+
+7.1 The Employee's obligations under the Employee Confidentiality and Invention Assignment Agreement signed on the Employee's first day of employment continue after the Separation Date.
+7.2 For twelve months after the Separation Date, the Employee will not solicit any employee of the Company to leave the Company. General advertisements on the Internet or in newspapers are not solicitation.
+7.3 The Employee will reasonably cooperate with the Company in any dispute or investigation about matters the Employee worked on. The Company will pay reasonable expenses and an hourly rate for the Employee's time.
+
+8. REVIEW AND REVOCATION
+
+8.1 The Employee has twenty-one days to consider this Agreement and is advised to consult an attorney. The Employee has consulted Ángel Ruiz of Bellweather & Strand LLP.
+8.2 The Employee may revoke this Agreement within seven days after signing by written notice to the Company. This Agreement takes effect on the eighth day after the Employee signs it, if not revoked.
+8.3 Changes to this Agreement, material or not, do not restart the review period.
+
+9. NOTICES
+
+9.1 Notices to the Company go to Acme Robotics, Inc., attention Zoë D'Arcy-Ångström, at the Company's head office in Port Wenlow, with a copy to its counsel, Jörg Müller-Öztürk. Notices to the Employee go to her home address on file in Carraway County.
+9.2 Notices sent by email are received at 9:00 a.m. Pacific Time on the next Business Day after sending.
+9.3 Each Party will tell the other of any change to its notice details within five Business Days.
+
+10. GENERAL
+
+10.1 This Agreement is governed by the laws of the State of Delaware, without regard to conflict of laws rules.
+10.2 This Agreement is the entire agreement between the Parties about its subject matter, and replaces all earlier discussions, except for the agreement named in section 7.1.
+10.3 If any provision of this Agreement is found unenforceable, the rest of this Agreement continues in effect, and the provision will be enforced to the greatest extent allowed.
+10.4 This Agreement may be signed in counterparts, including by electronic signature, and copies of signatures are as effective as originals.
+10.5 The Parties have read this Agreement, understand it and sign it voluntarily. The Company's support line for the US & Canada is open on Business Days.
+10.6 Headings are for convenience only. The word "including" means "including without limitation". References to the Employee's attorney include any successor counsel the Employee appoints.
+10.7 Neither Party may assign this Agreement without the written consent of the other Party, except that the Company may assign it to a successor to its business.
+10.8 No waiver of any breach of this Agreement is a waiver of any other breach. A waiver must be in writing and signed by the Party giving it.
+
+11. TAX
+
+11.1 The Company makes no promise about the tax treatment of any payment under this Agreement. The Employee is responsible for her own taxes, other than amounts the Company withholds.
+11.2 The payments are intended to be exempt from, or to comply with, section 409A of the Internal Revenue Code, and this Agreement will be read that way.
+
+12. ACKNOWLEDGEMENTS
+
+12.1 The Employee confirms that she has been paid all wages, bonuses and commissions owed through the date she signs this Agreement, apart from the final pay described in section 2.1.
+12.2 The Employee confirms that she has reported to the Company any workplace injury and any conduct she believes may be unlawful.
+12.3 The Employee confirms that no one at the Company has retaliated against her for any report she made.
+12.4 His or her signature below confirms that the Employee has read sections 5 and 8 with care. Each of the Parties had the chance to take advice before signing.
+
+13. TRANSITION
+
+13.1 Until the Separation Date, the Employee will help hand over her work to the people the Company names. The Employee will prepare a written handover note for each open project, listing its status, its next steps and the people involved.
+13.2 The Employee will meet with Zoë D'Arcy-Ångström and her successor at least twice before the Separation Date. Meetings may be held by video if the Employee is working remotely.
+13.3 The Company will tell customers and suppliers about the change in a form the Parties agree. The Employee will not tell customers or suppliers about her departure before the Company does.
+13.4 Employees who worked with the Employee may ask her questions about her projects for thirty days after the Separation Date. The Company will pay the Employee for that time at the hourly rate in section 7.3.
+13.5 Copies of handover notes belong to the Company. The Employee will not keep copies after the Separation Date.
+
+14. REFERENCES AND ANNOUNCEMENTS
+
+14.1 The Company will announce the Employee's departure internally using words the Parties agree. The announcement will say that the Employee is leaving to pursue other opportunities.
+14.2 The Employee may describe her departure in the same words. Neither Party will add to or change the agreed words in a public statement.
+14.3 Requests for references should be sent to the Company's people team, not to individual employees. Representatives of the people team will respond within five Business Days.
+14.4 The Employee may update her professional profiles on the Internet after the internal announcement, but not before.
+
+15. DISPUTES
+
+15.1 The Parties will first try to settle any dispute about this Agreement by talking in good faith. Either Party may start this by written notice describing the dispute.
+15.2 If the dispute is not settled within thirty days after that notice, either Party may refer it to mediation in Port Wenlow before a mediator the Parties agree, or failing agreement, one appointed by the president of the local bar association.
+15.3 If mediation does not settle the dispute within sixty days, either Party may start proceedings in the state or federal courts sitting in Carraway County, and each Party submits to the jurisdiction of those courts.
+15.4 Nothing in this section stops a Party from seeking urgent relief from a court to protect Confidential Information.
+15.5 Each Party pays its own costs of mediation. The fees of the mediator are shared equally.
+
+16. BREACH
+
+16.1 If the Employee materially breaches section 6 or section 7, the Company may stop any unpaid instalments of the separation payment after giving written notice and fourteen days to fix the breach, if it can be fixed.
+16.2 The release in section 5 continues in effect even if payments stop under section 16.1.
+16.3 If the Company does not pay an instalment when due, the Employee may give written notice. If the Company does not pay within ten Business Days after that notice, all unpaid instalments become due at once.
+
+17. PRIVACY
+
+17.1 The Company will keep the Employee's personnel file in line with its privacy policy and applicable law. The Employee may ask for a copy of her personnel file once in the twelve months after the Separation Date.
+17.2 The Company will not give the Employee's personal information to third parties except as required by law, to its advisers, or to administer benefits under this Agreement.
+17.3 His or her personal email address will be removed from Company distribution lists on the Separation Date. The Employee will tell the Company if any Company messages reach her after that date.
+
+18. ACCEPTANCE
+
+18.1 To accept this Agreement, the Employee must sign it and return it to Zoë D'Arcy-Ångström within twenty-one days after receiving it. An offer not accepted in time lapses.
+18.2 A scanned or photographed signature sent by email is effective. The Company will send a countersigned copy within five Business Days.
+18.3 The Employee confirms that, apart from Ángel Ruiz, she has not relied on anyone else's advice about this Agreement, and that no promise has been made to her other than those written here.
+
+SIGNED by the Parties on the dates below.
+
+ACME ROBOTICS, INC.
+By: Zoë D'Arcy-Ångström, Director of People
+Date: ______________
+
+EMPLOYEE
+Mireille Gölçük
+Date: ______________
+
+Witness: Jörg Müller-Öztürk
+
+Filed as: Acme_Robotics_Separation_Terms_v3.docx, Mireille_Gölçük_signed.pdf
