@@ -39,7 +39,7 @@ import build_map as bm  # noqa: E402
 import redact  # noqa: E402
 
 MATTERS_DIR = ROOT / "matters"
-PIPELINE_VERSION = 2                         # bump when redaction changes: forces a re-map
+PIPELINE_VERSION = 3                         # bump when redaction changes: forces a re-map
 TITLE = "Client matter"                      # the only title Savant ever sees
 CHARS_PER_TOKEN = 3.2                        # legal text, as in run_branches.py
 MAX_PROMPT_TOKENS = 3_200_000                # leaves >= 0.8M of the 4M window for output
