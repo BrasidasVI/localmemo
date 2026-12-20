@@ -63,6 +63,12 @@ A fresh clone has no `runs/` (git-ignored), so its own "Past research" starts em
     since its map (`askable`/`askableReason` on `GET /api/matters` say which), and 422 if its saved files are
     damaged. Follow-ups and `GET /api/source/matter:<id>/<key>` (keys such as `D1:9.1`, `D2:Schedule 2`) work
     the same way. A chat keeps the matter's name and map record, so it stays readable after the matter is deleted.
+  - Control over redaction (plan: `docs/plans/redaction-control.md`): `PATCH /api/matters/<id>/files/<fid>`
+    with `{"skipRedaction": true|false}` sends a file as is (no name model, no replacements; the review and
+    approval say so). `neverRedact` on a matter lists terms the local model must leave as written; names on the
+    Redaction list, patterns and the matter number are always redacted (422 otherwise).
+    `POST /api/matters/<id>/review/edit` changes a waiting review without a new model pass (ops `keep`, `unkeep`,
+    `add`, `kind`, `merge`); it stages a new review id and never touches the last map. Both discard an approval.
 
 ## Path to a desktop program
 

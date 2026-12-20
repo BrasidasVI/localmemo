@@ -814,6 +814,8 @@ class Handler(BaseHTTPRequestHandler):
                      "approve": lambda: self._post_approve(parts[2])}.get(parts[3])
         if route is None and parts[:2] == ["api", "matters"] and parts[3:] == ["review", "discard"]:
             route = lambda: self._post_discard(parts[2])  # noqa: E731
+        if route is None and parts[:2] == ["api", "matters"] and parts[3:] == ["review", "edit"]:
+            route = lambda: self._post_review_edit(parts[2])  # noqa: E731
         if route is None:
             self.close_connection = True
             return self._json({"error": "not found"}, HTTPStatus.NOT_FOUND)
@@ -825,6 +827,8 @@ class Handler(BaseHTTPRequestHandler):
         parts = [p for p in urlparse(self.path).path.split("/") if p]
         if len(parts) == 3 and parts[:2] == ["api", "matters"]:
             return self._matter_call(lambda: self._patch_matter(parts[2]))
+        if len(parts) == 5 and parts[:2] == ["api", "matters"] and parts[3] == "files":
+            return self._matter_call(lambda: self._patch_file(parts[2], parts[4]))
         return self._reject(HTTPStatus.NOT_FOUND, "not found")
 
     def do_DELETE(self):
@@ -884,6 +888,20 @@ class Handler(BaseHTTPRequestHandler):
         fields = matters.from_wire(self._read_json_body(), partial=True)
         return self._json(matters.to_wire(matters.update(mid, fields)))
 
+    def _patch_file(self, mid: str, fid: str):
+        body = self._read_json_body()
+        if set(body) != {"skipRedaction"}:
+            raise matters.MatterError(HTTPStatus.BAD_REQUEST, "expected only skipRedaction")
+        return self._json({"matter": matters.to_wire(matters.set_file_redaction(mid, fid, body["skipRedaction"]))})
+
+    def _post_review_edit(self, mid: str):
+        body = self._read_json_body()
+        if set(body) - {"reviewId", "ops"}:
+            raise matters.MatterError(HTTPStatus.BAD_REQUEST, "unexpected fields")
+        m, unkept = matters.reapply_review(mid, body.get("reviewId"), body.get("ops"))
+        return self._json({"matter": matters.to_wire(m), "review": matters._review_summary(mid),
+                           "unkeptUnredacted": unkept})
+
     def _delete_matter(self, mid: str):
         matters.delete(mid)
         explorer.invalidate(mid)
@@ -897,9 +915,8 @@ class Handler(BaseHTTPRequestHandler):
         name = matters.clean_filename((q.get("name") or [None])[0])
         ext = matters.file_ext(name)
         category = matters.check_category((q.get("category") or [None])[0])
-        if mid in matters.ACTIVE:
-            raise matters.MatterError(HTTPStatus.CONFLICT, "this matter is being mapped; wait for it to finish",
-                                      job=matters.ACTIVE[mid])
+        with matters.lock(mid):
+            matters._refuse_if_active(mid)             # before the body is read
         data = self._read_exact(self._content_length(matters.MAX_UPLOAD_BYTES))
         f, m, duplicate = matters.add_file(mid, name, data, category)
         wire_file = next(x for x in matters.to_wire(m)["files"] if x["id"] == f["id"])

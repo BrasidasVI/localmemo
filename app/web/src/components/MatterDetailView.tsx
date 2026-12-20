@@ -15,6 +15,7 @@ import {
   SearchCheckIcon,
   SendIcon,
   ShieldIcon,
+  ShieldOffIcon,
   Trash2Icon,
   UploadIcon,
   XIcon,
@@ -39,7 +40,11 @@ import {
   formatBytes,
   formatWhen,
   reportUploads,
+  useUploadNotices,
+  type CaseFileItem,
   type EntityKind,
+  type ReviewEditOp,
+  type ReviewEditResult,
   type MapProgress,
   type Matter,
   type RedactionEntity,
@@ -55,8 +60,10 @@ interface MatterDetailViewProps {
   onRemoveFile: (matterId: string, fileId: string) => Promise<void>;
   onUpdateMatter: (
     matterId: string,
-    patch: { entities?: RedactionEntity[] }
+    patch: { entities?: RedactionEntity[]; neverRedact?: string[] }
   ) => Promise<Matter>;
+  onSetFileRedaction: (matterId: string, fileId: string, skipRedaction: boolean) => Promise<void>;
+  onEditReview: (matterId: string, reviewId: string, ops: ReviewEditOp[]) => Promise<ReviewEditResult>;
   onDeleteMatter: (matterId: string) => Promise<void>;
   onRemap: (matterId: string) => Promise<void>;
   onApprove: (matterId: string, reviewId: string) => Promise<void>;
@@ -76,6 +83,8 @@ export function MatterDetailView({
   onAddFiles,
   onRemoveFile,
   onUpdateMatter,
+  onSetFileRedaction,
+  onEditReview,
   onDeleteMatter,
   onRemap,
   onApprove,
@@ -90,6 +99,8 @@ export function MatterDetailView({
   const [explorer, setExplorer] = React.useState(false);
   const [reviewOpen, setReviewOpen] = React.useState(false);
   const [approving, setApproving] = React.useState(false);
+  const [confirmSkip, setConfirmSkip] = React.useState<CaseFileItem | null>(null);
+  const { notices, dismiss: dismissNotices } = useUploadNotices(matter.id);
   const mapping =
     matter.mapStatus === "mapping" || matter.mapStatus === "sending" || Boolean(progress?.running);
   const busy = mapping || uploading || approving;
@@ -115,6 +126,19 @@ export function MatterDetailView({
       await onRemoveFile(matter.id, fileId);
     } catch (err) {
       toast.error(errorText(err, "Could not remove the file."));
+    }
+  };
+
+  const handleSetRedaction = async (file: CaseFileItem, skip: boolean) => {
+    try {
+      await onSetFileRedaction(matter.id, file.id, skip);
+      toast.success(
+        skip
+          ? `${file.name} will be sent as is. Prepare the matter again to apply it.`
+          : `${file.name} will be redacted. Prepare the matter again to apply it.`
+      );
+    } catch (err) {
+      toast.error(errorText(err, "Could not change the setting."));
     }
   };
 
@@ -366,30 +390,80 @@ export function MatterDetailView({
                   <div className="flex min-w-0 items-center gap-2.5">
                     <FileTextIcon className="size-4 shrink-0 text-muted-foreground" />
                     <div className="min-w-0">
-                      <p className="truncate font-medium text-foreground">
-                        {f.name}
+                      <p className="flex items-center gap-1.5 truncate font-medium text-foreground">
+                        <span className="truncate">{f.name}</span>
+                        {isPrivate && f.skipRedaction && (
+                          <Badge variant="outline" className="shrink-0 border-egress-border text-egress">
+                            <ShieldOffIcon className="size-3" />
+                            Sent as is
+                          </Badge>
+                        )}
                       </p>
                       <p className="text-[11px] text-muted-foreground">
                         {f.category} · {formatBytes(f.sizeBytes)} · {formatWhen(f.addedAt)}
                       </p>
+                      {isPrivate && !f.skipRedaction && f.category === "Statute / Regulation" && (
+                        <p className="text-[11px] text-muted-foreground">
+                          Public law? You can send it as is, with no redaction, so preparing is much faster.
+                        </p>
+                      )}
                     </div>
                   </div>
                   {isPrivate && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-xs"
-                      onClick={() => handleRemove(f.id)}
-                      disabled={busy}
-                      aria-label={`Remove ${f.name}`}
-                      className="text-muted-foreground hover:text-destructive"
-                    >
-                      <Trash2Icon />
-                    </Button>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <select
+                        value={f.skipRedaction ? "as_is" : "redact"}
+                        onChange={(e) =>
+                          e.target.value === "as_is"
+                            ? setConfirmSkip(f)
+                            : void handleSetRedaction(f, false)
+                        }
+                        aria-label={`Redaction for ${f.name}`}
+                        disabled={busy}
+                        className="h-7 rounded-md border border-input bg-transparent px-2 text-xs text-foreground"
+                      >
+                        <option value="redact">Redact</option>
+                        <option value="as_is">Send as is</option>
+                      </select>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-xs"
+                        onClick={() => handleRemove(f.id)}
+                        disabled={busy}
+                        aria-label={`Remove ${f.name}`}
+                        className="text-muted-foreground hover:text-destructive"
+                      >
+                        <Trash2Icon />
+                      </Button>
+                    </div>
                   )}
                 </li>
               ))}
             </ul>
+          )}
+
+          {isPrivate && notices.length > 0 && (
+            <div
+              role="alert"
+              className="flex flex-col gap-1.5 rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-xs"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-medium text-destructive">
+                  {notices.length} file{notices.length === 1 ? " was" : "s were"} not added
+                </span>
+                <Button type="button" variant="ghost" size="xs" onClick={dismissNotices}>
+                  Dismiss
+                </Button>
+              </div>
+              <ul className="flex flex-col gap-1 text-muted-foreground">
+                {notices.map((n) => (
+                  <li key={n.name}>
+                    <span className="font-medium text-foreground">{n.name}</span>: {n.reason}
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
 
           {isPrivate && matter.files.length > 0 && (
@@ -415,6 +489,40 @@ export function MatterDetailView({
             onSave={(entities) => onUpdateMatter(matter.id, { entities })}
           />
         )}
+        {isPrivate && (
+          <KeptListEditor
+            matter={matter}
+            disabled={busy}
+            onSave={(neverRedact) => onUpdateMatter(matter.id, { neverRedact })}
+          />
+        )}
+
+        <Dialog open={confirmSkip !== null} onOpenChange={(open) => !open && setConfirmSkip(null)}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Send {confirmSkip?.name} as is?</DialogTitle>
+              <DialogDescription>
+                This file will go to Savant exactly as it is, with no names or details removed. Use this
+                only for public text such as statutes, regulations and published decisions.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button type="button" variant="ghost" onClick={() => setConfirmSkip(null)}>
+                Keep redacting
+              </Button>
+              <Button
+                type="button"
+                onClick={() => {
+                  const file = confirmSkip;
+                  setConfirmSkip(null);
+                  if (file) void handleSetRedaction(file, true);
+                }}
+              >
+                Send as is
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
         {/* Prior research memos in this matter */}
         {relatedItems.length > 0 && (
@@ -448,6 +556,11 @@ export function MatterDetailView({
           onOpenChange={setReviewOpen}
           onApprove={handleApprove}
           onAddTerm={handleAddTerm}
+          onEdit={(ops) => {
+            const reviewId = matter.review?.reviewId;
+            if (!reviewId) return Promise.reject(new Error("There is no redaction to edit."));
+            return onEditReview(matter.id, reviewId, ops);
+          }}
         />
       )}
 
@@ -591,6 +704,16 @@ function MapPanel({
           </div>
         )}
       </div>
+      {(awaiting || failedWithReview) && (review?.skippedFileNames?.length ?? 0) > 0 && (
+        <p className="border-t border-border/60 pt-2 text-[11px] text-egress">
+          <strong>Sent without redaction:</strong> {review?.skippedFileNames?.join(", ")}
+        </p>
+      )}
+      {(awaiting || failedWithReview) && (review?.kept?.length ?? 0) > 0 && (
+        <p className="text-[11px] text-muted-foreground">
+          <strong>Kept as written by you:</strong> {review?.kept?.join(", ")}
+        </p>
+      )}
       {warnings.length > 0 && (
         <ul className="flex flex-col gap-1 border-t border-border/60 pt-2 text-[11px] text-muted-foreground">
           {warnings.map((w) => (
@@ -749,6 +872,106 @@ function RedactionListEditor({
           </Button>
         </div>
       )}
+    </section>
+  );
+}
+
+function KeptListEditor({
+  matter,
+  disabled,
+  onSave,
+}: {
+  matter: Matter;
+  disabled: boolean;
+  onSave: (terms: string[]) => Promise<Matter>;
+}) {
+  const terms = matter.neverRedact ?? [];
+  const [draft, setDraft] = React.useState("");
+  const [saving, setSaving] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+
+  const save = async (next: string[], done: string) => {
+    setSaving(true);
+    setError(null);
+    try {
+      await onSave(next);
+      toast.success(done);
+      return true;
+    } catch (err) {
+      setError(errorText(err, "Could not save the list."));
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const add = async () => {
+    const t = draft.trim();
+    if (t.length < 2) return;
+    if (await save([...terms, t], `"${t}" will be kept as written. Prepare again to apply it.`)) setDraft("");
+  };
+
+  return (
+    <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
+      <div className="flex items-center gap-2">
+        <ShieldOffIcon className="size-4 text-muted-foreground" />
+        <h3 className="text-sm font-medium text-foreground">Kept as written</h3>
+        <span className="font-mono text-xs text-muted-foreground">({terms.length})</span>
+      </div>
+      <p className="text-[11px] leading-relaxed text-muted-foreground">
+        Words the local model would otherwise redact, but that you want Savant to see as written, such as
+        ordinary legal terms. This applies to names the local model finds; a name on the Redaction list
+        above is always redacted. Emails, numbers, amounts and the matter number are always redacted.
+      </p>
+      {terms.length > 0 && (
+        <ul className="flex flex-wrap gap-1.5">
+          {terms.map((t) => (
+            <li
+              key={t}
+              className="flex items-center gap-1 rounded-md border border-border bg-background/60 py-0.5 pr-0.5 pl-2 text-xs"
+            >
+              {t}
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                aria-label={`Stop keeping ${t} as written`}
+                disabled={disabled || saving}
+                onClick={() =>
+                  void save(
+                    terms.filter((x) => x !== t),
+                    `"${t}" will be redacted again. Prepare again to apply it.`
+                  )
+                }
+                className="text-muted-foreground hover:text-destructive"
+              >
+                <XIcon />
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <form
+        className="flex items-center gap-1.5"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void add();
+        }}
+      >
+        <Input
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          placeholder="A word or phrase to keep as written"
+          aria-label="Term to keep as written"
+          className="h-7 min-w-40 flex-1 text-xs"
+          disabled={disabled || saving}
+        />
+        <Button type="submit" variant="outline" size="xs" disabled={disabled || saving || draft.trim().length < 2}>
+          <PlusIcon data-icon="inline-start" />
+          Keep
+        </Button>
+      </form>
+      {error && <p className="text-[11px] text-destructive">{error}</p>}
     </section>
   );
 }

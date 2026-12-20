@@ -89,6 +89,8 @@ export function App() {
     createMatter,
     addFiles,
     removeFile,
+    setFileRedaction,
+    editReview,
     updateMatter,
     deleteMatter,
     remapMatter,
@@ -565,6 +567,8 @@ export function App() {
               onAddFiles={addFiles}
               onRemoveFile={removeFile}
               onUpdateMatter={updateMatter}
+              onSetFileRedaction={setFileRedaction}
+              onEditReview={editReview}
               onDeleteMatter={handleDeleteMatter}
               onRemap={remapMatter}
               onApprove={approveMatter}

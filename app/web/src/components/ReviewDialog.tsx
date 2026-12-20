@@ -7,11 +7,15 @@ import {
   CheckCircle2Icon,
   ChevronDownIcon,
   ChevronUpIcon,
+  EllipsisIcon,
   FileTextIcon,
   Loader2Icon,
+  LockIcon,
   SearchIcon,
   SendIcon,
   ShieldIcon,
+  ShieldOffIcon,
+  Undo2Icon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,6 +24,17 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { formatNumber } from "@/lib/api";
 import {
@@ -29,7 +44,10 @@ import {
   searchReview,
   type EntityKind,
   type Matter,
+  type ReviewEditOp,
+  type ReviewEditResult,
   type ReviewFile,
+  type ReviewMark,
   type ReviewRow,
 } from "@/lib/matters";
 import { cn } from "@/lib/utils";
@@ -43,9 +61,13 @@ interface ReviewDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onApprove: (reviewId: string) => Promise<void>;
-  /** Add a term to the matter's redaction list and prepare again. */
+  /** Add a term to the matter's redaction list and prepare again (used only when edits cannot be re-applied). */
   onAddTerm: (term: string, kind: EntityKind) => Promise<void>;
+  /** Re-apply edits to this review on this machine; the result is a new review to approve. */
+  onEdit: (ops: ReviewEditOp[]) => Promise<ReviewEditResult>;
 }
+
+const EDIT_KINDS: { value: EntityKind; label: string }[] = ENTITY_KINDS.filter((k) => k.value !== "MATTER_REF");
 
 /** Same matching as the server: tokens escaped, any whitespace between them, case-insensitive. */
 function searchRegex(q: string): RegExp | null {
@@ -350,11 +372,16 @@ function DiffView({
 function IdentifierPanel({
   marks,
   onCheck,
+  onEdit,
+  disabled,
 }: {
-  marks: ReviewFile["marks"] & object;
+  marks: ReviewMark[];
   onCheck: (term: string) => void;
+  onEdit: (ops: ReviewEditOp[]) => void;
+  disabled: boolean;
 }) {
   const [filter, setFilter] = React.useState("");
+  const [confirmKeep, setConfirmKeep] = React.useState<string | null>(null);
   const f = filter.trim().toLowerCase();
   const shown = marks.filter(
     (m) =>
@@ -363,6 +390,7 @@ function IdentifierPanel({
       m.canonical.toLowerCase().includes(f) ||
       m.surfaces.some((x) => x.toLowerCase().includes(f))
   );
+  const editable = (m: ReviewMark) => m.source !== "pattern" && m.source !== "matter_number";
   return (
     <aside
       aria-label="Redacted identifiers"
@@ -380,6 +408,10 @@ function IdentifierPanel({
           aria-label="Filter redacted identifiers"
           className="h-7 text-xs"
         />
+        <p className="text-[10px] leading-snug text-muted-foreground">
+          Edits apply to every file in this matter. Use the menu on a row to keep it as written, change its
+          type, or merge it into another identifier.
+        </p>
       </div>
       <ul className="min-h-0 flex-1 overflow-y-auto">
         {shown.length === 0 && (
@@ -389,24 +421,109 @@ function IdentifierPanel({
         )}
         {shown.map((m) => (
           <li key={m.placeholder} className="border-b border-border/40">
-            <button
-              type="button"
-              onClick={() => onCheck(m.canonical)}
-              title="Search for this value"
-              className="flex w-full cursor-pointer flex-col gap-0.5 px-3 py-1.5 text-left text-xs hover:bg-muted"
-            >
-              <span className="flex items-center gap-1.5">
-                <span className="min-w-0 flex-1 truncate font-medium">{m.canonical}</span>
-                <ArrowRightIcon className="size-3 shrink-0 text-muted-foreground" />
-                <span className="shrink-0 rounded bg-local-subtle px-1 font-mono text-[11px] text-local">
-                  {m.placeholder}
+            <div className="flex items-stretch">
+              <button
+                type="button"
+                onClick={() => onCheck(m.canonical)}
+                title="Search for this value"
+                className="flex min-w-0 flex-1 cursor-pointer flex-col gap-0.5 px-3 py-1.5 text-left text-xs hover:bg-muted"
+              >
+                <span className="flex items-center gap-1.5">
+                  <span className="min-w-0 flex-1 truncate font-medium">{m.canonical}</span>
+                  <ArrowRightIcon className="size-3 shrink-0 text-muted-foreground" />
+                  <span className="shrink-0 rounded bg-local-subtle px-1 font-mono text-[11px] text-local">
+                    {m.placeholder}
+                  </span>
                 </span>
-              </span>
-              <span className="truncate text-[11px] text-muted-foreground">
-                ×{m.count}
-                {m.surfaces.length > 1 && ` · also written: ${m.surfaces.filter((x) => x !== m.canonical).join(" · ")}`}
-              </span>
-            </button>
+                <span className="truncate text-[11px] text-muted-foreground">
+                  ×{m.count}
+                  {m.surfaces.length > 1 && ` · also written: ${m.surfaces.filter((x) => x !== m.canonical).join(" · ")}`}
+                </span>
+              </button>
+              {editable(m) ? (
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    render={
+                      <button
+                        type="button"
+                        aria-label={`Edit ${m.canonical}`}
+                        disabled={disabled}
+                        className="flex w-7 shrink-0 cursor-pointer items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                      />
+                    }
+                  >
+                    <EllipsisIcon className="size-4" />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-56">
+                    <DropdownMenuGroup>
+                      <DropdownMenuItem onClick={() => setConfirmKeep(m.canonical)}>
+                        <ShieldOffIcon className="size-3.5 text-muted-foreground" />
+                        Keep as written
+                      </DropdownMenuItem>
+                      <DropdownMenuSub>
+                        <DropdownMenuSubTrigger>Change type</DropdownMenuSubTrigger>
+                        <DropdownMenuSubContent>
+                          {EDIT_KINDS.map((k) => (
+                            <DropdownMenuItem
+                              key={k.value}
+                              disabled={k.value === m.kind}
+                              onClick={() => onEdit([{ op: "kind", term: m.canonical, kind: k.value }])}
+                            >
+                              {k.label}
+                            </DropdownMenuItem>
+                          ))}
+                        </DropdownMenuSubContent>
+                      </DropdownMenuSub>
+                      <DropdownMenuSub>
+                        <DropdownMenuSubTrigger>Merge into…</DropdownMenuSubTrigger>
+                        <DropdownMenuSubContent className="max-h-72 overflow-y-auto">
+                          <DropdownMenuLabel>Treat “{m.canonical}” as the same as</DropdownMenuLabel>
+                          {marks
+                            .filter((o) => o.placeholder !== m.placeholder && editable(o))
+                            .map((o) => (
+                              <DropdownMenuItem
+                                key={o.placeholder}
+                                onClick={() => onEdit([{ op: "merge", term: m.canonical, into: o.canonical }])}
+                              >
+                                {o.canonical}
+                              </DropdownMenuItem>
+                            ))}
+                        </DropdownMenuSubContent>
+                      </DropdownMenuSub>
+                    </DropdownMenuGroup>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ) : (
+                <span
+                  className="flex w-7 shrink-0 items-center justify-center text-muted-foreground"
+                  title={m.source === "matter_number" ? "The matter number is always redacted" : "Always redacted"}
+                >
+                  <LockIcon className="size-3.5" />
+                </span>
+              )}
+            </div>
+            {confirmKeep === m.canonical && (
+              <div className="flex flex-col gap-1.5 border-t border-border/40 bg-egress-subtle/40 px-3 py-2 text-[11px]">
+                <span>
+                  Keep <strong>“{m.canonical}”</strong> as written? This text will be sent to Savant as written.
+                </span>
+                <div className="flex justify-end gap-1.5">
+                  <Button type="button" variant="ghost" size="xs" onClick={() => setConfirmKeep(null)}>
+                    Cancel
+                  </Button>
+                  <Button
+                    type="button"
+                    size="xs"
+                    onClick={() => {
+                      setConfirmKeep(null);
+                      onEdit([{ op: "keep", term: m.canonical }]);
+                    }}
+                  >
+                    Keep as written
+                  </Button>
+                </div>
+              </div>
+            )}
           </li>
         ))}
       </ul>
@@ -414,7 +531,7 @@ function IdentifierPanel({
   );
 }
 
-export function ReviewDialog({ matter, open, onOpenChange, onApprove, onAddTerm }: ReviewDialogProps) {
+export function ReviewDialog({ matter, open, onOpenChange, onApprove, onAddTerm, onEdit }: ReviewDialogProps) {
   const reviewId = matter.review?.reviewId;
   const summary = useQuery({
     queryKey: ["review", matter.id, reviewId],
@@ -429,6 +546,8 @@ export function ReviewDialog({ matter, open, onOpenChange, onApprove, onAddTerm 
   const [approving, setApproving] = React.useState(false);
   const [adding, setAdding] = React.useState<EntityKind | null>(null);
   const [savingTerm, setSavingTerm] = React.useState(false);
+  const [editing, setEditing] = React.useState(false);
+  const [editNote, setEditNote] = React.useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const searchRef = React.useRef<HTMLInputElement | null>(null);
 
   React.useEffect(() => {
@@ -439,8 +558,11 @@ export function ReviewDialog({ matter, open, onOpenChange, onApprove, onAddTerm 
     }
   }, [open]);
   React.useEffect(() => {
-    // one file: straight into the comparison; several: the file list first
-    setSelected(files.length === 1 ? files[0].id : null);
+    // one file: straight into the comparison; several: the file list first. After an edit the same
+    // file stays selected.
+    // The summary is empty while the new review loads; leave the selection alone until it arrives.
+    if (!summary.data) return;
+    setSelected((prev) => (prev && files.some((f) => f.id === prev) ? prev : files.length === 1 ? files[0].id : null));
   }, [summary.data?.reviewId]); // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => {
     const t = setTimeout(() => setDebounced(q.trim()), 250);
@@ -468,9 +590,9 @@ export function ReviewDialog({ matter, open, onOpenChange, onApprove, onAddTerm 
 
   const thisFile = search.data?.files.find((f) => f.id === selected);
   const totalRedacted = search.data?.totals.redacted ?? 0;
-  const focus: "o" | "r" = thisFile && thisFile.redacted > 0 ? "r" : "o";
+  const focus: "o" | "r" = thisFile && thisFile.redacted > 0 && !thisFile.skipped ? "r" : "o";
   const hitsHere = thisFile ? (focus === "r" ? thisFile.redacted : thisFile.original) : 0;
-  const nextFileWithHits = search.data?.files.find((f) => f.redacted > 0 && f.id !== selected);
+  const nextFileWithHits = search.data?.files.find((f) => f.redacted > 0 && !f.skipped && f.id !== selected);
 
   const approve = async () => {
     if (!reviewId || approving) return;
@@ -483,12 +605,46 @@ export function ReviewDialog({ matter, open, onOpenChange, onApprove, onAddTerm 
     }
   };
 
+  const runEdit = async (ops: ReviewEditOp[]) => {
+    if (editing) return null;
+    setEditing(true);
+    setEditNote(null);
+    try {
+      const out = await onEdit(ops);
+      const note =
+        out.unkeptUnredacted.length > 0
+          ? `No longer kept: ${out.unkeptUnredacted.join(", ")}. The local model never reported it, so add it to the Redaction list to redact it.`
+          : "Updated on this machine. This is a new version of the review: approve it to send.";
+      setEditNote({ tone: "ok", text: note });
+      return out;
+    } catch (err) {
+      const text = err instanceof Error ? err.message : "Could not apply the edit.";
+      setEditNote({
+        tone: "error",
+        text:
+          text === "stale_review" || text === "matter_changed"
+            ? "The redaction changed since this window opened. Nothing was changed; the review has been reloaded."
+            : text === "prepare_again"
+              ? "This review was made by an older version and cannot be edited. Redact the matter again."
+              : text,
+      });
+      return err instanceof Error && err.message === "prepare_again" ? "prepare_again" : null;
+    } finally {
+      setEditing(false);
+    }
+  };
+
   const addTerm = async () => {
     if (!adding || !debounced) return;
     setSavingTerm(true);
     try {
-      await onAddTerm(debounced, adding);
-      onOpenChange(false);
+      const out = await runEdit([{ op: "add", name: debounced, kind: adding }]);
+      if (out === "prepare_again") {
+        await onAddTerm(debounced, adding);          // an older review: fall back to preparing again
+        onOpenChange(false);
+      } else if (out) {
+        setAdding(null);
+      }
     } finally {
       setSavingTerm(false);
     }
@@ -570,12 +726,18 @@ export function ReviewDialog({ matter, open, onOpenChange, onApprove, onAddTerm 
               <>
                 {selected && thisFile && (
                   <span className="font-mono text-muted-foreground">
-                    This file — original: {thisFile.original} · redacted: {thisFile.redacted}
+                    This file — original: {thisFile.original} ·{" "}
+                    {thisFile.skipped ? `sent as is: ${thisFile.redacted}` : `redacted: ${thisFile.redacted}`}
                   </span>
                 )}
                 <span className="font-mono text-muted-foreground">
                   All files — original: {search.data.totals.original} · redacted: {totalRedacted}
                 </span>
+                {(search.data.asIsHits ?? 0) > 0 && (
+                  <span className="font-medium text-egress">
+                    {search.data.asIsHits} time{search.data.asIsHits === 1 ? "" : "s"} in files sent as is (not redacted)
+                  </span>
+                )}
                 {totalRedacted === 0 ? (
                   <span className="flex items-center gap-1 font-medium text-local">
                     <CheckCircle2Icon className="size-3.5" />
@@ -627,15 +789,15 @@ export function ReviewDialog({ matter, open, onOpenChange, onApprove, onAddTerm 
                 ))}
               </select>
               <span className="text-muted-foreground">
-                Whole words only; values under 4 characters are not checked by the leak check. This
-                discards this review and redacts the matter again.
+                Whole words only; values under 4 characters are not checked by the leak check. The review
+                is updated on this machine and you approve the new version.
               </span>
               <div className="ml-auto flex gap-2">
                 <Button type="button" variant="ghost" size="xs" onClick={() => setAdding(null)} disabled={savingTerm}>
                   Cancel
                 </Button>
-                <Button type="button" size="xs" onClick={addTerm} disabled={savingTerm}>
-                  {savingTerm ? "Saving…" : "Add and redact again"}
+                <Button type="button" size="xs" onClick={addTerm} disabled={savingTerm || editing}>
+                  {savingTerm ? "Updating…" : "Add to the redaction list"}
                 </Button>
               </div>
             </div>
@@ -643,6 +805,23 @@ export function ReviewDialog({ matter, open, onOpenChange, onApprove, onAddTerm 
           {stale && (
             <div className="text-xs text-destructive">
               The redaction changed since this window opened. Close it and review again.
+            </div>
+          )}
+          {(editing || editNote) && (
+            <div
+              role="status"
+              className={cn(
+                "flex items-center gap-1.5 text-xs",
+                editNote?.tone === "error" ? "text-destructive" : "text-muted-foreground"
+              )}
+            >
+              {editing ? (
+                <>
+                  <Loader2Icon className="size-3 animate-spin" /> Updating the redaction on this machine…
+                </>
+              ) : (
+                editNote?.text
+              )}
             </div>
           )}
         </div>
@@ -665,8 +844,8 @@ export function ReviewDialog({ matter, open, onOpenChange, onApprove, onAddTerm 
                   >
                     <span className="truncate font-medium">{f.name}</span>
                     <span className="text-[11px] text-muted-foreground">
-                      {f.replacements} replaced
-                      {settled && s && (
+                      {f.redacted === false ? "Sent as is" : `${f.replacements} replaced`}
+                      {settled && s && f.redacted !== false && (
                         <span className={cn("ml-1", s.redacted > 0 ? "font-medium text-egress" : "text-local")}>
                           · {s.redacted} left
                         </span>
@@ -708,11 +887,11 @@ export function ReviewDialog({ matter, open, onOpenChange, onApprove, onAddTerm 
                         <span className="min-w-0">
                           <span className="block truncate font-medium">{f.name}</span>
                           <span className="text-[11px] text-muted-foreground">
-                            {f.category} · {f.replacements} replacements
+                            {f.category} · {f.redacted === false ? "sent as is, not redacted" : `${f.replacements} replacements`}
                           </span>
                         </span>
                       </span>
-                      {settled && s && (
+                      {settled && s && f.redacted !== false && (
                         <span className={cn("shrink-0 font-mono", s.redacted > 0 ? "text-egress" : "text-local")}>
                           {s.redacted > 0 ? `${s.redacted} still in redacted` : "not in redacted"}
                         </span>
@@ -747,9 +926,20 @@ export function ReviewDialog({ matter, open, onOpenChange, onApprove, onAddTerm 
                 )}
                 {fileQuery.data && !fileQuery.data.tooLarge && (
                   <>
+                    {fileQuery.data.file.redacted === false && (
+                      <div className="flex items-center gap-1.5 border-b border-egress-border bg-egress-subtle/50 px-3 py-1.5 text-xs text-egress">
+                        <ShieldOffIcon className="size-3.5" />
+                        Not redacted. This file is sent exactly as it appears.
+                      </div>
+                    )}
                     <div className="flex min-h-0 flex-1">
                       <DiffView data={fileQuery.data} rx={rx} hitIndex={hitIndex} focus={focus} />
-                      <IdentifierPanel marks={fileQuery.data.marks ?? []} onCheck={setQ} />
+                      <IdentifierPanel
+                        marks={fileQuery.data.marks ?? []}
+                        onCheck={setQ}
+                        onEdit={(ops) => void runEdit(ops)}
+                        disabled={editing || approving || Boolean(stale)}
+                      />
                     </div>
                   </>
                 )}
@@ -759,19 +949,61 @@ export function ReviewDialog({ matter, open, onOpenChange, onApprove, onAddTerm 
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between gap-2 border-t border-border px-4 py-2.5">
-          <span className="text-[11px] text-muted-foreground">
-            Approving sends exactly the redacted text shown here. Changing a file or the redaction
-            list discards this review.
-          </span>
-          <div className="flex shrink-0 gap-2">
-            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={approving}>
-              Close
-            </Button>
-            <Button type="button" onClick={approve} disabled={approving || !reviewId || Boolean(stale)}>
-              {approving ? <Loader2Icon className="animate-spin" data-icon="inline-start" /> : <SendIcon data-icon="inline-start" />}
-              Approve and send
-            </Button>
+        <div className="flex flex-col gap-1.5 border-t border-border px-4 py-2.5">
+          {(summary.data?.warnings?.length ?? 0) > 0 && (
+            <ul className="flex flex-col gap-1 text-[11px] text-muted-foreground">
+              {summary.data?.warnings.map((w) => (
+                <li key={w} className="flex items-start gap-1.5">
+                  <AlertTriangleIcon className="mt-0.5 size-3 shrink-0 text-egress" />
+                  {w}
+                </li>
+              ))}
+            </ul>
+          )}
+          {(summary.data?.skippedFileNames?.length ?? 0) > 0 && (
+            <p className="text-[11px] text-egress">
+              <strong>Sent without redaction:</strong> {summary.data?.skippedFileNames?.join(", ")}
+            </p>
+          )}
+          {(summary.data?.kept?.length ?? 0) > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+              <strong>Kept as written by you:</strong>
+              {summary.data?.kept?.map((t) => (
+                <span
+                  key={t}
+                  className="flex items-center gap-0.5 rounded-md border border-border bg-background/60 py-0 pr-0.5 pl-1.5"
+                >
+                  {t}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    aria-label={`Redact ${t} again`}
+                    title="Redact it again"
+                    disabled={editing || approving || Boolean(stale)}
+                    onClick={() => void runEdit([{ op: "unkeep", term: t }])}
+                  >
+                    <Undo2Icon />
+                  </Button>
+                </span>
+              ))}
+            </div>
+          )}
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] text-muted-foreground">
+              Approving sends exactly the text shown here.
+              {(summary.data?.skippedFiles ?? 0) > 0 && " Files sent without redaction go to Savant exactly as shown."}{" "}
+              Changing a file or the redaction list discards this review.
+            </span>
+            <div className="flex shrink-0 gap-2">
+              <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={approving}>
+                Close
+              </Button>
+              <Button type="button" onClick={approve} disabled={approving || editing || !reviewId || Boolean(stale)}>
+                {approving ? <Loader2Icon className="animate-spin" data-icon="inline-start" /> : <SendIcon data-icon="inline-start" />}
+                Approve and send
+              </Button>
+            </div>
           </div>
         </div>
       </DialogContent>

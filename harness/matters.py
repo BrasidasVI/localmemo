@@ -93,6 +93,9 @@ PUBLIC_AUTHORITIES = [
 ]
 
 ACTIVE: dict[str, str] = {}                  # matter id -> running map job id (this process only)
+_REAPPLYING: set[str] = set()                # matters whose review is being re-applied (this process only)
+PATTERN_KINDS = frozenset(k for k, _ in redact.PATTERNS)
+MAX_EDIT_OPS = 50
 _locks: dict[str, threading.Lock] = {}
 _locks_guard = threading.Lock()
 
@@ -159,8 +162,11 @@ def _save(m: dict) -> None:
 
 
 def _refuse_if_active(mid: str) -> None:
+    """409 while a job runs or a review is being re-applied. Call it under lock(mid)."""
     if mid in ACTIVE:
         raise MatterError(409, "this matter is being mapped; wait for it to finish", job=ACTIVE[mid])
+    if mid in _REAPPLYING:
+        raise MatterError(409, "busy", reason="the redaction is being updated; wait a moment")
 
 
 # ------------------------------------------------------------------ validation and wire format
@@ -205,6 +211,42 @@ def validate_entities(value) -> list[dict]:
     return out
 
 
+def _norm_term(s: str) -> str:
+    return " ".join(s.split()).lower()
+
+
+def validate_never_redact(value) -> list[str]:
+    """The "kept as written" list: text terms only, never a pattern-like value (always redacted)."""
+    if value is None:
+        return []
+    if not isinstance(value, list) or len(value) > 200:
+        raise MatterError(400, "neverRedact must be a list of at most 200 terms")
+    out, seen = [], set()
+    for n, t in enumerate(value, 1):
+        if not isinstance(t, str):
+            raise MatterError(400, f"neverRedact[{n}] must be text")
+        t = " ".join(t.split())
+        if not 2 <= len(t) <= 200:
+            raise MatterError(400, f"neverRedact[{n}] must be 2 to 200 characters")
+        if any(pat.fullmatch(t) for _, pat in redact.PATTERNS):
+            raise MatterError(422, f"'{t}' looks like an email address, number or amount: always redacted")
+        if t.lower() not in seen:
+            seen.add(t.lower())
+            out.append(t)
+    return out
+
+
+def check_kept_terms(entities: list[dict], matter_number: str, never: list[str]) -> None:
+    """The kept-as-written list must not hold the matter number or anything on the Redaction list."""
+    num = _norm_term(matter_number or "")
+    listed = {_norm_term(a) for e in entities for a in [e["name"]] + list(e.get("aliases", []))}
+    for t in never:
+        if num and len(num) >= 4 and _norm_term(t) == num:
+            raise MatterError(422, f"'{t}' is the matter number: always redacted")
+        if _norm_term(t) in listed:
+            raise MatterError(422, f"'{t}' is on the Redaction list; remove it there first.")
+
+
 def from_wire(body: dict, partial: bool) -> dict:
     """POST/PATCH body (camelCase) -> validated snake_case fields."""
     if not isinstance(body, dict):
@@ -218,6 +260,8 @@ def from_wire(body: dict, partial: bool) -> dict:
         out["description"] = _clean_str(body.get("description"), "description", 2000)
     if not partial or "entities" in body:
         out["entities"] = validate_entities(body.get("entities"))
+    if not partial or "neverRedact" in body:
+        out["never_redact"] = validate_never_redact(body.get("neverRedact"))
     return out
 
 
@@ -231,7 +275,7 @@ def to_wire(m: dict) -> dict:
     return {
         "id": m["id"], "name": m["name"], "matterNumber": m.get("matter_number") or None,
         "kind": "client_matter", "description": m.get("description", ""),
-        "entities": m.get("entities", []),
+        "entities": m.get("entities", []), "neverRedact": m.get("never_redact") or [],
         "createdAt": m.get("created_at"), "updatedAt": m.get("updated_at"),
         "mapStatus": m.get("map_status", "pending"), "mapError": m.get("map_error"),
         "mappedAt": m.get("mapped_at"), "outboundChars": m.get("outbound_chars"),
@@ -241,7 +285,8 @@ def to_wire(m: dict) -> dict:
         "hasMap": (_folder(m["id"]) / "map.json").is_file(),
         **dict(zip(("askable", "askableReason"), askable(m)[:2])),
         "files": [{"id": f["id"], "name": f["name"], "sizeBytes": f["size_bytes"], "category": f["category"],
-                   "ext": f["ext"], "chars": f["chars"], "addedAt": f["added_at"]} for f in m.get("files", [])],
+                   "ext": f["ext"], "chars": f["chars"], "addedAt": f["added_at"],
+                   "skipRedaction": bool(f.get("skip_redaction"))} for f in m.get("files", [])],
     }
 
 
@@ -334,12 +379,14 @@ def get(mid: str) -> dict:
 
 
 def create(fields: dict) -> dict:
+    check_kept_terms(fields.get("entities", []), fields.get("matter_number", ""), fields.get("never_redact", []))
     mid = f"m-{uuid.uuid4().hex[:12]}"
     now = _now()
     m = {"id": mid, "name": fields["name"], "matter_number": fields.get("matter_number", ""),
          "kind": "client_matter",
          "description": fields.get("description") or "Private client matter — redacted locally before Savant mapping.",
-         "entities": fields.get("entities", []), "created_at": now, "updated_at": now,
+         "entities": fields.get("entities", []), "never_redact": fields.get("never_redact", []),
+         "created_at": now, "updated_at": now,
          "map_status": "pending", "map_error": None, "map_hash": None, "mapped_at": None,
          "outbound_chars": None, "estimated_tokens": None, "input_tokens": None, "files": []}
     with lock(mid):
@@ -352,7 +399,11 @@ def update(mid: str, fields: dict) -> dict:
     with lock(mid):
         _refuse_if_active(mid)
         m = _load(mid)
-        changes_text = any(k in fields and fields[k] != m.get(k) for k in ("entities", "matter_number"))
+        check_kept_terms(fields.get("entities", m.get("entities", [])),
+                         fields.get("matter_number", m.get("matter_number", "")),
+                         fields.get("never_redact", m.get("never_redact") or []))
+        changes_text = (any(k in fields and fields[k] != m.get(k) for k in ("entities", "matter_number"))
+                        or ("never_redact" in fields and fields["never_redact"] != (m.get("never_redact") or [])))
         m.update(fields)
         if changes_text:
             _drop_review(mid, m)
@@ -589,13 +640,42 @@ def remove_file(mid: str, fid: str) -> dict:
         return m
 
 
+def set_file_redaction(mid: str, fid: str, skip) -> dict:
+    """Choose whether a file is redacted (the default) or sent to Savant exactly as it is."""
+    if not isinstance(fid, str) or not FILE_ID.match(fid):
+        raise MatterError(404, "not found")
+    if not isinstance(skip, bool):
+        raise MatterError(400, "skipRedaction must be true or false")
+    with lock(mid):
+        _refuse_if_active(mid)
+        m = _load(mid)
+        hit = next((f for f in m["files"] if f["id"] == fid), None)
+        if hit is None:
+            raise MatterError(404, "not found")
+        if bool(hit.get("skip_redaction")) == skip:
+            return m                                    # no change: keep the review
+        hit["skip_redaction"] = skip
+        _drop_review(mid, m)
+        m["updated_at"] = _now()
+        _save(m)
+        return m
+
+
 # ------------------------------------------------------------------ map pipeline
 
 def matter_hash(m: dict, names_model: str) -> str:
-    canon = json.dumps({"files": [[f["sha256"], f["category"]] for f in m["files"]],
-                        "entities": json.dumps(m.get("entities", []), sort_keys=True),
-                        "matter_number": m.get("matter_number", ""), "names_model": names_model,
-                        "pipeline": PIPELINE_VERSION}, sort_keys=True)
+    body = {"files": [[f["sha256"], f["category"]] for f in m["files"]],
+            "entities": json.dumps(m.get("entities", []), sort_keys=True),
+            "matter_number": m.get("matter_number", ""), "names_model": names_model,
+            "pipeline": PIPELINE_VERSION}
+    # Added only when they apply, so a matter that uses neither keeps the hash it always had.
+    skip = sorted(f["id"] for f in m["files"] if f.get("skip_redaction"))
+    if skip:
+        body["skip"] = skip
+    never = sorted({_norm_term(t) for t in (m.get("never_redact") or [])})
+    if never:
+        body["never"] = never
+    canon = json.dumps(body, sort_keys=True)
     return hashlib.sha256(canon.encode("utf-8")).hexdigest()
 
 
@@ -621,23 +701,38 @@ def join_corpus(headers: list[str], bodies: list[str]) -> str:
     return "\n".join(f"{h}\n{b.rstrip()}\n" for h, b in zip(headers, bodies))
 
 
-def redact_matter(m: dict, bodies: list[str], model, log: Callable[[str], None] = lambda s: None):
+def redact_matter(m: dict, bodies: list[str], model, log: Callable[[str], None] = lambda s: None,
+                  skipped: list[bool] | None = None, found_out: list | None = None):
     """Two passes over the file bodies (never the headers): find every name in every file, then
     redact every file with the complete set. Returns (redactor, redacted_bodies, labels, spans),
-    spans[i] being file i's exact replacements (see Redactor.redact_spans)."""
+    spans[i] being file i's exact replacements (see Redactor.redact_spans).
+
+    A file in `skipped` is sent as it is: the local model never reads it, nothing in it is replaced,
+    and names found in other files are not applied to it. Terms on the matter's never-redact list are
+    dropped from the model's findings. `found_out`, if given, receives every (phrase, kind) the model
+    found (before the never-redact filter), so a review can be re-applied without the model."""
     matter = {"entities": redaction_entities(m)}
     r = redact.Redactor(matter)
     fixed = _template_words()
+    never = {_norm_term(t) for t in (m.get("never_redact") or [])}
+    skipped = list(skipped) if skipped else [False] * len(bodies)
     labels: dict[str, str] = {}
-    for n, body in enumerate(bodies, 1):
+    for n, (body, skip) in enumerate(zip(bodies, skipped), 1):
+        if skip:
+            log(f"Document {n}: sent as is (redaction skipped)")
+            continue
         found, lab = redact.model_identifiers(body, model, matter)
         labels.update(lab)
         keep = [(p, k) for p, k in found if p.lower() not in fixed]
         dropped = len(found) - len(keep)
-        r.add_names(keep)
-        log(f"Local name model checked Document {n}: {len(keep)} identifiers found"
-            + (f" ({dropped} common prompt words ignored)" if dropped else ""))
-    done = [r.redact_spans(b) for b in bodies]
+        if found_out is not None:
+            found_out.extend(keep)
+        used = [(p, k) for p, k in keep if _norm_term(p) not in never]
+        r.add_names(used)
+        log(f"Local name model checked Document {n}: {len(used)} identifiers found"
+            + (f" ({dropped} common prompt words ignored)" if dropped else "")
+            + (f" ({len(keep) - len(used)} kept as written)" if len(keep) != len(used) else ""))
+    done = [(b, []) if skip else r.redact_spans(b) for b, skip in zip(bodies, skipped)]
     return r, [d[0] for d in done], labels, [d[1] for d in done]
 
 
@@ -646,10 +741,39 @@ def _variants(s: str) -> set[str]:
     return {v for v in (s, re.sub(r"[_\-.]+", " ", s).strip()) if len(v) >= 4}
 
 
+_AS_IS_PATTERNS = (("EMAIL", "email address", "email addresses"), ("PHONE", "phone number", "phone numbers"),
+                   ("ACCOUNT", "bank detail", "bank details"), ("ABN", "company or tax ID", "company or tax IDs"))
+
+
+def _as_is_warning(m: dict, name: str, body: str) -> str | None:
+    """A non-blocking note for a file sent as it is: what in it would normally have been redacted.
+    Amounts, web addresses and street addresses are not counted: statutes are full of them."""
+    names = 0
+    for e in redaction_entities(m):
+        for a in [e["name"]] + list(e.get("aliases", [])):
+            names += len(re.findall(rf"(?<![\w-]){re.escape(a)}(?![\w-])", body, re.I))
+    parts = [f"{names} name{'s' if names != 1 else ''} from your Redaction list"] if names else []
+    pats = dict(redact.PATTERNS)
+    for kind, one, many in _AS_IS_PATTERNS:
+        n = sum(1 for _ in pats[kind].finditer(body))
+        if n:
+            parts.append(f"{n} {one if n == 1 else many}")
+    return f"{name} is sent as is but contains {', '.join(parts)}." if parts else None
+
+
 def gate(m: dict, r: redact.Redactor, prompt: str, title: str, headers: list[str],
-         redacted_bodies: list[str]) -> tuple[list[str], list[str]]:
-    """(blocking problems, warnings) for the outgoing prompt."""
-    problems = list(r.check(prompt))
+         redacted_bodies: list[str], skipped: list[bool] | None = None) -> tuple[list[str], list[str]]:
+    """(blocking problems, warnings) for the outgoing prompt. Files in `skipped` are sent as they are:
+    the leak check does not read their text (a statute is full of amounts and addresses), but the
+    prompt must still be exactly the prepared documents, and the header checks cover every file."""
+    skipped = list(skipped) if skipped else [False] * len(redacted_bodies)
+    problems = []
+    if prompt != bm.build_slice_prompt(title, join_corpus(headers, redacted_bodies), []):
+        problems.append("prompt does not match the prepared documents")
+    checked = bm.build_slice_prompt(
+        title, join_corpus([h for h, s in zip(headers, skipped) if not s],
+                           [b for b, s in zip(redacted_bodies, skipped) if not s]), [])
+    problems += r.check(checked)
     private = set()
     private |= _variants(m.get("name", ""))
     private |= _variants(m.get("matter_number", ""))
@@ -670,13 +794,16 @@ def gate(m: dict, r: redact.Redactor, prompt: str, title: str, headers: list[str
         if any(p.lower() in low and p.lower() not in fixed_vocab for p in private):
             problems.append("a header or the title contains the matter name, number or a file name")
     warnings = []
-    joined = "\n".join(redacted_bodies).lower()
+    joined = "\n".join(b for b, s in zip(redacted_bodies, skipped) if not s).lower()
     for v in sorted(_variants(m.get("name", ""))):
         if v.lower() in joined:
             warnings.append(f"matter name {v!r} appears in document text; add it to the Redaction list if it is private")
     for v in sorted(stems):
         if v.lower() in joined:
             warnings.append(f"file name {v!r} appears in document text; add it to the Redaction list if it is private")
+    for f, body, skip in zip(m["files"], redacted_bodies, skipped):
+        if skip and (w := _as_is_warning(m, f["name"], body)):
+            warnings.append(w)
     return problems, warnings
 
 
@@ -761,7 +888,9 @@ def _review_summary(mid: str) -> dict | None:
     return {"reviewId": rev["review_id"], "createdAt": rev["created_at"],
             "replacements": sum(f["replacements"] for f in rev["files"]), "files": len(rev["files"]),
             "outboundChars": rev["outbound_chars"], "estimatedTokens": rev["estimated_tokens"],
-            "warnings": rev["warnings"]}
+            "warnings": rev["warnings"],
+            "skippedFiles": len(rev.get("skipped_names") or []), "skippedFileNames": rev.get("skipped_names") or [],
+            "kept": rev.get("kept") or []}
 
 
 def _drop_review(mid: str, m: dict) -> None:
@@ -806,22 +935,74 @@ def _fsync_write(path: Path, data: str) -> None:
         os.fsync(fh.fileno())
 
 
-def _write_preparation(mid: str, files: dict[str, str], review: dict) -> str:
-    """Write a preparation folder, then point 'current' at it. Returns the review id."""
+def _stage_preparation(mid: str, files: dict[str, str], review: dict) -> str:
+    """Write a complete preparation folder next to the others, without making it current.
+    Returns its review id. The caller must either point 'current' at it or delete it."""
     rid = secrets.token_hex(12)
     root = _review_root(mid)
     tmp = root / f"{rid}.tmp-{secrets.token_hex(4)}"
-    for rel, text in files.items():
-        _fsync_write(_inside(tmp, rel), text)
-    review = {**review, "review_id": rid}
-    _fsync_write(tmp / "review.json", json.dumps(review, indent=1, ensure_ascii=False))
-    os.rename(tmp, root / rid)
-    with lock(mid):
-        ptr = root / f"current.tmp-{secrets.token_hex(4)}"
-        ptr.write_text(rid, encoding="utf-8")
-        os.replace(ptr, root / "current")
-        _clean_review_dir(mid)
+    try:
+        for rel, text in files.items():
+            _fsync_write(_inside(tmp, rel), text)
+        review = {**review, "review_id": rid}
+        _fsync_write(tmp / "review.json", json.dumps(review, indent=1, ensure_ascii=False))
+        os.rename(tmp, root / rid)
+    except Exception:
+        shutil.rmtree(tmp, ignore_errors=True)
+        raise
     return rid
+
+
+def _point_current(mid: str, rid: str) -> None:
+    """Make a staged preparation the live one, then clean up the rest. Caller holds lock(mid)."""
+    root = _review_root(mid)
+    ptr = root / f"current.tmp-{secrets.token_hex(4)}"
+    ptr.write_text(rid, encoding="utf-8")
+    os.replace(ptr, root / "current")
+    _clean_review_dir(mid)
+
+
+def _write_preparation(mid: str, files: dict[str, str], review: dict) -> str:
+    """Write a preparation folder, then point 'current' at it. Returns the review id."""
+    rid = _stage_preparation(mid, files, review)
+    with lock(mid):
+        _point_current(mid, rid)
+    return rid
+
+
+def _assemble_preparation(m: dict, names_model_name: str, h: str, r: redact.Redactor, bodies: list[str],
+                          red_bodies: list[str], labels: dict, spans: list, found: list, warnings: list[str],
+                          skipped: list[bool], prompt: str, est: int) -> tuple[dict[str, str], dict]:
+    """The files and review.json of a preparation. Prepare and re-apply both build theirs here."""
+    files = {"prompt.txt": prompt,
+             "redaction_map.local.json": json.dumps(r.table, indent=1, ensure_ascii=False),
+             "name_labels.local.json": json.dumps(labels, indent=1, ensure_ascii=False),
+             "names.local.json": json.dumps(r.names, ensure_ascii=False),
+             "spans.local.json": json.dumps({f["id"]: sp for f, sp in zip(m["files"], spans)}),
+             "model_found.local.json": json.dumps([[p, k] for p, k in found], ensure_ascii=False)}
+    for f, body in zip(m["files"], red_bodies):
+        files[f"files/{f['id']}.redacted.txt"] = body
+    review = {"matter_hash": h, "names_model": names_model_name,
+              "prompt_sha256": hashlib.sha256(prompt.encode("utf-8")).hexdigest(),
+              "created_at": _now(), "warnings": warnings,
+              "files": [{"id": f["id"], "name": f["name"], "category": f["category"],
+                         "replacements": len(sp), "chars": len(b), "redacted_chars": len(rb),
+                         "redacted": not skip}
+                        for f, sp, b, rb, skip in zip(m["files"], spans, bodies, red_bodies, skipped)],
+              "outbound_chars": len(prompt), "estimated_tokens": est,
+              "values_replaced": len(r.table),
+              "kept": list(m.get("never_redact") or []),
+              "skipped_names": [f["name"] for f, skip in zip(m["files"], skipped) if skip]}
+    return files, review
+
+
+def _dedupe_found(found: list) -> list:
+    seen, out = set(), []
+    for p, k in found:
+        if (_norm_term(p), k) not in seen:
+            seen.add((_norm_term(p), k))
+            out.append((p, k))
+    return out
 
 
 # ------------------------------------------------------------------ prepare: local only, nothing is sent
@@ -830,8 +1011,7 @@ def begin_map(mid: str, job_id: str) -> dict:
     """Start a prepare job: drop any older preparation, move to 'mapping'. Raises 400/404/409."""
     with lock(mid):
         m = _load(mid)
-        if mid in ACTIVE:
-            raise MatterError(409, "this matter is busy; wait for it to finish", job=ACTIVE[mid])
+        _refuse_if_active(mid)
         if not m["files"]:
             raise MatterError(400, "add at least one case file before mapping")
         _drop_review(mid, m)                  # a failed re-prepare must never leave an old one approvable
@@ -872,15 +1052,20 @@ def run_prepare(mid: str, emit: Callable[..., None], names_model_factory: Callab
             return
 
         bodies = [_inside(folder, f"text/{f['id']}.txt").read_text(encoding="utf-8") for f in m["files"]]
-        emit("stage", stage="names", text=f"Checking the local name model ({names_model_name})")
-        model = names_model_factory()
+        skipped = [bool(f.get("skip_redaction")) for f in m["files"]]
+        model = None
+        if not all(skipped):                       # a matter sent entirely as is needs no local model
+            emit("stage", stage="names", text=f"Checking the local name model ({names_model_name})")
+            model = names_model_factory()
         emit("stage", stage="redact",
              text=f"Redacting {len(bodies)} document{'s' if len(bodies) != 1 else ''} on this machine")
-        r, red_bodies, labels, spans = redact_matter(m, bodies, model, log=lambda s: emit("log", text=s))
+        found: list = []
+        r, red_bodies, labels, spans = redact_matter(m, bodies, model, log=lambda s: emit("log", text=s),
+                                                     skipped=skipped, found_out=found)
         headers = headers_for(m["files"])
         prompt = bm.build_slice_prompt(TITLE, join_corpus(headers, red_bodies), [])
 
-        problems, warnings = gate(m, r, prompt, TITLE, headers, red_bodies)
+        problems, warnings = gate(m, r, prompt, TITLE, headers, red_bodies, skipped)
         for w in warnings:
             emit("warning", text=w)
         if problems:
@@ -896,21 +1081,8 @@ def run_prepare(mid: str, emit: Callable[..., None], names_model_factory: Callab
             raise RuntimeError(f"The redacted matter is about {est:,} tokens; the limit is "
                                f"{MAX_PROMPT_TOKENS:,}. Nothing was sent.")
 
-        files = {"prompt.txt": prompt,
-                 "redaction_map.local.json": json.dumps(r.table, indent=1, ensure_ascii=False),
-                 "name_labels.local.json": json.dumps(labels, indent=1, ensure_ascii=False),
-                 "names.local.json": json.dumps(r.names, ensure_ascii=False),
-                 "spans.local.json": json.dumps({f["id"]: sp for f, sp in zip(m["files"], spans)})}
-        for f, body in zip(m["files"], red_bodies):
-            files[f"files/{f['id']}.redacted.txt"] = body
-        review = {"matter_hash": h, "names_model": names_model_name,
-                  "prompt_sha256": hashlib.sha256(prompt.encode("utf-8")).hexdigest(),
-                  "created_at": _now(), "warnings": warnings,
-                  "files": [{"id": f["id"], "name": f["name"], "category": f["category"],
-                             "replacements": len(sp), "chars": len(b), "redacted_chars": len(rb)}
-                            for f, sp, b, rb in zip(m["files"], spans, bodies, red_bodies)],
-                  "outbound_chars": len(prompt), "estimated_tokens": est,
-                  "values_replaced": len(r.table)}
+        files, review = _assemble_preparation(m, names_model_name, h, r, bodies, red_bodies, labels, spans,
+                                              _dedupe_found(found), warnings, skipped, prompt, est)
         rid = _write_preparation(mid, files, review)
         with lock(mid):
             m = _load(mid)
@@ -948,8 +1120,8 @@ def begin_send(mid: str, job_id: str, review_id) -> dict:
         raise MatterError(400, "reviewId is required")
     with lock(mid):
         m = _load(mid)
-        if mid in ACTIVE:
-            raise MatterError(409, "busy", status=m.get("map_status"), job=ACTIVE[mid])
+        if mid in ACTIVE or mid in _REAPPLYING:
+            raise MatterError(409, "busy", status=m.get("map_status"), job=ACTIVE.get(mid))
         rev = current_review(mid)
         if rev is None:
             raise MatterError(404, "no redaction is waiting for approval", status=m.get("map_status"))
@@ -986,7 +1158,8 @@ def run_send(mid: str, rev: dict, emit: Callable[..., None], client) -> None:
         m = _load(mid)
         headers = [f"=== Document {n} ({f['category']}) ===" for n, f in enumerate(rev["files"], 1)]
         red_bodies = [(d / "files" / f"{f['id']}.redacted.txt").read_text(encoding="utf-8") for f in rev["files"]]
-        problems, _ = gate(m, r, prompt, TITLE, headers, red_bodies)
+        problems, _ = gate(m, r, prompt, TITLE, headers, red_bodies,
+                           [not f.get("redacted", True) for f in rev["files"]])
         if problems:
             keep_review = False
             raise RuntimeError(f"Blocked at send: the leak check found {len(problems)} problem(s). Nothing was sent.")
@@ -1065,6 +1238,232 @@ def discard_review(mid: str) -> dict:
         return m
 
 
+# ------------------------------------------------------------------ edit a review without the local model
+
+_OP_KEYS = {"keep": {"op", "term"}, "unkeep": {"op", "term"}, "add": {"op", "name", "kind"},
+            "kind": {"op", "term", "kind"}, "merge": {"op", "term", "into"}}
+
+
+def _op_text(op: dict, key: str) -> str:
+    v = op.get(key)
+    if not isinstance(v, str):
+        raise MatterError(400, f"{op.get('op')}: {key} must be text")
+    v = " ".join(v.split())
+    if not 2 <= len(v) <= 200:
+        raise MatterError(400, f"{op.get('op')}: {key} must be 2 to 200 characters")
+    return v
+
+
+def validate_ops(ops) -> list[dict]:
+    if not isinstance(ops, list) or not 1 <= len(ops) <= MAX_EDIT_OPS:
+        raise MatterError(400, f"ops must be a list of 1 to {MAX_EDIT_OPS} edits")
+    out = []
+    for op in ops:
+        if not isinstance(op, dict) or op.get("op") not in _OP_KEYS or set(op) - _OP_KEYS[op["op"]]:
+            raise MatterError(400, "unknown edit")
+        clean = {"op": op["op"]}
+        for key in _OP_KEYS[op["op"]] - {"op"}:
+            if key == "kind":
+                kind = str(op.get("kind") or "").upper()
+                if kind not in ENTITY_KINDS:
+                    raise MatterError(400, f"kind must be one of {', '.join(ENTITY_KINDS)}")
+                clean["kind"] = kind
+            else:
+                clean[key] = _op_text(op, key)
+        if set(clean) != _OP_KEYS[op["op"]]:
+            raise MatterError(400, f"{op['op']}: missing field")
+        out.append(clean)
+    return out
+
+
+def _holder(ents: list[dict], term: str) -> int | None:
+    """Index of the entity that has `term` as its name or an alias."""
+    t = _norm_term(term)
+    for i, e in enumerate(ents):
+        if _norm_term(e["name"]) == t or any(_norm_term(a) == t for a in e.get("aliases", [])):
+            return i
+    return None
+
+
+def _strip_alias(ents: list[dict], term: str, keep_index: int | None = None) -> None:
+    t = _norm_term(term)
+    for i, e in enumerate(ents):
+        if i != keep_index:
+            e["aliases"] = [a for a in e.get("aliases", []) if _norm_term(a) != t]
+
+
+def _without(terms: list[str], *drop: str) -> list[str]:
+    d = {_norm_term(x) for x in drop}
+    return [t for t in terms if _norm_term(t) not in d]
+
+
+def apply_ops(ops: list[dict], ents: list[dict], never: list[str], found: list, names: list,
+              protected: set[str]) -> tuple[list[dict], list[str], list, list[str]]:
+    """Apply review edits to copies of the Redaction list, the kept-as-written list and the local
+    model's findings. Returns (entities, never, found, kept-terms-the-model-never-reported)."""
+    ents = [{"name": e["name"], "kind": e["kind"], "aliases": list(e.get("aliases", []))} for e in ents]
+    never, found, unkept = list(never), [tuple(x) for x in found], []
+    kind_of = {_norm_term(a): k for a, k, _c in (tuple(n) for n in names)}
+
+    def refuse_protected(*terms: str) -> None:
+        for t in terms:
+            if _norm_term(t) in protected or any(pat.fullmatch(t) for _, pat in redact.PATTERNS):
+                raise MatterError(422, f"'{t}' is always redacted and cannot be changed here")
+
+    for op in ops:
+        kind_op = op["op"]
+        if kind_op == "keep":
+            t = op["term"]
+            refuse_protected(t)
+            i = _holder(ents, t)
+            kind = ents[i]["kind"] if i is not None else kind_of.get(_norm_term(t), "OTHER")
+            if i is not None:
+                e = ents[i]
+                if _norm_term(e["name"]) == _norm_term(t):
+                    if e["aliases"]:                    # other spellings stay redacted
+                        e["name"], e["aliases"] = e["aliases"][0], e["aliases"][1:]
+                    else:
+                        del ents[i]
+                _strip_alias(ents, t)
+                if not any(_norm_term(p) == _norm_term(t) for p, _k in found):
+                    found.append((t, kind))             # so "undo" can bring it back
+            never = _without(never, t) + [t]
+        elif kind_op == "unkeep":
+            t = op["term"]
+            if any(_norm_term(x) == _norm_term(t) for x in never):
+                never = _without(never, t)
+                if not any(_norm_term(p) == _norm_term(t) for p, _k in found):
+                    unkept.append(t)
+        elif kind_op == "add":
+            name = op["name"]
+            _strip_alias(ents, name)
+            never = _without(never, name)
+            i = next((j for j, e in enumerate(ents) if _norm_term(e["name"]) == _norm_term(name)), None)
+            if i is None:
+                ents.append({"name": name, "kind": op["kind"], "aliases": []})
+            else:
+                ents[i]["kind"] = op["kind"]
+        elif kind_op == "kind":
+            t = op["term"]
+            refuse_protected(t)
+            i = _holder(ents, t)
+            if i is not None and _norm_term(ents[i]["name"]) == _norm_term(t):
+                ents[i]["kind"] = op["kind"]
+            else:
+                _strip_alias(ents, t)
+                ents.append({"name": t, "kind": op["kind"], "aliases": []})
+            never = _without(never, t)
+        else:                                           # merge
+            t, u = op["term"], op["into"]
+            if _norm_term(t) == _norm_term(u):
+                raise MatterError(400, "merge: choose a different identifier")
+            refuse_protected(t, u)
+            ui = _holder(ents, u)
+            if ui is None:
+                kind = kind_of.get(_norm_term(u))
+                if kind is None:
+                    raise MatterError(400, f"merge: '{u}' is not an identifier in this review")
+                ents.append({"name": u, "kind": kind, "aliases": []})
+                ui = len(ents) - 1
+            ti = _holder(ents, t)
+            if ti == ui:
+                raise MatterError(400, "merge: these are already the same identifier")
+            target = ents[ui]
+            carried = []
+            if ti is not None and _norm_term(ents[ti]["name"]) == _norm_term(t):
+                carried = list(ents[ti]["aliases"])
+                moved = ents[ti]
+                ents = [e for e in ents if e is not moved]
+                ui = next(j for j, e in enumerate(ents) if e is target)
+                target = ents[ui]
+            _strip_alias(ents, t)
+            for a in [t] + carried:
+                if not any(_norm_term(x) == _norm_term(a) for x in [target["name"]] + target["aliases"]):
+                    target["aliases"].append(a)
+            never = _without(never, t, u, *carried)
+    return ents, never, found, unkept
+
+
+def reapply_review(mid: str, review_id, ops) -> tuple[dict, list[str]]:
+    """Apply edits to the live review without the local model and make the result the live review
+    (a new review id, to be approved again). Returns (matter, kept terms the model never reported).
+    Raises MatterError; on any error the old review and the matter are untouched."""
+    if not isinstance(review_id, str) or not REVIEW_ID.match(review_id):
+        raise MatterError(400, "reviewId is required")
+    ops = validate_ops(ops)
+    with lock(mid):
+        _refuse_if_active(mid)
+        m = _load(mid)
+        rev = current_review(mid)
+        if rev is None:
+            raise MatterError(404, "no redaction is waiting for review")
+        if (rev["review_id"] != review_id or m.get("map_status") not in ("awaiting_review", "failed")
+                or rev["matter_hash"] != matter_hash(m, rev["names_model"])):
+            raise MatterError(409, "stale_review", status=m.get("map_status"))
+        d = rev["_dir"]
+        if not (d / "model_found.local.json").is_file():
+            raise MatterError(409, "prepare_again")
+        snapshot = (m.get("updated_at"), matter_hash(m, rev["names_model"]))
+        _REAPPLYING.add(mid)
+    rid = None
+    committed = False
+    try:
+        found = json.loads((d / "model_found.local.json").read_text(encoding="utf-8"))
+        names = json.loads((d / "names.local.json").read_text(encoding="utf-8"))
+        table = json.loads((d / "redaction_map.local.json").read_text(encoding="utf-8"))
+        labels_text = (d / "name_labels.local.json").read_text(encoding="utf-8")
+        num = (m.get("matter_number") or "").strip()
+        protected = {_norm_term(v) for ph, v in table.items()
+                     if (redact.PLACEHOLDER.fullmatch(ph) or [None, ""])[1] in PATTERN_KINDS | {"MATTER_REF"}}
+        if len(num) >= 4:
+            protected.add(_norm_term(num))
+        ents, never, found, unkept = apply_ops(ops, m.get("entities", []), m.get("never_redact") or [],
+                                               found, names, protected)
+        ents = validate_entities(ents)
+        never = validate_never_redact(never)
+        check_kept_terms(ents, m.get("matter_number", ""), never)
+        m2 = {**m, "entities": ents, "never_redact": never}
+        folder = _folder(mid)
+        skipped = [bool(f.get("skip_redaction")) for f in m["files"]]
+        bodies = [_inside(folder, f"text/{f['id']}.txt").read_text(encoding="utf-8") for f in m["files"]]
+        r = redact.Redactor({"entities": redaction_entities(m2)})
+        drop = {_norm_term(t) for t in never}
+        r.add_names([(p, k) for p, k in found if _norm_term(p) not in drop])
+        done = [(b, []) if skip else r.redact_spans(b) for b, skip in zip(bodies, skipped)]
+        red_bodies, spans = [x[0] for x in done], [x[1] for x in done]
+        headers = headers_for(m["files"])
+        prompt = bm.build_slice_prompt(TITLE, join_corpus(headers, red_bodies), [])
+        problems, warnings = gate(m2, r, prompt, TITLE, headers, red_bodies, skipped)
+        if problems:
+            raise MatterError(422, "blocked by the leak check; nothing was changed", problems=problems[:20])
+        est = math.ceil(len(prompt) / CHARS_PER_TOKEN)
+        if est > MAX_PROMPT_TOKENS:
+            raise MatterError(422, f"the redacted matter would be about {est:,} tokens; the limit is "
+                                   f"{MAX_PROMPT_TOKENS:,}")
+        h2 = matter_hash(m2, rev["names_model"])
+        files, review = _assemble_preparation(m2, rev["names_model"], h2, r, bodies, red_bodies, {}, spans,
+                                              _dedupe_found(found), warnings, skipped, prompt, est)
+        files["name_labels.local.json"] = labels_text            # the model's labels carry forward unchanged
+        rid = _stage_preparation(mid, files, review)
+        with lock(mid):
+            if not (_folder(mid) / "matter.json").is_file():
+                raise MatterError(409, "matter_changed")
+            cur_m, cur_rev = _load(mid), current_review(mid)
+            if (cur_m.get("updated_at"), matter_hash(cur_m, rev["names_model"])) != snapshot \
+                    or cur_rev is None or cur_rev["review_id"] != review_id:
+                raise MatterError(409, "matter_changed")
+            cur_m.update(entities=ents, never_redact=never, updated_at=_now(),
+                         map_status="awaiting_review", map_error=None)   # map_hash is not touched
+            _save(cur_m)
+            _point_current(mid, rid)
+            committed = True
+        return cur_m, unkept
+    finally:
+        if rid and not committed:
+            shutil.rmtree(_review_root(mid) / rid, ignore_errors=True)
+        _REAPPLYING.discard(mid)
+
+
 # ------------------------------------------------------------------ comparison and search
 
 def _line_starts(text: str) -> list[int]:
@@ -1128,13 +1527,20 @@ def review_file(mid: str, fid: str) -> dict:
     except OSError:
         raise MatterError(409, "review_changed") from None
     out = {"reviewId": rev["review_id"], "file": {k: meta[k] for k in ("id", "name", "category", "replacements")}}
+    out["file"]["redacted"] = meta.get("redacted", True)
     if len(original) > MAX_COMPARE_CHARS:
         return {**out, "tooLarge": True}
+    m = _load(mid)
+    listed = {_norm_term(a) for e in m.get("entities", []) for a in [e["name"]] + list(e.get("aliases", []))}
+    num = _norm_term(m.get("matter_number") or "")
     marks: dict[str, dict] = {}
     for os_, oe, _rs, _re, ph in spans:
-        mk = marks.setdefault(ph, {"placeholder": ph, "canonical": table.get(ph, ""),
-                                   "kind": (redact.PLACEHOLDER.fullmatch(ph) or [None, "OTHER"])[1],
-                                   "count": 0, "surfaces": []})
+        kind = (redact.PLACEHOLDER.fullmatch(ph) or [None, "OTHER"])[1]
+        canon = _norm_term(table.get(ph, ""))
+        source = ("pattern" if kind in PATTERN_KINDS else "matter_number" if num and canon == num
+                  else "list" if canon in listed else "model")
+        mk = marks.setdefault(ph, {"placeholder": ph, "canonical": table.get(ph, ""), "kind": kind,
+                                   "source": source, "count": 0, "surfaces": []})
         mk["count"] += 1
         surface = original[os_:oe]
         if surface not in mk["surfaces"] and len(mk["surfaces"]) < 10:
@@ -1157,22 +1563,27 @@ def search_review(mid: str, q) -> dict:
     pat = search_pattern(q)
     rev = _review_or_409(mid)
     folder, d = _folder(mid), rev["_dir"]
-    files, tot_o, tot_r, partial = [], 0, 0, False
+    files, tot_o, tot_r, as_is, partial = [], 0, 0, 0, False
     for f in rev["files"]:
         try:
             original = _inside(folder, f"text/{f['id']}.txt").read_text(encoding="utf-8")
             redacted = (d / "files" / f"{f['id']}.redacted.txt").read_text(encoding="utf-8")
         except OSError:
             raise MatterError(409, "review_changed") from None
+        skipped = not f.get("redacted", True)
         hits_r = list(pat.finditer(redacted))
-        for h in hits_r:
-            before = redacted[h.start() - 1] if h.start() else " "
-            after = redacted[h.end()] if h.end() < len(redacted) else " "
-            if before.isalnum() or after.isalnum():
-                partial = True
+        if not skipped:
+            for h in hits_r:
+                before = redacted[h.start() - 1] if h.start() else " "
+                after = redacted[h.end()] if h.end() < len(redacted) else " "
+                if before.isalnum() or after.isalnum():
+                    partial = True
         n_o = sum(1 for _ in pat.finditer(original))
-        files.append({"id": f["id"], "original": n_o, "redacted": len(hits_r)})
+        files.append({"id": f["id"], "original": n_o, "redacted": len(hits_r), "skipped": skipped})
         tot_o += n_o
-        tot_r += len(hits_r)
+        if skipped:
+            as_is += len(hits_r)
+        else:
+            tot_r += len(hits_r)
     return {"reviewId": rev["review_id"], "q": q.strip(), "files": files,
-            "totals": {"original": tot_o, "redacted": tot_r}, "partialWord": partial}
+            "totals": {"original": tot_o, "redacted": tot_r}, "asIsHits": as_is, "partialWord": partial}

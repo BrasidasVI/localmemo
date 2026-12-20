@@ -2,6 +2,7 @@ import * as React from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { DocId } from "./types";
+import * as uploadNotices from "./uploadNotices";
 
 export type MatterKind = "public_authority" | "client_matter";
 export type MapStatus =
@@ -45,6 +46,8 @@ export interface CaseFileItem {
   ext?: string;
   chars?: number;
   addedAt: string;
+  /** True when the file is sent to Savant exactly as it is, with no redaction. */
+  skipRedaction?: boolean;
 }
 
 /** A redaction prepared on this machine and waiting for the user's approval. */
@@ -56,6 +59,10 @@ export interface ReviewSummary {
   outboundChars: number;
   estimatedTokens: number;
   warnings: string[];
+  skippedFiles?: number;
+  skippedFileNames?: string[];
+  /** Terms the user keeps as written (never redacted). */
+  kept?: string[];
 }
 
 export interface ReviewFileMeta {
@@ -65,6 +72,8 @@ export interface ReviewFileMeta {
   replacements: number;
   chars: number;
   redacted_chars: number;
+  /** False when the file is sent as is. Missing (older reviews) means true. */
+  redacted?: boolean;
 }
 
 export interface ReviewRow {
@@ -77,13 +86,15 @@ export interface ReviewMark {
   placeholder: string;
   canonical: string;
   kind: string;
+  /** Where the identifier came from. "pattern" and "matter_number" cannot be edited. */
+  source?: "pattern" | "matter_number" | "list" | "model";
   count: number;
   surfaces: string[];
 }
 
 export interface ReviewFile {
   reviewId: string;
-  file: { id: string; name: string; category: FileCategory; replacements: number };
+  file: { id: string; name: string; category: FileCategory; replacements: number; redacted?: boolean };
   tooLarge?: boolean;
   original?: string;
   redacted?: string;
@@ -95,8 +106,10 @@ export interface ReviewFile {
 export interface ReviewSearch {
   reviewId: string;
   q: string;
-  files: { id: string; original: number; redacted: number }[];
+  files: { id: string; original: number; redacted: number; skipped?: boolean }[];
   totals: { original: number; redacted: number };
+  /** Hits in files that are sent as is (not redacted). */
+  asIsHits?: number;
   partialWord: boolean;
 }
 
@@ -123,6 +136,8 @@ export interface Matter {
   /** Why not, when askable is false: "Not mapped yet.", "Files changed since the map: map again." … */
   askableReason?: string | null;
   entities?: RedactionEntity[];
+  /** Terms kept as written: the local model's findings are not redacted when they match. */
+  neverRedact?: string[];
   files: CaseFileItem[];
   createdAt?: string;
   updatedAt: string;
@@ -191,6 +206,35 @@ function jsonInit(method: string, body?: unknown): RequestInit {
 }
 
 const mpath = (id: string) => `/api/matters/${encodeURIComponent(id)}`;
+
+export type ReviewEditOp =
+  | { op: "keep"; term: string }
+  | { op: "unkeep"; term: string }
+  | { op: "add"; name: string; kind: EntityKind }
+  | { op: "kind"; term: string; kind: EntityKind }
+  | { op: "merge"; term: string; into: string };
+
+export interface ReviewEditResult {
+  matter: Matter;
+  review: ReviewSummary | null;
+  /** Kept terms the local model never reported: un-keeping them does not redact them again. */
+  unkeptUnredacted: string[];
+}
+
+/** Re-apply edits to the review on this machine (no local model). The result is a new review. */
+export function editReviewRequest(matterId: string, reviewId: string, ops: ReviewEditOp[]) {
+  return api<ReviewEditResult>(`${mpath(matterId)}/review/edit`, jsonInit("POST", { reviewId, ops }));
+}
+
+/** Failed uploads kept on the page for a matter until dismissed. */
+export function useUploadNotices(matterId: string) {
+  const snapshot = React.useSyncExternalStore(
+    uploadNotices.subscribe,
+    () => uploadNotices.get(matterId),
+    () => uploadNotices.get(matterId)
+  );
+  return { notices: snapshot, dismiss: () => uploadNotices.dismissAll(matterId) };
+}
 
 export function fetchReview(matterId: string) {
   return api<Omit<ReviewSummary, "files"> & { files: ReviewFileMeta[] }>(`${mpath(matterId)}/review`);
@@ -362,6 +406,7 @@ export function useMattersStore(enabled = true) {
         }
         onEach?.(i + 1);
       }
+      uploadNotices.record(matterId, results);
       await refresh();
       return results;
     },
@@ -382,7 +427,7 @@ export function useMattersStore(enabled = true) {
   const updateMatter = React.useCallback(
     async (
       matterId: string,
-      patch: Partial<Pick<Matter, "name" | "matterNumber" | "description" | "entities">>
+      patch: Partial<Pick<Matter, "name" | "matterNumber" | "description" | "entities" | "neverRedact">>
     ) => {
       const out = await api<Matter>(
         `/api/matters/${encodeURIComponent(matterId)}`,
@@ -397,7 +442,31 @@ export function useMattersStore(enabled = true) {
   const deleteMatter = React.useCallback(
     async (matterId: string) => {
       await api(`/api/matters/${encodeURIComponent(matterId)}`, { method: "DELETE" });
+      uploadNotices.clear(matterId);
       await refresh();
+    },
+    [refresh]
+  );
+
+  const setFileRedaction = React.useCallback(
+    async (matterId: string, fileId: string, skipRedaction: boolean) => {
+      await api(`${mpath(matterId)}/files/${encodeURIComponent(fileId)}`, jsonInit("PATCH", { skipRedaction }));
+      await refresh();
+    },
+    [refresh]
+  );
+
+  const editReview = React.useCallback(
+    async (matterId: string, reviewId: string, ops: ReviewEditOp[]) => {
+      try {
+        const out = await editReviewRequest(matterId, reviewId, ops);
+        await refresh();
+        return out;
+      } catch (e) {
+        const err = e as Error & { status?: number };
+        if (err.status === 404 || err.status === 409) await refresh();
+        throw err;
+      }
     },
     [refresh]
   );
@@ -465,6 +534,8 @@ export function useMattersStore(enabled = true) {
     createMatter,
     addFiles,
     removeFile,
+    setFileRedaction,
+    editReview,
     updateMatter,
     deleteMatter,
     remapMatter,
