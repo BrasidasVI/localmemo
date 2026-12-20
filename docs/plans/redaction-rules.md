@@ -73,16 +73,22 @@ A new function `name_regex(alias, mode)` builds the pattern for one name. `redac
     - sit in a file-like context: a digit, `_`, `/` or `\` next to it, or a `.` followed by a letter or digit right after it (`commission_report.pdf`).
 
     Lowercase prose ("a commission") is left alone.
-  - Model-found PERSON names stay `any_case`. This is a deliberate safety choice, listed under decisions for the owner: a lowercase person name in prose ("cc: mireille dupont") is far more likely private than an ordinary word. The keep-list (C) handles words like "His".
+  - Model-found PERSON names stay `any_case`. **Decided by the owner (2026-12-19):** a lowercase person name in prose ("cc: mireille dupont") is far more likely private than an ordinary word. The keep-list (C) handles words like "His".
 - **Saved name lists.** Name entries gain an optional fourth field, the mode. Any 3-tuple entry (old `names.local.json`, tests that set `r.names`) is treated as `any_case`, the strictest mode.
 - **The gate.** `check()` checks every name with its own mode. Table values that are not names (emails, amounts, …) use the new edge rule, which matches a superset of the old `(?<![\w-])` rule, so the gate only gets stricter for them. The NFC pass is added.
 
 ### B. Candidate finding (`name_classify.py`)
 
 - **Words.** Replace `_CAP` with a small scanner over Unicode words. A word is letters and combining marks, with internal `'`, `’` or `-` joining letter runs ("O'Néill", "Müller-Öztürk", "D'Arcy-Ångström"). A word is capitalised if its first letter `isupper()`. An all-caps acronym needs at least two letters.
-- **Phrases.** As today: capitalised words separated by whitespace, with at most one connector (`of and for the de van von &`, plus `du da di del la le`) between them.
+- **Phrases.** As today, capitalised words with at most one connector (`of and for the de van von &`, plus `du da di del la le`) between them, but separated only by spaces or tabs.
+  - A line break now ends a phrase. Today a signature block's "EMPLOYEE", the name on the next line and "Date" become one phrase, and the name alone is never a candidate.
+  - A name wrapped across two lines becomes two candidates, each labelled. A name already known from elsewhere is still matched across the break, because a name's spaces match any whitespace (A).
 - **Possessives.** A trailing `'s` or `’s` is stripped from the phrase.
-- **Company suffixes.** A suffix after an optional comma (`Inc`, `LLC`, `Ltd`, `Pty Ltd`, `Corp`, `Co`, `GmbH`, `PLC`, `LLP`, `LP`, `SA`, `AG`, `BV`, `NV`, `Limited`, `Incorporated`, `Corporation`, `Company` only when the comma form is used, with or without a final `.`) is joined to the phrase: "Acme Robotics, Inc.". A suffix alone is never a candidate.
+- **Company suffixes.** A capitalised suffix on the same line, after an optional comma, is joined to the phrase: "Acme Robotics, Inc.".
+  - Suffixes: `Inc`, `LLC`, `Ltd`, `Pty Ltd`, `Corp`, `Co`, `GmbH`, `PLC`, `LLP`, `LP`, `SA`, `AG`, `BV`, `NV`, `Limited`, `Incorporated`, `Corporation`, `Company` and similar, with or without a final `.`.
+  - It must be capitalised, so "a Delaware corporation" is not a company name.
+  - A suffix alone is never a candidate.
+- **Sentence-start ordinary words** (rule D2) are dropped here, in `candidates`, so every caller benefits.
 
 ### C. Built-in keep-list, in one place (new `harness/redaction_keep.py`)
 
@@ -106,7 +112,7 @@ One module holds named sets, documented so they are easy to extend:
 Before the model:
 
 1. **Keep-list (C).**
-2. **Sentence-start ordinary word.** A single-word candidate is dropped when all three hold:
+2. **Sentence-start ordinary word** (applied in `candidates`, B). A single-word candidate is dropped when all three hold:
    - every capitalised occurrence is at a sentence start (after `. `, `? `, `! `, `: `, a newline or a list marker);
    - its lowercase form occurs elsewhere in the document;
    - it is not a matter-list word.
@@ -127,7 +133,7 @@ Before the model:
 ### E. One entity, one placeholder (`Redactor.add_names` and `__init__`)
 
 - **Possessives.** "X's" and "X’s" become "X". Matching already stops before the apostrophe, so "X's" becomes "[PERSON_1]'s".
-- **Company suffixes.** A name with a company suffix gets an extra alias: the base without suffix or comma. For example, "Acme Robotics, Inc." adds "Acme Robotics", mapped to the same canonical value and so the same placeholder. This also applies to matter-list names, which only adds redaction.
+- **Company suffixes.** A name with a company suffix gets an extra alias: the base without suffix or comma. A later name with the same base and kind ("Acme Robotics Inc" after "Acme Robotics, Inc.") joins the same entity. For example, "Acme Robotics, Inc." adds "Acme Robotics", mapped to the same canonical value and so the same placeholder. This also applies to matter-list names, which only adds redaction.
   - The base must be at least 3 characters and not on the keep-list.
   - Longest-first ordering means the full form is replaced whole when present.
 - **Short names.** A found or listed name that is the leading words of exactly one other name of the same kind becomes an alias of it and shares its placeholder: a model-found "Acme" shares "Acme Robotics, Inc."'s placeholder. If it leads two or more names ("Acme" with "Acme Robotics" and "Acme Foods"), it keeps its own placeholder. Either way it is still redacted.
@@ -195,9 +201,10 @@ The full suite (`.venv/bin/python -m unittest discover -s tests`) must pass.
 3. **Sentence-start rule.** A single-word name used only at sentence starts, whose lowercase form is also an ordinary word in the same document ("Rose." plus "rose"), is dropped.
    - Guard: any mid-sentence capitalised use keeps it.
 4. **Defined terms.** A defined term whose lowercase form appears in prose is kept without the model. A short name defined as `("Acme")` is redacted unless "acme" appears in lowercase.
-5. **Separator edges.** Matching after `-` and `'` and before `.`, `_` and digits redacts more ("Ann" in "Ann-Marie" leaves "-Marie"). This is over-redaction, not a leak. CamelCase joins ("AcmeRobotics", "MireilleDupont") are still not matched; noted for a separate list.
-6. **Combining marks** outside U+0300–U+036F (some scripts) are not treated as letters. Noted.
-7. **Gate parity.** Redaction and `check()` share `name_regex`, so the gate can never pass text that redaction would have changed. Tests 3, 5 and 10 assert this for each mode.
+5. **Joined phrases.** Two capitalised names joined by one connector ("Ángel Ruiz of Bellweather & Strand LLP", "Mireille Dupont and Zoë Ødegaard") are one candidate, as today. If the model labels it an identifier, the whole phrase gets one placeholder. A separate mention elsewhere is its own candidate and gets its own placeholder. Nothing leaks, but one person can have two placeholders. Noted for a separate list.
+6. **Separator edges.** Matching after `-` and `'` and before `.`, `_` and digits redacts more ("Ann" in "Ann-Marie" leaves "-Marie"). This is over-redaction, not a leak. CamelCase joins ("AcmeRobotics", "MireilleDupont") are still not matched; noted for a separate list.
+7. **Combining marks** outside U+0300–U+036F (some scripts) are not treated as letters. Noted.
+8. **Gate parity.** Redaction and `check()` share `name_regex`, so the gate can never pass text that redaction would have changed. Tests 3, 5 and 10 assert this for each mode.
 
 ## Out of scope
 
