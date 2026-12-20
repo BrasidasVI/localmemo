@@ -1,6 +1,7 @@
 import * as React from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { openOcrSettings } from "./ocr";
 import type { DocId } from "./types";
 import * as uploadNotices from "./uploadNotices";
 
@@ -38,6 +39,20 @@ export interface RedactionEntity {
   aliases: string[];
 }
 
+/** OCR progress and results for a file read from page images. */
+export interface FileOcr {
+  pagesOcr: number;
+  pagesTotal: number | null;
+  done: number;
+  lowConfidence: number;
+  /** Lines to check: low confidence, or flagged by the local model. */
+  flagged: number;
+  check: "pending" | "done" | "skipped" | null;
+  checkReason?: string | null;
+}
+
+export type TextStatus = "ready" | "reading" | "failed";
+
 export interface CaseFileItem {
   id: string;
   name: string;
@@ -48,6 +63,10 @@ export interface CaseFileItem {
   addedAt: string;
   /** True when the file is sent to Savant exactly as it is, with no redaction. */
   skipRedaction?: boolean;
+  /** "reading": OCR is running or queued. Missing for public authorities (always ready). */
+  textStatus?: TextStatus;
+  textError?: string | null;
+  ocr?: FileOcr | null;
 }
 
 /** A redaction prepared on this machine and waiting for the user's approval. */
@@ -128,6 +147,8 @@ export interface Matter {
   outboundChars?: number | null;
   inputTokens?: number | null;
   activeJobId?: string | null;
+  /** A file is being read with OCR (or its lines are being checked): the list refreshes itself. */
+  ocrActive?: boolean;
   review?: ReviewSummary | null;
   /** True when a map is on disk (always true for public authorities), even if it is out of date. */
   hasMap: boolean;
@@ -159,9 +180,19 @@ export interface UploadResult {
   name: string;
   ok: boolean;
   duplicate?: boolean;
+  /** Stored, and being read with OCR in the background. */
+  queued?: boolean;
   status?: number;
+  /** "ocr_required": refused because the file needs OCR, which is off or not available here. */
+  code?: string;
   error?: string;
 }
+
+/** An API error: the server's message, HTTP status, and any extra fields it sent (code, ocr, job…). */
+export type ApiError = Error & { status?: number; code?: string; data?: Record<string, unknown> };
+
+/** File types that can be added to a matter; images and image-only PDFs are read with OCR. */
+export const ACCEPTED_FILES = ".pdf,.txt,.md,.docx,.xml,.html,.png,.jpg,.jpeg,.tif,.tiff,.webp";
 
 const LEGACY_STORAGE_KEY = "savant-client-matters-v1";
 
@@ -188,10 +219,13 @@ export async function api<T>(url: string, init?: RequestInit): Promise<T> {
     // no JSON body
   }
   if (!res.ok) {
+    const body = (data && typeof data === "object" ? data : {}) as Record<string, unknown>;
     const message =
-      (data as { error?: string } | null)?.error || res.statusText || `Request failed (${res.status})`;
-    const err = new Error(message) as Error & { status?: number };
+      (typeof body.error === "string" && body.error) || res.statusText || `Request failed (${res.status})`;
+    const err = new Error(message) as ApiError;
     err.status = res.status;
+    err.data = body;
+    if (typeof body.code === "string") err.code = body.code;
     throw err;
   }
   return data as T;
@@ -249,15 +283,21 @@ export function searchReview(matterId: string, q: string, signal?: AbortSignal) 
 }
 
 export function reportUploads(results: UploadResult[]) {
-  for (const r of results) {
-    if (r.duplicate) toast.info(`${r.name}: already in this matter, not added again.`);
-    else if (!r.ok) toast.error(`${r.name}: ${r.error ?? "upload failed"}`);
-  }
-  const added = results.filter((r) => r.ok && !r.duplicate).length;
+  // The summary goes first, so a refused file's toast (and its action) is on top of the stack.
+  const added = results.filter((r) => r.ok && !r.duplicate && !r.queued).length;
   if (added > 0) {
     toast.success(
       `Added ${added} file${added === 1 ? "" : "s"}. Text was extracted on this machine; re-map to include ${added === 1 ? "it" : "them"}.`
     );
+  }
+  for (const r of results) {
+    if (r.duplicate) toast.info(`${r.name}: already in this matter, not added again.`);
+    else if (r.queued) toast.info(`Reading ${r.name} with OCR; this can take a few minutes.`);
+    else if (!r.ok && r.code === "ocr_required")
+      toast.error(`${r.name}: ${r.error ?? "this file needs OCR"}`, {
+        action: { label: "Open OCR settings", onClick: openOcrSettings },
+      });
+    else if (!r.ok) toast.error(`${r.name}: ${r.error ?? "upload failed"}`);
   }
 }
 
@@ -268,6 +308,8 @@ export function useMattersStore(enabled = true) {
     queryKey: ["matters"],
     queryFn: () => api<{ public: Matter[]; client: Matter[] }>("/api/matters"),
     enabled,
+    // While a file is read with OCR, refresh so its page progress and result show up.
+    refetchInterval: (q) => (q.state.data?.client.some((m) => m.ocrActive) ? 1500 : false),
   });
   const [progress, setProgress] = React.useState<Record<string, MapProgress>>({});
   const streams = React.useRef<Record<string, EventSource>>({});
@@ -395,14 +437,19 @@ export function useMattersStore(enabled = true) {
       const results: UploadResult[] = [];
       for (const [i, f] of files.entries()) {
         try {
-          const out = await api<{ duplicate: boolean }>(
+          const out = await api<{ duplicate: boolean; file?: CaseFileItem }>(
             `/api/matters/${encodeURIComponent(matterId)}/files?name=${encodeURIComponent(f.name)}`,
             { method: "POST", body: f }
           );
-          results.push({ name: f.name, ok: true, duplicate: out.duplicate });
+          results.push({
+            name: f.name,
+            ok: true,
+            duplicate: out.duplicate,
+            queued: !out.duplicate && out.file?.textStatus === "reading",
+          });
         } catch (e) {
-          const err = e as Error & { status?: number };
-          results.push({ name: f.name, ok: false, status: err.status, error: err.message });
+          const err = e as ApiError;
+          results.push({ name: f.name, ok: false, status: err.status, code: err.code, error: err.message });
         }
         onEach?.(i + 1);
       }

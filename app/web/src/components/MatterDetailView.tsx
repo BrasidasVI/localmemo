@@ -32,10 +32,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { OcrFileStatus, OcrLinesDialog } from "@/components/OcrFileStatus";
 import { OverrideExplorer } from "@/components/OverrideExplorer";
 import { ReviewDialog } from "@/components/ReviewDialog";
 import { formatNumber } from "@/lib/api";
 import {
+  ACCEPTED_FILES,
   ENTITY_KINDS,
   formatBytes,
   formatWhen,
@@ -50,6 +52,7 @@ import {
   type RedactionEntity,
   type UploadResult,
 } from "@/lib/matters";
+import { openOcrSettings } from "@/lib/ocr";
 import type { RunItemSummary } from "@/lib/types";
 
 interface MatterDetailViewProps {
@@ -104,6 +107,13 @@ export function MatterDetailView({
   const mapping =
     matter.mapStatus === "mapping" || matter.mapStatus === "sending" || Boolean(progress?.running);
   const busy = mapping || uploading || approving;
+  const [ocrFile, setOcrFile] = React.useState<CaseFileItem | null>(null);
+  // OCR never sets busy (uploads, removals and edits stay open); it only holds back mapping.
+  const mapBlocked = matter.files.some((f) => f.textStatus === "reading")
+    ? "A file is still being read with OCR; mapping can start when it finishes."
+    : matter.files.some((f) => f.textStatus === "failed")
+      ? "Remove the file that could not be read first."
+      : null;
   const review = matter.mapStatus === "awaiting_review" || matter.mapStatus === "failed" ? matter.review : null;
   React.useEffect(() => {
     if (!review) setReviewOpen(false);
@@ -353,7 +363,7 @@ export function MatterDetailView({
                   ref={fileInputRef}
                   type="file"
                   multiple
-                  accept=".pdf,.txt,.md,.docx,.xml,.html"
+                  accept={ACCEPTED_FILES}
                   onChange={handleFilePick}
                   className="hidden"
                 />
@@ -406,6 +416,11 @@ export function MatterDetailView({
                         <p className="text-[11px] text-muted-foreground">
                           Public law? You can send it as is, with no redaction, so preparing is much faster.
                         </p>
+                      )}
+                      {isPrivate && (
+                        <div className="mt-0.5">
+                          <OcrFileStatus file={f} onCheck={() => setOcrFile(f)} />
+                        </div>
                       )}
                     </div>
                   </div>
@@ -460,6 +475,11 @@ export function MatterDetailView({
                 {notices.map((n) => (
                   <li key={n.name}>
                     <span className="font-medium text-foreground">{n.name}</span>: {n.reason}
+                    {n.needsOcr && (
+                      <Button type="button" variant="link" size="xs" onClick={openOcrSettings}>
+                        Open OCR settings
+                      </Button>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -472,6 +492,7 @@ export function MatterDetailView({
               progress={progress}
               mapping={mapping}
               disabled={busy}
+              blocked={mapBlocked}
               approving={approving}
               onRemap={handleRemap}
               onReview={() => setReviewOpen(true)}
@@ -549,6 +570,8 @@ export function MatterDetailView({
         )}
       </div>
 
+      <OcrLinesDialog matterId={matter.id} file={ocrFile} onClose={() => setOcrFile(null)} />
+
       {review && (
         <ReviewDialog
           matter={matter}
@@ -593,6 +616,7 @@ function MapPanel({
   progress,
   mapping,
   disabled,
+  blocked,
   approving,
   onRemap,
   onReview,
@@ -604,6 +628,8 @@ function MapPanel({
   progress?: MapProgress;
   mapping: boolean;
   disabled: boolean;
+  /** Why mapping cannot start yet (a file is being read with OCR, or failed), if so. */
+  blocked: string | null;
   approving: boolean;
   onRemap: () => void;
   onReview: () => void;
@@ -697,7 +723,14 @@ function MapPanel({
                 Review overrides
               </Button>
             )}
-            <Button type="button" variant="outline" size="xs" onClick={onRemap} disabled={disabled}>
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              onClick={onRemap}
+              disabled={disabled || Boolean(blocked)}
+              title={blocked ?? undefined}
+            >
               <RefreshCwIcon data-icon="inline-start" />
               {status === "failed" ? "Retry" : status === "mapped" ? "Re-map" : "Redact and review"}
             </Button>
@@ -713,6 +746,9 @@ function MapPanel({
         <p className="text-[11px] text-muted-foreground">
           <strong>Kept as written by you:</strong> {review?.kept?.join(", ")}
         </p>
+      )}
+      {blocked && !mapping && !awaiting && !failedWithReview && (
+        <p className="text-[11px] text-muted-foreground">{blocked}</p>
       )}
       {warnings.length > 0 && (
         <ul className="flex flex-col gap-1 border-t border-border/60 pt-2 text-[11px] text-muted-foreground">

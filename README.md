@@ -59,6 +59,7 @@ The leading models from Anthropic, OpenAI and Google hold about 1 million tokens
 - **Placeholders replace identifying details.** Before a private document is mapped, names, amounts and identifiers are replaced on your computer with labelled placeholders such as `[PARTY_1]` and `[AMOUNT_3]`. Savant can still connect the provisions without seeing the private data.
 - **You review before anything is sent.** You check the list of redacted identifiers, and the redacted text, before it goes to Savant.
 - **Savant receives only that redacted text**, under a zero data retention policy and a data processing agreement.
+- **Scanned files are read on your computer.** With optional OCR turned on, scanned PDFs, PDFs "printed" as images and image files are read locally by RapidOCR. The local model only marks lines that look misread; it never changes the text, and the original file is kept so you can check it.
 - **Mapping is done once, and it is the only time data leaves your computer.** Questions, memos and follow-ups stay on your machine. The app shows "0 characters sent" for every chat, and you can open the audit to check.
 
 The public-law maps in this repository are already built, so researching them sends nothing at all.
@@ -151,7 +152,18 @@ The server listens on `127.0.0.1` only. A memo takes about 5–10 minutes on an 
 - **"ensurepip is not available" (Debian or Ubuntu): run `sudo apt install python3-venv`, then `python3 install.py` again.
 - **"Ollama is not running":** start the Ollama app, or run `ollama serve`, then reload the page. If Ollama runs on another address, set `OLLAMA_HOST` in `.env`.
 - **The model does not fit your GPU:** the installer warns you and offers the 4B model. You can switch models in **Settings**; the 9B model needs about 12 GB of GPU memory at LocalMemo's context size.
+- **"This PDF has no readable text" or "Images need OCR":** the file has no text layer (a scan, or a document saved with "Microsoft: Print to PDF"), so it needs OCR. The message links to **Settings → OCR**, where you can turn it on; then add the file again. See [Scanned and image-only files](#scanned-and-image-only-files).
 - **Dictation is unavailable:** it is optional, and works on Windows, Linux and Apple Silicon Macs (not Intel Macs). See [app/README.md](app/README.md).
+
+### Scanned and image-only files
+
+Some PDFs hold only pictures of pages: scans, and files made with "Microsoft: Print to PDF" or a similar printer. LocalMemo cannot read those, or PNG, JPEG, TIFF and WebP images, without **OCR** (optical character recognition). OCR is optional:
+
+- Turn it on when `install.py` asks (about 400 MB of Python packages, models included), or later in **Settings → OCR**. Turning it on from Settings needs a server restart, which the card tells you.
+- Everything runs on your computer. Nothing is downloaded while a file is read.
+- A scanned file is read in the background, at about 5 seconds a page. The matter shows its progress and cannot be mapped until every file is ready. Up to 300 pages per file.
+- Afterwards the local model checks the OCR text and marks lines that look misread. It never changes them. **OCR · n lines to check** on a file lists those lines and opens the original.
+- OCR works on Windows (not on ARM), Linux and Apple Silicon Macs (not Intel Macs). It is not offered where its packages have no build; the installer and Settings say so.
 
 ---
 
@@ -185,9 +197,9 @@ See the memo and reader dialogues in [results/examples/01-silent-override-sustai
 
 | Path | Role |
 |---|---|
-| [install.py](install.py) | Installer and setup check: Python, `.venv`, Ollama, the recommended model, the Savant key. |
+| [install.py](install.py) | Installer and setup check: Python, `.venv`, Ollama, the recommended model, the Savant key, optional dictation and OCR. |
 | [app/](app/README.md) | Local-only server (`app/server.py`, binds `127.0.0.1`), optional local dictation, and the React web app (`app/web/`, pre-built in `app/web/dist/`). |
-| [harness/](harness/README.md) | The engine: Savant mapping, indexing, the memo pipeline, chat and follow-ups (`chat.py`), hardware detection (`hardware.py`), settings in `.env` (`config.py`), text extraction (`extract_docs.py`) and redaction, plus research runners. |
+| [harness/](harness/README.md) | The engine: Savant mapping, indexing, the memo pipeline, chat and follow-ups (`chat.py`), hardware detection (`hardware.py`), settings in `.env` (`config.py`), text extraction (`extract_docs.py`), optional OCR of scanned files (`ocr.py`) and redaction, plus research runners. |
 | [documents/.extracted/](documents/.extracted/README.md) | The plain text of the three public-law documents, which the maps point into. |
 | [maps/](maps/) | Pre-built public-law maps made by Savant (`*.json`, `*.report.md`) and indexes, terms and situations derived locally from them. |
 | [demo/](demo/manifest.json) | The read-only demo bundle shown by **View demo data**. |

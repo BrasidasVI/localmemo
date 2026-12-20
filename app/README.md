@@ -87,6 +87,22 @@ To package it:
   redaction is reviewed. Questions, memos and follow-ups never leave the computer.
 
 
+## OCR (scanned PDFs and images)
+
+Optional. Without it, a PDF whose pages are only images (a scan, or a "Microsoft: Print to PDF" file) and PNG, JPEG, TIFF and WebP images are refused with a message that links to **Settings → OCR**.
+
+Install: answer yes to the OCR question in `python3 install.py`, or click **Turn on OCR** in Settings (then restart the server), or run
+
+```
+.venv/bin/pip install --only-binary=:all: -r requirements-ocr.txt
+.venv/bin/python scripts/check_ocr.py --selftest
+```
+
+- `harness/ocr.py` decides which PDF pages need OCR (with `pypdf`), renders them at 300 DPI with pypdfium2 and reads them with RapidOCR (PP-OCRv6 models, which ship inside the `rapidocr` wheel). It never downloads anything. `harness/platforms.py` lists where OCR and dictation have builds.
+- Files are read one at a time by a background worker per matter (`harness/matters.py`). `POST /api/matters/<id>/files` answers 202 for a file being read; `GET /api/matters` shows progress (`textStatus`, `ocr`, `ocrActive`). A matter cannot be mapped or asked while a file is being read or has failed.
+- Afterwards the local model flags lines that look misread (flags only; the text is never changed). `GET /api/matters/<id>/files/<fid>/ocr` lists flagged lines, and `/raw` returns the original file.
+- Not offered on Windows on ARM (no `pyclipper` build).
+
 ## Dictation
 
 Speak a question instead of typing it. Speech is transcribed on this computer by faster-whisper (`small.en`, CPU, about 640 MB of RAM, roughly real-time speed). No audio or text leaves the machine, nothing is saved, and dictated text is only put in the box: you still press Send.

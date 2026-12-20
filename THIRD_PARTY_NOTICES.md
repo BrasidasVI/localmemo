@@ -54,6 +54,25 @@ The committed maps and indexes in `maps/` are derived from three publicly availa
 - `tokenizers` (`0.23.3`) — Apache-2.0
 - `tqdm` (`4.70.1`) — MPL-2.0 AND MIT (used under MIT)
 
+### Optional Local OCR (`requirements-ocr.txt`)
+- `rapidocr` (`3.10.1`) — Apache-2.0. Its wheel bundles PaddleOCR's PP-OCRv6 detection and recognition models and the `ch_ppocr_mobile_v2.0` direction classifier (ONNX), from the PaddlePaddle PaddleOCR project — Apache-2.0.
+- `pypdfium2` (`5.15.2`) — BSD-3-Clause or Apache-2.0. Its wheels bundle PDFium (BSD-3-Clause) and PDFium's third-party libraries under their own licences.
+- `opencv-python-headless` (`5.1.0.95`) — Apache-2.0. Its wheels bundle third-party libraries under their own licences.
+- `pillow` (`13.0.0`) — MIT-CMU
+- `shapely` (`2.2.0`) — BSD-3-Clause. Its wheels bundle GEOS (LGPL-2.1).
+- `pyclipper` (`1.4.0`) — MIT (Clipper library: BSL-1.0)
+- `omegaconf` (`2.4.0`) — BSD-3-Clause
+- `onnxruntime` (`1.32.0`), `numpy` (`2.5.5`), `protobuf` (`7.37.0`), `PyYAML` (`6.0.5`), `tqdm` (`4.70.1`) — shared with dictation, as above
+- `flatbuffers` (`26.12.11`) — Apache-2.0
+- `colorlog` (`6.12.0`) — MIT
+- `requests` (`2.34.2`) — Apache-2.0
+- `certifi` (`2026.11.20`) — MPL-2.0
+- `charset-normalizer` (`3.5.3`) — MIT
+- `idna` (`3.22`) — BSD-3-Clause
+- `urllib3` (`2.8.1`) — MIT
+- `six` (`1.17.0`) — MIT
+- `packaging` (`26.4`) — Apache-2.0 OR BSD-2-Clause
+
 ---
 
 ## 4. Frontend Libraries, Copied Components & Bundled Fonts (`app/web/`)

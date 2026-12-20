@@ -16,10 +16,12 @@ Settings such as SUBQ_API_KEY and LOCALMEMO_MODEL are read from .env (see instal
 from __future__ import annotations
 
 import argparse
+import importlib
 import json
 import os
 import queue
 import re
+import subprocess
 import sys
 import threading
 import time
@@ -29,7 +31,7 @@ from datetime import datetime, timezone
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, unquote, urlparse
+from urllib.parse import parse_qs, quote, unquote, urlparse
 
 ROOT = Path(__file__).resolve().parent.parent
 _APP = Path(__file__).resolve().parent
@@ -48,6 +50,7 @@ import explorer  # noqa: E402
 import hardware  # noqa: E402
 import matters  # noqa: E402
 import memo_pipeline as mp  # noqa: E402
+import ocr  # noqa: E402
 import run_branches as rb  # noqa: E402
 import run_local as rl  # noqa: E402
 
@@ -560,6 +563,100 @@ def start_pull(model_name: str, opener=None) -> str:
     return job_id
 
 
+_ocr_install = {"job": None}
+_ocr_install_lock = threading.Lock()
+OCR_REQUIREMENTS = ROOT / "requirements-ocr.txt"
+OCR_CHECK_SCRIPT = ROOT / "scripts" / "check_ocr.py"
+OCR_PIP = None          # tests: callable(argv, on_line) -> exit code, in place of running pip
+
+
+def _run_pip(argv: list[str], on_line) -> int:
+    if OCR_PIP is not None:
+        return OCR_PIP(argv, on_line)
+    proc = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                            encoding="utf-8", errors="replace")
+    for line in proc.stdout:
+        on_line(line.rstrip())
+    return proc.wait()
+
+
+def _ocr_selftest_in_process() -> bool:
+    try:
+        importlib.invalidate_caches()
+        if not ocr.status()["available"]:
+            return False
+        return ocr.selftest()[0]
+    except Exception:  # noqa: BLE001 - e.g. a package that only imports in a fresh process
+        return False
+
+
+def _ocr_selftest_subprocess() -> bool:
+    try:
+        r = subprocess.run([sys.executable, str(OCR_CHECK_SCRIPT), "--selftest"], capture_output=True,
+                           timeout=600, check=False)
+        return r.returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def start_ocr_install() -> str:
+    """Install the OCR extra into this server's own .venv from the fixed, pinned requirements-ocr.txt
+    (ready-made builds only), then check it reads the bundled test image. Takes nothing from the client."""
+    st = ocr.status()
+    if not st["platform_supported"]:
+        raise ChatError(HTTPStatus.BAD_REQUEST, f"OCR is not available on this kind of computer ({st['reason']}).")
+    with _ocr_install_lock:
+        if _ocr_install["job"]:
+            raise ChatError(HTTPStatus.CONFLICT, "OCR is already being installed", job=_ocr_install["job"])
+        job_id, job, emit = _new_job()
+        _jobs[job_id] = job
+        _ocr_install["job"] = job_id
+
+    def work():
+        try:
+            emit("stage", stage="install", text="Installing the OCR packages (about 400 MB)")
+            tail: list[str] = []
+            last = [0.0]
+
+            def on_line(line: str):
+                if not line.strip():
+                    return
+                tail.append(line)
+                del tail[:-15]
+                now = time.monotonic()
+                if now - last[0] > 0.3:
+                    last[0] = now
+                    emit("progress", status=line[:200])
+
+            code = _run_pip([sys.executable, "-m", "pip", "install", "--disable-pip-version-check",
+                             "--only-binary=:all:", "-r", str(OCR_REQUIREMENTS)], on_line)
+            if code != 0:
+                emit("error", text="The OCR packages could not be installed:\n" + "\n".join(tail[-8:]))
+                return
+            emit("stage", stage="selftest", text="Checking OCR on a test image")
+            if _ocr_selftest_in_process():
+                emit("done", restartRequired=False, text="OCR is on. Add the files again that needed OCR.")
+            elif _ocr_selftest_subprocess():
+                emit("done", restartRequired=True,
+                     text="OCR is installed. Restart LocalMemo to finish turning it on.")
+            else:
+                emit("error", text="OCR was installed but could not read the test image. Try again, or run "
+                                   "install.py.")
+        except Exception as e:  # noqa: BLE001
+            emit("error", text=f"{type(e).__name__}: {e}")
+        finally:
+            with _ocr_install_lock:
+                _ocr_install["job"] = None
+            job["done"] = True
+
+    threading.Thread(target=work, daemon=True).start()
+    return job_id
+
+
+def ocr_setup_status() -> dict:
+    return {**ocr.status(), "active_job": _ocr_install["job"]}
+
+
 def _new_job() -> tuple[str, dict, callable]:
     job_id = uuid.uuid4().hex[:12]
     job = {"id": job_id, "events": queue.Queue(), "history": [], "done": False}
@@ -643,6 +740,7 @@ def environment() -> dict:
             "documents": documents_status(),
             "savant": bool(os.environ.get("SUBQ_API_KEY")),
             "active_pull_job": _pull["job"],
+            "active_ocr_job": _ocr_install["job"],
             "docs": [{"id": d, "title": _doc_field(d, "title")} for d in DOC_IDS],
             "demo_available": demo_available()}
 
@@ -711,6 +809,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(matters.to_wire(matters.get(parts[2])))
             if parts[1] == "matters" and len(parts) >= 4 and parts[3] == "review":
                 return self._get_review(parts)
+            if parts[1] == "matters" and len(parts) == 6 and parts[3] == "files" and parts[5] == "ocr":
+                return self._json({"lines": matters.ocr_lines(parts[2], parts[4])})
+            if parts[1] == "matters" and len(parts) == 6 and parts[3] == "files" and parts[5] == "raw":
+                return self._raw_file(parts[2], parts[4])
+            if parts[1:] == ["setup", "ocr"]:
+                return self._json(ocr_setup_status())
             if parts[1:2] == ["explorer"] and len(parts) in (3, 4) and (len(parts) == 3 or parts[3] == "context"):
                 return self._get_explorer(parts)
             if parts[1:] == ["dictation", "status"]:
@@ -734,6 +838,27 @@ class Handler(BaseHTTPRequestHandler):
         except explorer.ExplorerError as e:
             return self._json({"error": e.message}, e.status)
         return self._json({"error": "not found"}, HTTPStatus.NOT_FOUND)
+
+    def _raw_file(self, mid: str, fid: str):
+        """The original of a PDF or image file, to this computer only. Fixed types, never sniffed; PDFs
+        get a strict policy without sandbox (it would block the browser's PDF viewer), images a sandbox."""
+        path, f = matters.raw_file(mid, fid)
+        body = path.read_bytes()
+        ext = f["ext"]
+        ascii_name = re.sub(r"[^A-Za-z0-9._ -]", "_", f["name"]) or "file"
+        disposition = "attachment" if ext in (".tif", ".tiff") else "inline"
+        csp = ("default-src 'none'; img-src 'self'; object-src 'self'; style-src 'unsafe-inline'"
+               if ext == ".pdf" else "sandbox; default-src 'none'; img-src 'self'")
+        self.send_response(HTTPStatus.OK)
+        self.send_header("Content-Type", matters.RAW_TYPES[ext])
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Security-Policy", csp)
+        self.send_header("Content-Disposition",
+                         f'{disposition}; filename="{ascii_name}"; filename*=UTF-8\'\'{quote(f["name"], safe="")}')
+        self.end_headers()
+        self.wfile.write(body)
 
     def _get_explorer(self, parts: list[str]):
         """Overrides recorded in a map, for a public authority or a mapped client matter. Read-only: no job,
@@ -804,7 +929,7 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         routes = {"/api/ask": self._post_ask, "/api/dictation/transcribe": self._post_transcribe,
                   "/api/matters": self._post_matter, "/api/setup/pull": self._post_pull,
-                  "/api/setup/key": self._post_key}
+                  "/api/setup/key": self._post_key, "/api/setup/ocr": self._post_ocr_install}
         route = routes.get(path)
         parts = [p for p in path.split("/") if p]
         if route is None and len(parts) == 6 and parts[:2] == ["api", "chat"] and parts[5] == "followup":
@@ -917,10 +1042,18 @@ class Handler(BaseHTTPRequestHandler):
         category = matters.check_category((q.get("category") or [None])[0])
         with matters.lock(mid):
             matters._refuse_if_active(mid)             # before the body is read
+        if ext in ocr.IMAGE_EXTENSIONS:          # an image can only be read with OCR: refuse before the body
+            st = ocr.status()
+            if not st["available"]:
+                raise matters._ocr_required("image", st)
         data = self._read_exact(self._content_length(matters.MAX_UPLOAD_BYTES))
         f, m, duplicate = matters.add_file(mid, name, data, category)
+        queued = not duplicate and matters.text_status(f) == "reading"
+        if queued:
+            matters.ensure_ocr_worker(mid)
+            m = matters.get(mid)
         wire_file = next(x for x in matters.to_wire(m)["files"] if x["id"] == f["id"])
-        status = HTTPStatus.OK if duplicate else HTTPStatus.CREATED
+        status = HTTPStatus.OK if duplicate else HTTPStatus.ACCEPTED if queued else HTTPStatus.CREATED
         return self._json({"duplicate": duplicate, "file": wire_file, "matter": matters.to_wire(m)}, status)
 
     def _post_map(self, mid: str):
@@ -965,6 +1098,12 @@ class Handler(BaseHTTPRequestHandler):
     def _post_pull(self):
         body = self._read_json_body()
         job = start_pull(str(body.get("model") or ""))
+        return self._json({"job": job}, HTTPStatus.ACCEPTED)
+
+    def _post_ocr_install(self):
+        n = self._content_length(MAX_JSON_BYTES) if self.headers.get("Content-Length") else 0
+        self._read_exact(n)                      # read so the connection stays in step; never used
+        job = start_ocr_install()
         return self._json({"job": job}, HTTPStatus.ACCEPTED)
 
     def _post_key(self):
@@ -1055,6 +1194,8 @@ def main(argv=None) -> int:
     stale = matters.recover_stale()
     if stale:
         print(f"{stale} matter(s) left mapping by a previous run were reset to needs re-map", flush=True)
+    for mid in matters.pending_ocr_matters():   # OCR left unfinished by a previous run carries on
+        matters.ensure_ocr_worker(mid)
     srv = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
     print(f"Open http://127.0.0.1:{args.port}/  (this machine only; Ctrl+C to stop)", flush=True)
     try:

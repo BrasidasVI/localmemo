@@ -7,12 +7,16 @@ export interface UploadResultLike {
   ok: boolean;
   duplicate?: boolean;
   status?: number;
+  /** "ocr_required": the file needs OCR, which is off or not available here. */
+  code?: string;
   error?: string;
 }
 
 export interface UploadNotice {
   name: string;
   reason: string;
+  /** True when turning on OCR would let this file be read. */
+  needsOcr?: boolean;
 }
 
 const EMPTY: readonly UploadNotice[] = Object.freeze([]);
@@ -22,10 +26,10 @@ export function noticeFor(r: UploadResultLike): UploadNotice | null {
   if (r.ok || r.duplicate) return null;
   const err = r.error ?? "";
   let reason: string;
-  if (r.status === 422 && /no extractable text/i.test(err)) {
-    reason =
-      "No readable text: it looks like a scanned or image-only PDF. OCR is not supported yet; import a text version.";
-  } else if (r.status === 415) {
+  if (r.code === "ocr_required") {
+    return { name: r.name, reason: err || "This file needs OCR.", needsOcr: true };
+  }
+  if (r.status === 415) {
     reason = "This file type is not supported. Use PDF, Word, text, HTML or XML.";
   } else if (r.status === 413) {
     reason = "Too large (limit 50 MB).";

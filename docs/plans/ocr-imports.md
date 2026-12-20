@@ -78,6 +78,7 @@ Stop and report if any check fails.
 9. **Wheel coverage.** For every package and pin in the resolved `requirements-ocr.txt`, check every Python version (3.12, 3.13, 3.14) on every platform tuple in `DICTATION_PLATFORMS`. A binary wheel must exist on PyPI for each combination. Check with `pip download --only-binary=:all: --no-deps --python-version X --platform <tag> -d <tmpdir>`, and record the result in the PR description.
    - `OCR_PLATFORMS` is the subset where every package has wheels (for example, win32/arm64 drops out if opencv-python-headless or pyclipper lack wheels there).
    - If that subset differs from `DICTATION_PLATFORMS`, report it to the owner before going on: it is a scope change.
+   - **Result (checked against PyPI):** every pin has wheels for Python 3.12–3.14 on every platform except **win32/arm64**: no pyclipper release has ever shipped a Windows-ARM wheel. The owner accepted the gap, so `OCR_PLATFORMS` = `DICTATION_PLATFORMS` minus `("win32", "arm64")`.
 
 ## Design
 
@@ -131,7 +132,7 @@ Returns `{"available": bool, "reason": str | None, "platform_supported": bool}`.
 For each page it returns pypdf's text, normalised with the shared helper (§4), plus `has_image` and `needs_ocr`.
 - `has_image` comes from a **recursive** walk of `/Resources /XObject`. The walk descends into `/Form` XObjects and stops at cycles by tracking visited indirect-object ids. Print-to-PDF often nests images inside Form XObjects.
 - `needs_ocr` is true in either of two cases:
-  - `has_image` is true and the text has fewer than 20 non-whitespace characters;
+  - `has_image` is true and the text has fewer than 200 non-whitespace characters (owner decision after review: scanned exhibits often carry a 30–80 character e-filing header or Bates stamp, and OCR of the rendered page reads the stamp too);
   - the broken-font case: among the text's **non-whitespace** characters, more than 30% are U+FFFD, private-use (category `Co`) or control characters (category `Cc`). `\n`, `\r` and `\t` are whitespace and so never counted.
 
 **`render_pdf_page(data, index, dpi=300) -> np.ndarray`** uses pypdfium2.
@@ -270,17 +271,26 @@ The matter gains `ocrActive`. It is true while any file is `reading`, or while a
   The reply is parsed with `strip_json()`.
 
 **Prompts**
-- `CHECK_SYSTEM`: "These lines were read from a scanned page by OCR. List the numbers of lines that contain garbled or impossible text (wrong characters, broken words, merged words). Do not correct anything. Answer only with a JSON object: {"flagged": [line numbers]}."
+- `CHECK_SYSTEM` asks for misread words (wrong letters or digits inside a word, or one word wrongly split), with examples. It says names, addresses, dates, numbers and codes are not errors, and it asks for `{"flagged": [{"n": line number, "word": "the misread word exactly as written"}]}`.
 - `user` (`chunk_text`): the numbered lines.
 
+**Changed during implementation (measured on the owner's scanned files).** The first prompt asked only for line numbers. On 353 lines that OCR had read correctly, the 4B model flagged 55, and 26 after rewording; a stricter wording gave 34. Most were names, email addresses and dates. Two changes:
+1. The model must name the word it suspects.
+2. A deterministic filter, `plausible_misread(line, word, counts)`, keeps a flag only if:
+   - the word appears in the line and is not part of a web or email address, a number or a date;
+   - it then mixes letters with digits or `!`/`|` ("Supp1ier"), or contains a space ("pay ment") — kept;
+   - otherwise it is dropped if it is capitalised (most likely a name), appears two or more times in the file (a misreading is rarely repeated exactly), or is the first word of its line (a sentence carried over from the previous line).
+
+Result, three runs: 2 of 353 correct lines flagged (one of them a real typo in the source, "recieved"), and 20 of 20 planted misreadings caught. The known cost is that a misread lowercase word at the start of a line is not flagged.
+
 **Output**
-- Values in `flagged` that are integers from 1 to the chunk size are mapped back and get the flag `"model_check"` in `ocr/{fid}.json`.
-- Everything else is ignored: a missing key, a non-list value, numbers out of range, non-integers, and a bare top-level list (which `strip_json` turns into `{}`).
+- Items in `flagged` with an integer `n` from 1 to the chunk size whose `word` passes `plausible_misread` are mapped back and get the flag `"model_check"` and `"suspect": word` in `ocr/{fid}.json`.
+- Everything else is ignored: a missing key, a non-list value, numbers out of range, non-integers, items that are not objects, and a bare top-level list (which `strip_json` turns into `{}`).
 - `ocr.flagged` counts the union of low-confidence and model-check flags.
 - **The text is never changed.** `text/{fid}.txt` is not touched by the check.
 
 **Outcomes**
-- If the factory returns `None`, the result is `check: "skipped"` with `check_reason: "local model not running"`.
+- The factory is tried again after 3 s and 10 s (Ollama can be slow to answer while it loads a model; an import was seen skipped this way while the model was running). If it still returns `None`, the result is `check: "skipped"` with `check_reason: "local model not running"`.
 - If a chunk times out or errors, that chunk is skipped, and its lines keep only their confidence flags.
 - When every chunk has been attempted, the result is `check: "done"`.
 - Sidecar writes use the same lock and existence check as §4.
@@ -302,7 +312,7 @@ The body is `{"duplicate", "file", "matter"}` as today, with `file` now includin
 
 **`GET /api/matters/<mid>/files/<fid>/ocr`**
 - Validates `mid` and `fid` with the existing `MATTER_ID` / `FILE_ID` patterns.
-- Returns the flagged lines from `ocr/{fid}.json` as `[{page, line, text, score, flags}]`, with `page` and `line` **1-based**.
+- Returns the flagged lines from `ocr/{fid}.json` as `[{page, line, text, score, flags, suspect}]`, with `page` and `line` **1-based**.
 - Returns 404 if there is no sidecar.
 
 **`GET /api/matters/<mid>/files/<fid>/raw`** (new, for "Open original")
@@ -486,8 +496,8 @@ The suite must pass both **without** the OCR packages (CI and base install) and 
    - The fake records its arguments: `system` and `user` are separate strings, with `json_mode=True`, `max_tokens=600` and `timeout=120`.
    - Flags only: `text/{fid}.txt` is byte-identical before and after.
    - 1-based chunk numbers map to the correct page and line.
-   - `{"flagged": [0, 61, "x"]}` and a bare list are ignored.
-   - The factory returning `None` gives `skipped`.
+   - Out-of-range, malformed and bare-list replies are ignored; `plausible_misread` keeps misreadings and drops names, addresses, dates, repeated words and line-start words.
+   - The factory returning `None` gives `skipped` after the retries; `None` and then a model gives `done`.
    - A chunk timeout skips only that chunk.
    - `mid in ACTIVE` marks the remaining checks `skipped`.
    - A new `reading` file preempts the check.

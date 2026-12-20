@@ -1,0 +1,25 @@
+# Optional OCR extra: reads scanned PDFs, PDFs printed as images, and image files, on this computer.
+# Install with install.py, from Settings > OCR in the app, or:
+#   .venv/bin/pip install --only-binary=:all: -r requirements-ocr.txt
+# Packages shared with requirements-dictation.txt use the same pins, so the two extras never conflict.
+certifi==2026.11.20
+charset-normalizer==3.5.3
+colorlog==6.12.0
+flatbuffers==26.12.11
+idna==3.22
+numpy==2.5.5
+omegaconf==2.4.0
+onnxruntime==1.32.0
+opencv-python-headless==5.1.0.95
+packaging==26.4
+pillow==13.0.0
+protobuf==7.37.0
+pyclipper==1.4.0
+pypdfium2==5.15.2
+PyYAML==6.0.5
+rapidocr==3.10.1
+requests==2.34.2
+shapely==2.2.0
+six==1.17.0
+tqdm==4.70.1
+urllib3==2.8.1

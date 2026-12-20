@@ -4,8 +4,9 @@
     python3 install.py           set up, asking before every download
     python3 install.py --check   only report what is missing (creates and downloads nothing)
 
-Steps: check Python, create .venv and install requirements.txt, check Ollama, pick and pull the local
-model that suits this computer (qwen3.5:4b or 9b), and optionally save a SubQ Savant API key.
+Steps: check Python, create .venv and install requirements.txt, offer the optional extras (dictation, and
+OCR for scanned or image-only PDFs and images), check Ollama, pick and pull the local model that suits this
+computer (qwen3.5:4b or 9b), and optionally save a SubQ Savant API key.
 Ollama itself is the one thing you install by hand: this script prints the official instructions.
 Standard library only, so it runs before the virtual environment exists.
 """
@@ -28,15 +29,16 @@ sys.path.insert(0, str(ROOT / "harness"))
 
 import config  # noqa: E402
 import hardware  # noqa: E402
+import platforms  # noqa: E402
 
 # Supported Pythons: the pinned dictation packages ship ready-made builds for exactly these
 # (onnxruntime 1.32.0 has none for 3.15 yet). Raise MAX_PYTHON only when every pin has a build for it.
 MIN_PYTHON = (3, 12)
 MAX_PYTHON = (3, 14)
-# (sys.platform, platform.machine().lower()) pairs the dictation packages have builds for. Intel Macs
-# have none (onnxruntime stopped making them).
-DICTATION_PLATFORMS = {("linux", "x86_64"), ("linux", "aarch64"), ("win32", "amd64"), ("win32", "arm64"),
-                       ("darwin", "arm64")}
+# (sys.platform, platform.machine().lower()) pairs each extra has ready-made builds for (harness/platforms.py).
+DICTATION_PLATFORMS = platforms.DICTATION_PLATFORMS
+OCR_PLATFORMS = platforms.OCR_PLATFORMS
+CHECK_OCR = ROOT / "scripts" / "check_ocr.py"
 VENV = ROOT / ".venv"
 OLLAMA_DOWNLOAD = "https://ollama.com/download"
 OLLAMA_LINUX = "curl -fsSL https://ollama.com/install.sh | sh"
@@ -211,11 +213,16 @@ class Installer:
                 raise Abort(f"Could not create .venv: {e}") from None
         if self.check:
             say(".venv: present")
+            self._ocr_report(exe)
             return
         say("Installing Python packages (requirements.txt) ...")
         self._pip(["-r", str(ROOT / "requirements.txt")])
         if not self.interactive:
             return
+        self._dictation_step(exe)
+        self._ocr_step(exe)
+
+    def _dictation_step(self, exe: Path) -> None:
         if not self.dictation_supported():
             say("Dictation: not available on Intel Macs (its speech-detection package has no build for them)."
                 if self.platform[0] == "darwin" else
@@ -224,6 +231,58 @@ class Installer:
         if ask("Install optional dictation (speak your questions; about 200 MB of "
                "packages plus a 480 MB speech model)?", False, self.input):
             self.dictation(exe)
+
+    def ocr_supported(self) -> bool:
+        return (self.platform[0], self.platform[1].lower()) in OCR_PLATFORMS
+
+    def ocr_status(self, exe: Path) -> dict | None:
+        """OCR's status as the venv's Python sees it (scripts/check_ocr.py --status), or None."""
+        try:
+            out = self.run([str(exe), str(CHECK_OCR), "--status"], capture_output=True, text=True, timeout=120,
+                           check=False)
+            st = json.loads(getattr(out, "stdout", "") or "")
+            return st if isinstance(st, dict) else None
+        except (OSError, ValueError, subprocess.SubprocessError):
+            return None
+
+    def _ocr_report(self, exe: Path) -> None:
+        """--check: OCR is optional, so it is a note, never a missing item."""
+        if not self.ocr_supported():
+            self.notes.append("OCR (reading scanned or image-only PDFs and images) is not available on this "
+                              "kind of computer")
+            return
+        st = self.ocr_status(exe)
+        if st and st.get("available"):
+            say("OCR: on")
+        else:
+            self.notes.append("OCR is off (optional): scanned or image-only PDFs and images will not be "
+                              "imported. Turn it on in Settings, or run python3 install.py")
+
+    def _ocr_step(self, exe: Path) -> None:
+        """Optional, so a failure here is reported and never stops the installer."""
+        if not self.ocr_supported():
+            say("OCR (reading scanned or image-only PDFs and images): not available on this kind of computer.")
+            return
+        st = self.ocr_status(exe)
+        if st and st.get("available"):
+            say("OCR: on")
+            return
+        if not ask("Install optional OCR, so LocalMemo can read scanned PDFs, PDFs printed as images, and image "
+                   "files? (about 400 MB of packages, no other downloads; you can also turn it on later in "
+                   "Settings)", False, self.input):
+            self.notes.append("OCR is off: scanned or image-only PDFs and images will not be imported. Turn it "
+                              "on any time in Settings, or run install.py again.")
+            return
+        if not self._pip_ok(["--only-binary=:all:", "-r", str(ROOT / "requirements-ocr.txt")]):
+            self.notes.append("OCR is off: its packages failed to install (see the messages above); turn it on "
+                              "in Settings or run install.py again")
+            return
+        out = self.run([str(exe), str(CHECK_OCR), "--selftest"], check=False)
+        if getattr(out, "returncode", 0) != 0:
+            self.notes.append("OCR was installed but could not read its test image (see the message above); "
+                              "run install.py again to retry")
+            return
+        say("OCR: on")
 
     def _pip(self, args: list[str]) -> None:
         if not self._pip_ok(args):

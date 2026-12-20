@@ -228,7 +228,7 @@ class Install(unittest.TestCase):
         self.tmp.cleanup()
 
     def make(self, *, check=False, answers=(), keys=(), models=(), ollama=True, rec=None, version=(3, 14),
-             run=None, builder=None, fits=None, venv=True, pull_lines=None, dictation="n",
+             run=None, builder=None, fits=None, venv=True, pull_lines=None, dictation="n", ocr="n",
              platform_id=("linux", "x86_64"), which=None):
         if venv:
             exe = install.venv_python(self.venv_root)
@@ -259,6 +259,8 @@ class Install(unittest.TestCase):
             self.prompts.append(prompt)
             if "dictation" in prompt:
                 return dictation                  # never part of the scripted answers
+            if "OCR" in prompt:
+                return ocr                        # nor is OCR
             return answers.pop(0) if answers else ""
 
         return install.Installer(

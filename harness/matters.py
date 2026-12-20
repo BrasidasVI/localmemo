@@ -36,6 +36,7 @@ sys.path.insert(0, str(HERE))
 
 import build_index as bi  # noqa: E402
 import build_map as bm  # noqa: E402
+import ocr  # noqa: E402  (standard library only at import; the OCR packages load when OCR runs)
 import redact  # noqa: E402
 
 MATTERS_DIR = ROOT / "matters"
@@ -55,7 +56,8 @@ def names_model_name_default() -> str:
 
 CATEGORIES = ("Statute / Regulation", "Contract / Agreement", "Pleadings & Motions",
               "Discovery / Exhibits", "Research & Authorities")
-EXTENSIONS = (".txt", ".md", ".pdf", ".docx", ".html", ".htm", ".xml")
+TEXT_EXTENSIONS = (".txt", ".md", ".pdf", ".docx", ".html", ".htm", ".xml")
+EXTENSIONS = TEXT_EXTENSIONS + ocr.IMAGE_EXTENSIONS       # images are read with OCR
 ENTITY_KINDS = ("PERSON", "PARTY", "PLACE", "MATTER_REF", "OTHER")
 STATUSES = ("pending", "needs_remap", "mapping", "awaiting_review", "sending", "mapped", "failed")
 REVIEW_ID = re.compile(r"^[0-9a-f]{24}$")
@@ -96,6 +98,8 @@ ACTIVE: dict[str, str] = {}                  # matter id -> running map job id (
 _REAPPLYING: set[str] = set()                # matters whose review is being re-applied (this process only)
 PATTERN_KINDS = frozenset(k for k, _ in redact.PATTERNS)
 MAX_EDIT_OPS = 50
+OCR_ACTIVE: dict[str, threading.Thread] = {}  # matter id -> its OCR worker (this process only)
+_ocr_cancel: dict[str, threading.Event] = {}  # set when the matter is deleted, so its worker stops
 _locks: dict[str, threading.Lock] = {}
 _locks_guard = threading.Lock()
 
@@ -281,13 +285,39 @@ def to_wire(m: dict) -> dict:
         "mappedAt": m.get("mapped_at"), "outboundChars": m.get("outbound_chars"),
         "estimatedTokens": _estimate(m), "inputTokens": m.get("input_tokens"),
         "activeJobId": ACTIVE.get(m["id"]),
+        "ocrActive": ocr_active(m),
         "review": _review_summary(m["id"]),
         "hasMap": (_folder(m["id"]) / "map.json").is_file(),
         **dict(zip(("askable", "askableReason"), askable(m)[:2])),
         "files": [{"id": f["id"], "name": f["name"], "sizeBytes": f["size_bytes"], "category": f["category"],
                    "ext": f["ext"], "chars": f["chars"], "addedAt": f["added_at"],
-                   "skipRedaction": bool(f.get("skip_redaction"))} for f in m.get("files", [])],
+                   "skipRedaction": bool(f.get("skip_redaction")),
+
+                   "textStatus": text_status(f), "textError": f.get("text_error"), "ocr": _ocr_wire(f)}
+                  for f in m.get("files", [])],
     }
+
+
+def text_status(f: dict) -> str:
+    """"ready", "reading" (OCR running or queued) or "failed". Files from before OCR existed are ready."""
+    return f.get("text_status") or "ready"
+
+
+def _ocr_wire(f: dict) -> dict | None:
+    o = f.get("ocr")
+    if not isinstance(o, dict):
+        return None
+    return {"pagesOcr": len(o.get("pages") or []), "pagesTotal": o.get("total"), "done": o.get("done", 0),
+            "lowConfidence": o.get("low_confidence", 0), "flagged": o.get("flagged", 0),
+            "check": o.get("check"), "checkReason": o.get("check_reason")}
+
+
+def ocr_active(m: dict) -> bool:
+    """A file is being read, or its OCR check is waiting for a worker that is running."""
+    files = m.get("files", [])
+    if any(text_status(f) == "reading" for f in files):
+        return True
+    return m["id"] in OCR_ACTIVE and any((f.get("ocr") or {}).get("check") == "pending" for f in files)
 
 
 # ------------------------------------------------------------------ asking questions over a matter
@@ -312,6 +342,8 @@ def askable(m: dict) -> tuple[bool, str | None, int]:
     has_map = (folder / "map.json").is_file() and (folder / "map.index.json").is_file()
     if mid in ACTIVE or status in ("mapping", "sending"):
         return False, "Mapping in progress.", 409
+    if any(text_status(f) != "ready" for f in m.get("files", [])):
+        return False, "A file is still being read (OCR), or could not be read.", 409
     if status == "awaiting_review":
         return False, "Waiting for your approval.", 409
     if status == "failed":
@@ -418,7 +450,10 @@ def delete(mid: str) -> None:
         folder = _folder(mid)
         if not (folder / "matter.json").is_file():
             raise MatterError(404, "not found")
+        _ocr_cancel.setdefault(mid, threading.Event()).set()   # a running OCR worker stops, writing nothing
         shutil.rmtree(folder)
+        if mid not in OCR_ACTIVE:
+            _ocr_cancel.pop(mid, None)
     with _locks_guard:
         _locks.pop(mid, None)
 
@@ -434,6 +469,8 @@ def recover_stale() -> int:
         with lock(mid):
             m = _load(mid)
             _clean_review_dir(mid)
+            if mid not in OCR_ACTIVE and _recover_ocr_files(mid, m):
+                _save(m)                       # not counted: OCR resumes when the server starts its worker
             st = m.get("map_status")
             if st == "mapping":
                 _drop_review(mid, m)
@@ -452,6 +489,29 @@ def recover_stale() -> int:
             _save(m)
             n += 1
     return n
+
+
+def _recover_ocr_files(mid: str, m: dict) -> bool:
+    """Files left 'reading' by a previous process start again from the first page; one whose original is
+    gone cannot be read. True if anything changed."""
+    changed = False
+    folder = _folder(mid)
+    for f in m.get("files", []):
+        if text_status(f) != "reading":
+            continue
+        if not _inside(folder, f"files/{f['id']}{f['ext']}").is_file():
+            f["text_status"], f["text_error"] = "failed", "The original file is missing; remove it and add it again."
+        else:
+            f.setdefault("ocr", {})["done"] = 0
+        changed = True
+    return changed
+
+
+def pending_ocr_matters() -> list[str]:
+    """Matters with a file to read or an OCR check to run: the server starts their workers at start-up."""
+    return [m["id"] for m in list_matters()
+            if any(text_status(f) == "reading" or ((f.get("ocr") or {}).get("check") == "pending"
+                                                    and text_status(f) == "ready") for f in m.get("files", []))]
 
 
 # ------------------------------------------------------------------ files
@@ -528,22 +588,35 @@ def _decode(data: bytes) -> str:
         return data.decode("latin-1")
 
 
+def _normalise_text(text: str) -> str:
+    """The clean-up every extracted text gets, whether it came from a text layer or from OCR."""
+    text = text.replace("\r\n", "\n").replace("\r", "\n").replace("\x00", "")
+    text = re.sub(r"[ \t]+\n", "\n", text)
+    return re.sub(r"\n{3,}", "\n\n", text).strip()
+
+
+def _pdf_pages(data: bytes) -> tuple[list[str], list]:
+    """pypdf's text for each page, and the pages. Raises MatterError 422 for an unreadable PDF."""
+    try:
+        import pypdf
+        reader = pypdf.PdfReader(io.BytesIO(data))
+        if reader.is_encrypted and not reader.decrypt(""):
+            raise MatterError(422, "the PDF is encrypted; save an unencrypted copy and upload that")
+        pages = list(reader.pages)
+        return [(page.extract_text() or "") for page in pages], pages
+    except MatterError:
+        raise
+    except Exception as exc:  # noqa: BLE001 - any pypdf failure means unreadable
+        raise MatterError(422, f"the PDF could not be read ({type(exc).__name__})") from None
+
+
 def extract_text(data: bytes, ext: str) -> str:
-    """Plain text from an uploaded file, on this machine. Raises MatterError 415/422."""
+    """Plain text from an uploaded file that needs no OCR, on this machine. Raises MatterError 415/422."""
     ext = ext.lower()
     if ext in (".txt", ".md"):
         text = _decode(data)
     elif ext == ".pdf":
-        try:
-            import pypdf
-            reader = pypdf.PdfReader(io.BytesIO(data))
-            if reader.is_encrypted and not reader.decrypt(""):
-                raise MatterError(422, "the PDF is encrypted; save an unencrypted copy and upload that")
-            text = "\n".join((page.extract_text() or "") for page in reader.pages)
-        except MatterError:
-            raise
-        except Exception as exc:  # noqa: BLE001 - any pypdf failure means unreadable
-            raise MatterError(422, f"the PDF could not be read ({type(exc).__name__})") from None
+        text = "\n".join(_pdf_pages(data)[0])
     elif ext == ".docx":
         try:
             with zipfile.ZipFile(io.BytesIO(data)) as zf:
@@ -579,16 +652,70 @@ def extract_text(data: bytes, ext: str) -> str:
         text = "".join(parser.parts)
     else:
         raise MatterError(415, f"unsupported file type {ext}")
-    text = text.replace("\r\n", "\n").replace("\r", "\n").replace("\x00", "")
-    text = re.sub(r"[ \t]+\n", "\n", text)
-    text = re.sub(r"\n{3,}", "\n\n", text).strip()
+    text = _normalise_text(text)
     if not text:
-        raise MatterError(422, "no extractable text (scanned PDF? OCR is not supported)")
+        raise MatterError(422, "no extractable text: the file is empty")
     return text + "\n"
 
 
+def classify(data: bytes, ext: str) -> tuple[str, Any]:
+    """("text", text) for a file read now, or ("needs_ocr", {"kind", "pages", "total"}) for one that
+    needs OCR: an image, or a PDF with a page that is a picture, has almost no text, or has a broken text
+    layer. A PDF that needs no OCR is extracted exactly as before."""
+    ext = ext.lower()
+    if ext in ocr.IMAGE_EXTENSIONS:
+        return "needs_ocr", {"kind": "image"}
+    if ext != ".pdf":
+        return "text", extract_text(data, ext)
+    texts, pages = _pdf_pages(data)
+    flags = []
+    for page, text in zip(pages, texts):
+        try:
+            flags.append(ocr.needs_ocr(page, text))
+        except Exception:  # noqa: BLE001 - a page whose structure cannot be checked keeps its text layer
+            flags.append(False)
+    if any(flags):
+        return "needs_ocr", {"kind": "pdf", "pages": [i for i, f in enumerate(flags) if f], "total": len(pages)}
+    text = _normalise_text("\n".join(texts))
+    if not text:
+        raise MatterError(422, "no extractable text: the PDF's pages are blank")
+    return "text", text + "\n"
+
+
+def _ocr_required(kind: str, st: dict) -> MatterError:
+    if not st["platform_supported"]:
+        msg = (f"OCR is not available on this kind of computer ({st['reason']}), so scanned or image-only "
+               "files can't be read.")
+    elif kind == "image":
+        msg = "Images need OCR to be read. Turn on OCR in Settings to read it."
+    else:
+        msg = ("This PDF has no readable text: its pages are images (it was scanned, or printed to PDF as "
+               "pictures). Turn on OCR in Settings to read it.")
+    return MatterError(422, msg, code="ocr_required", ocr=st)
+
+
+def _ocr_plan(found: dict, data: bytes) -> dict:
+    """Every check a file needing OCR must pass before anything is written. Raises MatterError 422."""
+    st = ocr.status()
+    if not st["available"]:
+        raise _ocr_required(found["kind"], st)
+    if found["kind"] == "image":
+        try:
+            n = ocr.probe_image(data)
+        except ocr.OCRError as exc:
+            raise MatterError(422, str(exc)) from None
+        pages, total = list(range(n)), n
+    else:
+        pages, total = found["pages"], found["total"]
+    if len(pages) > ocr.MAX_OCR_PAGES:
+        raise MatterError(422, f"This file has {len(pages)} pages to read; the limit is {ocr.MAX_OCR_PAGES}. "
+                               "Split it and add the parts.")
+    return {"pages": pages, "done": 0, "total": total, "check": "pending"}
+
+
 def add_file(mid: str, filename: str, data: bytes, category: str | None) -> tuple[dict, dict, bool]:
-    """Store an upload after extracting its text. Returns (file, matter, duplicate)."""
+    """Store an upload after extracting its text. Returns (file, matter, duplicate). A file that needs
+    OCR is stored with text_status "reading"; ensure_ocr_worker(mid) then reads it in the background."""
     name = clean_filename(filename)
     ext = file_ext(name)
     category = check_category(category) or infer_category(name)
@@ -599,7 +726,8 @@ def add_file(mid: str, filename: str, data: bytes, category: str | None) -> tupl
         for f in m["files"]:
             if f["sha256"] == sha:
                 return f, m, True
-        text = extract_text(data, ext)          # before anything is written
+        kind, found = classify(data, ext)     # before anything is written
+        plan = _ocr_plan(found, data) if kind == "needs_ocr" else None
         folder = _folder(mid)
         fid = f"f-{sha[:16]}"
         raw_path = _inside(folder, f"files/{fid}{ext}")
@@ -607,9 +735,12 @@ def add_file(mid: str, filename: str, data: bytes, category: str | None) -> tupl
         raw_path.parent.mkdir(parents=True, exist_ok=True)
         try:
             raw_path.write_bytes(data)
-            _write_text(text_path, text)
             f = {"id": fid, "name": name, "size_bytes": len(data), "sha256": sha, "category": category,
-                 "ext": ext, "chars": len(text), "added_at": _now()}
+                 "ext": ext, "chars": 0 if plan else len(found), "added_at": _now()}
+            if plan:
+                f["text_status"], f["ocr"] = "reading", plan
+            else:
+                _write_text(text_path, found)
             m["files"].append(f)
             _drop_review(mid, m)
             m["updated_at"] = f["added_at"]
@@ -637,6 +768,7 @@ def remove_file(mid: str, fid: str) -> dict:
         _save(m)
         _inside(folder, f"files/{fid}{hit['ext']}").unlink(missing_ok=True)
         _inside(folder, f"text/{fid}.txt").unlink(missing_ok=True)
+        _inside(folder, f"ocr/{fid}.json").unlink(missing_ok=True)
         return m
 
 
@@ -659,6 +791,377 @@ def set_file_redaction(mid: str, fid: str, skip) -> dict:
         m["updated_at"] = _now()
         _save(m)
         return m
+
+
+# ------------------------------------------------------------------ OCR: background reading, then a check
+#
+# One worker thread per matter reads its "reading" files in upload order, one page at a time, then runs the
+# local model's check over the OCR'd lines. It never takes ACTIVE, so uploads, removals and edits stay
+# allowed. Before every write it re-checks, under the matter's lock, that the matter and the file still
+# exist and the matter is not being deleted; it creates only text/ and ocr/ inside an existing folder, so a
+# deleted matter is never recreated.
+#
+# matters/<id>/ocr/<file_id>.json:
+#   {"engine", "pages": [{"page_index", "method": "text"|"ocr",
+#                         "lines": [{"line_index", "text", "score", "flags": [...]}]}]}   (0-based)
+
+OCR_PAGE_READER: Callable | None = None       # tests: (data, ext, indices) -> iterator of (index, [ocr.Line])
+CHECK_CHUNK = 60
+CHECK_SYSTEM = ("You check text that OCR read from scanned pages. Almost every line is correct. Find words that "
+                'OCR misread: wrong letters or digits inside a word (for example "Supp1ier", "agreernent", "tbe", '
+                '"0ctober", "part!es"), or one word wrongly split ("pay ment"). Names, email and web addresses, '
+                "dates, numbers and codes are not errors. Do not correct anything. Answer only with a JSON object: "
+                '{"flagged": [{"n": line number, "word": "the misread word exactly as written"}]}, or '
+                '{"flagged": []} if there are none.')
+_ADDRESS = re.compile(r"(https?://|www\.|@|\.(?:com|org|net|gov|edu)\b)", re.I)
+
+
+def word_counts(lines: list[str]) -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for line in lines:
+        for tok in line.split():
+            t = tok.strip(".,;:\"'()[]!?").lower()
+            if t:
+                counts[t] = counts.get(t, 0) + 1
+    return counts
+
+
+def plausible_misread(line: str, word, counts: dict[str, int] | None = None) -> bool:
+    """Keep a flag from the local model only when the word it names is really in the line and could be an
+    OCR misreading. A small model otherwise flags names, addresses, dates and ordinary words on lines read
+    correctly (on real scanned emails, 26-55 of 353 correct lines). counts: how often each word occurs in
+    the file; a misreading is rarely repeated exactly, so a word seen twice is taken as real."""
+    if not isinstance(word, str):
+        return False
+    w = word.strip().strip(".,;:\"'()[]")
+    if len(w) < 2 or w not in line:
+        return False
+    if any(w in tok and _ADDRESS.search(tok) for tok in line.split()):
+        return False                                    # inside a web or email address
+    if re.fullmatch(r"[\d\s.,:/$%#()+-]+", w) or not re.search(r"[A-Za-z]", w):
+        return False                                    # a number, date, time or amount
+    if re.search(r"[A-Za-z][0-9!|]|[0-9!|][A-Za-z]", w):
+        return True                                     # Supp1ier, 0ctober, part!es
+    if " " in w:
+        return True                                     # a word split in two: "pay ment"
+    if w[0].isupper():
+        return False                                    # a capitalised word is most likely a name
+    if counts and counts.get(w.lower(), 0) >= 2:
+        return False                                    # seen elsewhere in the file: a real word
+    first = line.split()[0].strip(".,;:\"'()[]!?") if line.split() else ""
+    return w != first                                   # a lowercase first word continues a sentence
+
+
+def _read_ocr_pages(data: bytes, ext: str, indices: list[int]):
+    """(page index, lines) for each page or frame to OCR, in order."""
+    if ext in ocr.IMAGE_EXTENSIONS:
+        wanted = set(indices)
+        for n, frame in enumerate(ocr.image_frames(data)):
+            if n in wanted:
+                yield n, ocr.ocr_image(frame)
+        return
+    with ocr.pdf_renderer(data) as render:
+        for i in indices:
+            yield i, ocr.ocr_image(render(i))
+
+
+def _default_check_model():
+    """The app's local model through Ollama, or None when Ollama or the model is not there."""
+    import urllib.request
+    import config
+    import run_branches as rb
+    import run_local as rl
+    name, host = config.local_model(), config.ollama_host()
+    try:
+        with urllib.request.urlopen(f"{host}/api/tags", timeout=5) as resp:
+            names = {x.get("name") for x in json.load(resp).get("models", [])}
+        if name not in names and f"{name}:latest" not in names:
+            return None
+        return rb.Model(name, host, 8192, show_fn=rl.ollama_show)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+OCR_CHECK_MODEL_FACTORY: Callable[[], Any] = _default_check_model
+# Ollama can be slow to answer while it loads or runs a model; try again before skipping the check.
+CHECK_MODEL_RETRY_DELAYS: tuple[float, ...] = (3.0, 10.0)
+
+
+def ensure_ocr_worker(mid: str) -> None:
+    """Start the matter's OCR worker unless one is running (it picks up new files itself) or the matter is
+    being deleted."""
+    lk = lock(mid)
+    with lk:
+        ev = _ocr_cancel.get(mid)
+        if ev is not None and ev.is_set():
+            return
+        t = OCR_ACTIVE.get(mid)
+        if t is not None and t.is_alive():
+            return
+        cancel = _ocr_cancel.setdefault(mid, threading.Event())
+        t = threading.Thread(target=_ocr_worker, args=(mid, lk, cancel), daemon=True, name=f"ocr-{mid}")
+        OCR_ACTIVE[mid] = t
+        t.start()
+
+
+def _entry(m: dict, fid: str) -> dict | None:
+    return next((f for f in m.get("files", []) if f["id"] == fid), None)
+
+
+def _still_there(mid: str, cancel: threading.Event, fid: str | None = None, status: str | None = None):
+    """The matter (and the file, in this status), if OCR should still write; else None. Caller holds the
+    lock."""
+    if cancel.is_set():
+        return None
+    try:
+        if not (_folder(mid) / "matter.json").is_file():
+            return None
+        m = _load(mid)
+    except (MatterError, OSError, ValueError):
+        return None
+    if fid is not None:
+        f = _entry(m, fid)
+        if f is None or (status is not None and text_status(f) != status):
+            return None
+    return m
+
+
+def _write_inside(mid: str, sub: str, name: str, text: str) -> None:
+    """Write matters/<id>/<sub>/<name>, creating only <sub>: never the matter folder itself."""
+    folder = _folder(mid)
+    (folder / sub).mkdir(exist_ok=True)
+    _write_text(_inside(folder, f"{sub}/{name}"), text)
+
+
+def _ocr_worker(mid: str, lk: threading.Lock, cancel: threading.Event) -> None:
+    me = threading.current_thread()
+    try:
+        while True:
+            with lk:
+                m = _still_there(mid, cancel)
+                if m is None:
+                    return
+                job = next((f for f in m["files"] if text_status(f) == "reading"), None)
+                check = None if job else next(
+                    (f for f in m["files"] if text_status(f) == "ready"
+                     and (f.get("ocr") or {}).get("check") == "pending"), None)
+                if job is None and check is None:
+                    if OCR_ACTIVE.get(mid) is me:       # deciding and leaving under the lock: no lost upload
+                        OCR_ACTIVE.pop(mid, None)
+                    return
+            if job is not None:
+                _ocr_one(mid, lk, cancel, job)
+            else:
+                _check_one(mid, lk, cancel, check)
+    except Exception as exc:  # noqa: BLE001 - a worker must never die silently with files left reading
+        print(f"OCR worker for {mid} stopped: {type(exc).__name__}: {exc}", flush=True)
+    finally:
+        with lk:
+            if OCR_ACTIVE.get(mid) is me:
+                OCR_ACTIVE.pop(mid, None)
+            if mid not in OCR_ACTIVE:
+                _ocr_cancel.pop(mid, None)
+
+
+def _fail_file(mid: str, lk, cancel, fid: str, message: str) -> None:
+    with lk:
+        m = _still_there(mid, cancel, fid, "reading")
+        if m is None:
+            return
+        f = _entry(m, fid)
+        f["text_status"], f["text_error"] = "failed", message
+        f.get("ocr", {})["check"] = None
+        m["updated_at"] = _now()
+        _save(m)
+
+
+def _ocr_one(mid: str, lk, cancel, f: dict) -> None:
+    fid, ext = f["id"], f["ext"]
+    plan = f.get("ocr") or {}
+    indices = [int(i) for i in plan.get("pages") or []]
+    try:
+        data = _inside(_folder(mid), f"files/{fid}{ext}").read_bytes()
+    except OSError:
+        return _fail_file(mid, lk, cancel, fid, "The original file is missing; remove it and add it again.")
+    page_lines: dict[int, list] = {}
+    try:
+        texts = _pdf_pages(data)[0] if ext == ".pdf" else []
+        reader = OCR_PAGE_READER or _read_ocr_pages
+        for done, (i, lines) in enumerate(reader(data, ext, indices), 1):
+            page_lines[i] = lines
+            with lk:
+                m = _still_there(mid, cancel, fid, "reading")
+                if m is None:
+                    return                      # removed, or the matter deleted: write nothing
+                _entry(m, fid)["ocr"]["done"] = done
+                _save(m)
+        total = len(texts) if ext == ".pdf" else len(indices)
+        pages, parts, low = [], [], 0
+        for i in range(total):
+            if i in page_lines:
+                lines = page_lines[i]
+                parts.append(ocr.lines_to_text(lines))
+                rows = []
+                for n, ln in enumerate(lines):
+                    flags = ["low_confidence"] if ln.score < ocr.LOW_CONFIDENCE else []
+                    low += bool(flags)
+                    rows.append({"line_index": n, "text": ln.text, "score": round(float(ln.score), 4),
+                                 "flags": flags})
+                pages.append({"page_index": i, "method": "ocr", "lines": rows})
+            else:
+                parts.append(texts[i] if i < len(texts) else "")
+                pages.append({"page_index": i, "method": "text", "lines": []})
+        text = _normalise_text("\n".join(parts))
+    except MatterError as exc:
+        return _fail_file(mid, lk, cancel, fid, exc.message)
+    except Exception as exc:  # noqa: BLE001
+        return _fail_file(mid, lk, cancel, fid, f"OCR failed: {exc}" if isinstance(exc, ocr.OCRError)
+                          else f"OCR failed ({type(exc).__name__}: {exc})")
+    if not text:
+        return _fail_file(mid, lk, cancel, fid, "No text could be recognised in this file.")
+    text += "\n"
+    with lk:
+        m = _still_there(mid, cancel, fid, "reading")
+        if m is None:
+            return
+        _write_inside(mid, "text", f"{fid}.txt", text)
+        _write_inside(mid, "ocr", f"{fid}.json",
+                      json.dumps({"engine": ocr.ENGINE_NAME, "pages": pages}, indent=1, ensure_ascii=False))
+        e = _entry(m, fid)
+        e["text_status"], e["chars"] = "ready", len(text)
+        e.pop("text_error", None)
+        e["ocr"].update({"done": len(indices), "engine": ocr.ENGINE_NAME, "low_confidence": low, "flagged": low})
+        m["updated_at"] = _now()
+        _save(m)
+
+
+def _skip_checks(mid: str, lk, cancel, reason: str, only: str | None = None) -> None:
+    with lk:
+        m = _still_there(mid, cancel)
+        if m is None:
+            return
+        for f in m["files"]:
+            o = f.get("ocr") or {}
+            if o.get("check") == "pending" and (only is None or f["id"] == only):
+                o["check"], o["check_reason"] = "skipped", reason
+        _save(m)
+
+
+def _load_sidecar(mid: str, fid: str) -> dict:
+    return json.loads(_inside(_folder(mid), f"ocr/{fid}.json").read_text(encoding="utf-8"))
+
+
+def _check_one(mid: str, lk, cancel, f: dict) -> None:
+    """The local model flags OCR lines that look garbled. It never changes the text: text/<id>.txt is not
+    touched, only flags in ocr/<id>.json."""
+    import run_branches as rb
+    fid = f["id"]
+    if mid in ACTIVE:
+        return _skip_checks(mid, lk, cancel, "mapping started")
+    model = None
+    for delay in (0.0, *CHECK_MODEL_RETRY_DELAYS):
+        if delay and cancel.wait(delay):
+            return
+        try:
+            model = OCR_CHECK_MODEL_FACTORY()
+        except Exception:  # noqa: BLE001
+            model = None
+        if model is not None:
+            break
+    if model is None:
+        return _skip_checks(mid, lk, cancel, "local model not running", only=fid)
+    with lk:
+        if _still_there(mid, cancel, fid, "ready") is None:
+            return
+        try:
+            sidecar = _load_sidecar(mid, fid)
+        except (OSError, ValueError, MatterError):
+            sidecar = None
+    if sidecar is None:
+        return _skip_checks(mid, lk, cancel, "the OCR details are missing", only=fid)
+    rows = [(p["page_index"], ln["line_index"], ln["text"]) for p in sidecar.get("pages", [])
+            if p.get("method") == "ocr" for ln in p.get("lines", [])]
+    counts = word_counts([text for _, _, text in rows])
+    flagged: dict[tuple[int, int], str] = {}
+    for start in range(0, len(rows), CHECK_CHUNK):
+        with lk:
+            m = _still_there(mid, cancel, fid, "ready")
+            if m is None:
+                return
+            if any(text_status(x) == "reading" for x in m["files"]):
+                return                          # new files are read first; this check runs again after
+        if mid in ACTIVE:
+            return _skip_checks(mid, lk, cancel, "mapping started")
+        chunk = rows[start:start + CHECK_CHUNK]
+        user = "\n".join(f"{n}: {text}" for n, (_, _, text) in enumerate(chunk, 1))
+        try:
+            reply = rb.strip_json(model.chat(CHECK_SYSTEM, user, json_mode=True, max_tokens=600, think=False,
+                                             timeout=120))
+        except Exception:  # noqa: BLE001 - a chunk that times out or fails keeps its confidence flags only
+            continue
+        found = reply.get("flagged") if isinstance(reply, dict) else None
+        if not isinstance(found, list):
+            continue
+        for item in found:
+            n = item.get("n") if isinstance(item, dict) else None
+            if isinstance(n, int) and not isinstance(n, bool) and 1 <= n <= len(chunk) \
+                    and plausible_misread(chunk[n - 1][2], item.get("word"), counts):
+                flagged[chunk[n - 1][:2]] = item["word"].strip()
+    with lk:
+        m = _still_there(mid, cancel, fid, "ready")
+        if m is None:
+            return
+        try:
+            sidecar = _load_sidecar(mid, fid)
+        except (OSError, ValueError):
+            return
+        count = 0
+        for p in sidecar.get("pages", []):
+            for ln in p.get("lines", []):
+                key = (p["page_index"], ln["line_index"])
+                if key in flagged and "model_check" not in ln["flags"]:
+                    ln["flags"].append("model_check")
+                    ln["suspect"] = flagged[key]
+                count += bool(ln["flags"])
+        _write_inside(mid, "ocr", f"{fid}.json", json.dumps(sidecar, indent=1, ensure_ascii=False))
+        o = _entry(m, fid)["ocr"]
+        o.update({"check": "done", "flagged": count})
+        o.pop("check_reason", None)
+        _save(m)
+
+
+def ocr_lines(mid: str, fid: str) -> list[dict]:
+    """The lines of an OCR'd file to check (low confidence, or flagged by the local model), 1-based."""
+    if not isinstance(fid, str) or not FILE_ID.match(fid):
+        raise MatterError(404, "not found")
+    m = _load(mid)
+    if _entry(m, fid) is None:
+        raise MatterError(404, "not found")
+    try:
+        sidecar = _load_sidecar(mid, fid)
+    except (OSError, ValueError):
+        raise MatterError(404, "this file was not read with OCR") from None
+    return [{"page": p["page_index"] + 1, "line": ln["line_index"] + 1, "text": ln["text"],
+             "score": ln["score"], "flags": ln["flags"], **({"suspect": ln["suspect"]} if ln.get("suspect") else {})}
+            for p in sidecar.get("pages", []) for ln in p.get("lines", []) if ln.get("flags")]
+
+
+RAW_TYPES = {".pdf": "application/pdf", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+             ".webp": "image/webp", ".tif": "image/tiff", ".tiff": "image/tiff"}
+
+
+def raw_file(mid: str, fid: str) -> tuple[Path, dict]:
+    """The stored original of a PDF or image file, for "Open original". Other types are never served."""
+    if not isinstance(fid, str) or not FILE_ID.match(fid):
+        raise MatterError(404, "not found")
+    m = _load(mid)
+    f = _entry(m, fid)
+    if f is None or f.get("ext") not in RAW_TYPES:
+        raise MatterError(404, "not found")
+    path = _inside(_folder(mid), f"files/{fid}{f['ext']}")
+    if not path.is_file():
+        raise MatterError(404, "not found")
+    return path, f
 
 
 # ------------------------------------------------------------------ map pipeline
@@ -1014,6 +1517,10 @@ def begin_map(mid: str, job_id: str) -> dict:
         _refuse_if_active(mid)
         if not m["files"]:
             raise MatterError(400, "add at least one case file before mapping")
+        if any(text_status(f) == "reading" for f in m["files"]):
+            raise MatterError(409, "a file is still being read (OCR); wait for it to finish")
+        if any(text_status(f) == "failed" for f in m["files"]):
+            raise MatterError(400, "remove the file that could not be read first")
         _drop_review(mid, m)                  # a failed re-prepare must never leave an old one approvable
         m["map_status"] = "mapping"
         m["map_error"] = None

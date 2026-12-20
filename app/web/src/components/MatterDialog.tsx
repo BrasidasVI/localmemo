@@ -23,7 +23,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { formatBytes, type Matter } from "@/lib/matters";
+import { formatBytes, type Matter, ACCEPTED_FILES } from "@/lib/matters";
 
 interface MatterDialogProps {
   open: boolean;
@@ -151,7 +151,7 @@ export function MatterDialog({
                 ref={fileInputRef}
                 type="file"
                 multiple
-                accept=".pdf,.txt,.md,.docx,.xml,.html"
+                accept={ACCEPTED_FILES}
                 onChange={handleFilePick}
                 className="hidden"
               />
@@ -166,7 +166,7 @@ export function MatterDialog({
                   Import contracts, pleadings, discovery, or statutes
                 </span>
                 <span className="text-[11px] text-muted-foreground">
-                  PDF, DOCX, TXT, MD, XML · Redacted locally before mapping
+                  PDF, DOCX, TXT, MD, XML, images (with OCR) · Redacted locally before mapping
                 </span>
               </button>
 

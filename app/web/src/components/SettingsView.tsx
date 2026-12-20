@@ -31,6 +31,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
+import { OcrCard } from "@/components/OcrCard";
 import { SetupCard } from "@/components/SetupCard";
 import {
   Table,
@@ -167,6 +168,8 @@ export function SettingsView({
         )}
 
         {!inDemo && env && <SetupCard env={env} picked={settings.localModel} />}
+
+        <OcrCard demo={inDemo} />
 
         {/* Section 1: Local Models */}
         <Card className="border-border bg-card shadow-2xs">

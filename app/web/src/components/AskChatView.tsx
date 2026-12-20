@@ -31,7 +31,7 @@ import { LocalMemoLogo } from "@/components/LocalMemoLogo";
 import { useDictation } from "@/hooks/useDictation";
 import { refreshDictationStatus, useDictationStatus } from "@/hooks/useDictationStatus";
 import { startAskJob } from "@/lib/api";
-import { formatBytes, type Matter } from "@/lib/matters";
+import { formatBytes, type Matter, ACCEPTED_FILES } from "@/lib/matters";
 import { askBlockers, askTarget } from "@/lib/askTarget";
 import { setupRows } from "@/lib/setupRows";
 import type { EnvironmentInfo, JobEvent, RunItemSummary } from "@/lib/types";
@@ -325,7 +325,7 @@ export function AskChatView({
           ref={fileInputRef}
           type="file"
           multiple
-          accept=".pdf,.txt,.md,.docx,.xml,.html"
+          accept={ACCEPTED_FILES}
           onChange={handleFilePick}
           className="hidden"
         />

@@ -7,7 +7,7 @@ import path from "node:path";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const n = await import(pathToFileURL(path.join(here, "../src/lib/uploadNotices.ts")).href);
 
-const scanned = { name: "scan.pdf", ok: false, status: 422, error: "no extractable text (scanned PDF? OCR is not supported)" };
+const scanned = { name: "scan.pdf", ok: false, status: 422, code: "ocr_required", error: "This PDF has no readable text." };
 
 test("success and duplicates need no notice", () => {
   assert.equal(n.noticeFor({ name: "a.txt", ok: true }), null);
@@ -15,7 +15,7 @@ test("success and duplicates need no notice", () => {
 });
 
 test("each kind of failure gets a plain reason", () => {
-  assert.match(n.noticeFor(scanned).reason, /scanned or image-only PDF/);
+  assert.deepEqual(n.noticeFor(scanned), { name: "scan.pdf", reason: "This PDF has no readable text.", needsOcr: true });
   assert.match(n.noticeFor({ name: "x.png", ok: false, status: 415, error: "unsupported file type .png" }).reason, /not supported/);
   assert.match(n.noticeFor({ name: "big.pdf", ok: false, status: 413, error: "too large" }).reason, /50 MB/);
   assert.equal(n.noticeFor({ name: "y", ok: false, status: 500, error: "boom" }).reason, "boom");

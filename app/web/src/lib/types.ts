@@ -125,6 +125,8 @@ export interface EnvironmentInfo {
   savant: boolean;
   /** A model download still running (reconnect to its events). */
   active_pull_job: string | null;
+  /** An OCR install still running (reconnect to its events). */
+  active_ocr_job?: string | null;
   docs: EnvDoc[];
   /** True when the committed demo bundle is present and valid. */
   demo_available?: boolean;
@@ -152,6 +154,8 @@ export interface JobEvent {
   status?: string;
   total?: number;
   completed?: number;
+  /** OCR install: the packages are in, but LocalMemo must restart to load them. */
+  restartRequired?: boolean;
 }
 
 /** Demo: what each reader finally said about one question, with its grade. */

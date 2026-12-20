@@ -241,7 +241,7 @@ class ExtractTest(Base):
 
     def test_unsupported_and_empty(self):
         with self.assertRaises(matters.MatterError) as cm:
-            matters.file_ext("photo.jpg")
+            matters.file_ext("tool.exe")             # images are accepted now (read with OCR)
         self.assertEqual(cm.exception.status, 415)
         with self.assertRaises(matters.MatterError) as cm:
             matters.extract_text(b"  \n ", ".txt")
