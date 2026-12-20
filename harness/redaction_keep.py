@@ -45,12 +45,14 @@ TIME_ZONES = {
     "pacific time", "pacific standard time", "pacific daylight time", "mountain time", "mountain standard time",
     "central time", "central standard time", "eastern time", "eastern standard time", "eastern daylight time",
     "alaska time", "hawaii time", "atlantic time", "utc", "gmt", "coordinated universal time",
-    "greenwich mean time", "british summer time", "central european time", "pt", "pst", "pdt", "mt", "mst",
-    "ct", "cst", "et", "est", "edt", "bst", "cet", "aest", "aedt", "acst", "acdt", "awst",
+    "greenwich mean time", "british summer time", "central european time", "pt", "pst", "pdt", "mst",
+    "cst", "et", "est", "edt", "bst", "cet", "aest", "aedt", "acst", "acdt", "awst",   # not CT, MT: states
     "australian eastern standard time", "australian eastern daylight time",
 }
 
-# Places too large to identify anyone. Smaller places (cities, suburbs, counties) are left to the model.
+# Countries and larger: too large to identify anyone. States, provinces and territories are NOT kept (the
+# owner's decision, 2026-12-19): never add one, or its postal code; tests check this. Smaller places
+# (cities, suburbs, counties) are left to the model.
 GENERIC_PLACES = {
     "us", "u.s.", "usa", "united states", "united states of america", "us & canada", "us and canada",
     "canada", "australia", "new zealand", "united kingdom", "uk", "europe", "european union", "eu",
@@ -69,7 +71,38 @@ PUBLIC_AGENCIES = {
     "information commissioner's office", "ico", "companies house", "acas",
 }
 
-# Company-name suffixes. A suffix belongs to the name before it; it is never a name on its own.
+# States, provinces and territories, and their postal codes: always redacted when found, never kept.
+# Listed here so tests can check that the keep-list never contains one, and so a two-letter code ("SA",
+# "IN") can still become a candidate even though phrases under three letters normally do not.
+STATE_NAMES = {
+    "alabama", "alaska", "arizona", "arkansas", "california", "colorado", "connecticut", "delaware", "florida",
+    "georgia", "hawaii", "idaho", "illinois", "indiana", "iowa", "kansas", "kentucky", "louisiana", "maine",
+    "maryland", "massachusetts", "michigan", "minnesota", "mississippi", "missouri", "montana", "nebraska",
+    "nevada", "new hampshire", "new jersey", "new mexico", "new york", "north carolina", "north dakota", "ohio",
+    "oklahoma", "oregon", "pennsylvania", "rhode island", "south carolina", "south dakota", "tennessee", "texas",
+    "utah", "vermont", "virginia", "washington", "west virginia", "wisconsin", "wyoming", "district of columbia",
+    "new south wales", "victoria", "queensland", "south australia", "western australia", "tasmania",
+    "northern territory", "australian capital territory",
+    "alberta", "british columbia", "manitoba", "new brunswick", "newfoundland and labrador", "nova scotia",
+    "ontario", "prince edward island", "quebec", "saskatchewan", "northwest territories", "nunavut", "yukon",
+}
+STATE_CODES = {
+    "AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "FL", "GA", "HI", "ID", "IL", "IN", "IA", "KS", "KY", "LA",
+    "ME", "MD", "MA", "MI", "MN", "MS", "MO", "MT", "NE", "NV", "NH", "NJ", "NM", "NY", "NC", "ND", "OH", "OK",
+    "OR", "PA", "RI", "SC", "SD", "TN", "TX", "UT", "VT", "VA", "WA", "WV", "WI", "WY", "DC",
+    "NSW", "VIC", "QLD", "SA", "WA", "TAS", "NT", "ACT",
+    "AB", "BC", "MB", "NB", "NL", "NS", "ON", "PE", "QC", "SK", "NT", "NU", "YT",
+}
+
+# The first word of an organisation's name that is not private on its own: "Bank" in "Bank of America".
+# Kept when a joined name is split (see redact.Redactor) and when the word stands alone.
+GENERIC_ORG_HEADS = {
+    "bank", "university", "college", "school", "hospital", "council", "city", "county", "shire", "province",
+    "republic", "kingdom", "ministry", "office", "institute", "foundation", "trust", "society",
+}
+
+# Company-name suffixes. A suffix belongs to the name before it ("Acme Robotics, Inc."). Only the
+# unambiguous ones are never a name on their own (BARE_SUFFIXES): "SA", "CO" and "NV" are also states.
 CORPORATE_SUFFIXES = (
     "Pty Ltd", "Pty Limited", "Pty. Ltd", "Proprietary Limited", "Inc", "Incorporated", "LLC", "L.L.C",
     "Ltd", "Limited", "Corp", "Corporation", "Co", "Company", "PLC", "LLP", "LP", "GmbH", "AG", "SA",
@@ -80,12 +113,17 @@ CORPORATE_SUFFIXES = (
 HONORIFICS = {"Mr", "Mrs", "Ms", "Mx", "Dr", "Prof", "St", "Sr", "Jr", "Hon", "Rev", "Capt", "Gen", "Col", "Lt",
               "Sgt", "Mt", "Ft", "No", "Nos"}
 
-_SETS = (COMMON_WORDS, LEGAL_WORDS, TIME_ZONES, GENERIC_PLACES, PUBLIC_AGENCIES)
+BARE_SUFFIXES = ("Pty Ltd", "Pty Limited", "Pty. Ltd", "Proprietary Limited", "Inc", "Incorporated", "LLC",
+                 "L.L.C", "Ltd", "Limited", "Corp", "Corporation", "PLC", "LLP", "GmbH")
+
+_SETS = (COMMON_WORDS, LEGAL_WORDS, TIME_ZONES, GENERIC_PLACES, PUBLIC_AGENCIES, GENERIC_ORG_HEADS)
 _SUFFIX = "|".join(re.escape(s).replace(r"\ ", r"\s+").replace(r"\.", r"\.?")
                    for s in sorted(CORPORATE_SUFFIXES, key=len, reverse=True))
 # A suffix at the end of a phrase, with an optional comma before it and a full stop after it.
 SUFFIX_AT_END = re.compile(rf"(?:,\s*|\s+)(?:{_SUFFIX})\.?$", re.I)
-SUFFIX_ONLY = re.compile(rf"^(?:{_SUFFIX})\.?$", re.I)
+_BARE = "|".join(re.escape(s).replace(r"\ ", r"\s+").replace(r"\.", r"\.?")
+                 for s in sorted(BARE_SUFFIXES, key=len, reverse=True))
+SUFFIX_ONLY = re.compile(rf"^(?:{_BARE})\.?$", re.I)
 
 
 def normalise(phrase: str) -> str:
@@ -111,7 +149,7 @@ def is_common_word(word: str) -> bool:
 
 
 def is_suffix(phrase: str) -> bool:
-    """True if the phrase is only a company suffix ("Inc", "Pty Ltd")."""
+    """True if the phrase is only an unambiguous company suffix ("Inc", "Pty Ltd"); "SA" is not."""
     return bool(SUFFIX_ONLY.match(phrase.strip().strip(",")))
 
 

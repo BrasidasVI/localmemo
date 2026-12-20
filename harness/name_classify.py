@@ -34,7 +34,29 @@ _FUNCTION = {"The", "This", "A", "An", "If", "Each", "Either", "Neither", "Nothi
              "Interest", "Delivery", "Risk", "Termination", "Prices", "Headings", "Title"}
 # Words of any script: a letter, then letters or combining accents (text whose accents are decomposed),
 # with ' ’ or - joining letter runs ("O'Néill", "Müller-Öztürk"). Not next to a digit or underscore.
-MARKS = "\u0300-\u036f"                 # combining accents
+def _class_ranges(test) -> str:
+    """The code points for which test(ch) is true, as a regex class body of ranges. Built once per process."""
+    out, start, prev = [], None, None
+    for c in range(sys.maxunicode + 2):
+        if c <= sys.maxunicode and test(chr(c)):
+            if start is None:
+                start = c
+            prev = c
+        elif start is not None:
+            out.append(f"\\U{start:08x}-\\U{prev:08x}" if prev > start else f"\\U{start:08x}")
+            start = None
+    return "".join(out)
+
+
+def _is_mark(ch: str) -> bool:
+    import unicodedata
+    return unicodedata.category(ch)[0] == "M"
+
+
+MARKS = _class_ranges(_is_mark)              # combining marks (Mn, Mc, Me) in every script
+UPPER = _class_ranges(lambda ch: ch.isupper() or ch.istitle() and ch.isalpha())   # capitals (Lu, Lt), every script
+_NOT_AFTER_LETTER = rf"(?<![^\W\d_])(?<![{MARKS}])"
+_NOT_BEFORE_LETTER = rf"(?![^\W\d_])(?![{MARKS}])"
 _LETTERS = rf"(?:[^\W\d_][{MARKS}]*)+"
 _WORD = re.compile(rf"(?<!\w)(?<![{MARKS}]){_LETTERS}(?:['’-]{_LETTERS})*(?!\w)(?![{MARKS}])")
 _POSSESSIVE = re.compile(r"['’][sS]$")
@@ -99,7 +121,7 @@ def kept_by_rule(phrase: str, defs: set[str]) -> bool:
 def used_in_lowercase(term: str, text: str) -> bool:
     """True if the term (or its singular/plural) also appears in the text in lowercase, as a word."""
     for form in _forms(term.lower()):
-        if form != term and re.search(rf"(?<![^\W\d_]){re.escape(form)}(?![^\W\d_])", text):
+        if form != term and re.search(rf"{_NOT_AFTER_LETTER}{re.escape(form)}{_NOT_BEFORE_LETTER}", text):
             return True
     return False
 
@@ -126,10 +148,26 @@ def ordinary_word(word: str, text: str, protected: set[str] = frozenset()) -> bo
     if " " in word or word.isupper() or word.casefold() in protected:
         return False
     lower = word[0].lower() + word[1:]
-    if not re.search(rf"(?<![^\W\d_]){re.escape(lower)}(?![^\W\d_])", text):
+    if not re.search(rf"{_NOT_AFTER_LETTER}{re.escape(lower)}{_NOT_BEFORE_LETTER}", text):
         return False
     return all(_sentence_start(text, m.start())
-               for m in re.finditer(rf"(?<![^\W\d_]){re.escape(word)}(?![^\W\d_])", text))
+               for m in re.finditer(rf"{_NOT_AFTER_LETTER}{re.escape(word)}{_NOT_BEFORE_LETTER}", text))
+
+
+def _state_code_in_address(text: str, s: int, e: int, code: str) -> bool:
+    """A two-letter state code ("IL", "SA") is a candidate only where it reads as part of an address:
+    after a comma and a capitalised word on the same line ("Springfield, IL"), or before a postcode
+    ("SA 5000", "IL 62704"); never on a line that is mostly capitals ("IN WITNESS WHEREOF")."""
+    if code not in rk.STATE_CODES:
+        return False
+    line_start = text.rfind("\n", 0, s) + 1
+    line_end = text.find("\n", e)
+    line = text[line_start:line_end if line_end >= 0 else len(text)]
+    letters = [c for c in line if c.isalpha()]
+    if letters and sum(c.isupper() for c in letters) > 0.6 * len(letters):
+        return False
+    before, after = text[line_start:s], text[e:line_end if line_end >= 0 else len(text)]
+    return bool(re.search(r"[A-Z][^\W\d_]+,[ \t]*$", before) or re.match(r"[ \t]+\d{4,5}(?:-\d{4})?\b", after))
 
 
 def _phrases(text: str):
@@ -145,6 +183,8 @@ def _phrases(text: str):
         while j < len(words) and not _POSSESSIVE.search(text[start:end]):     # "Dupont's Agreement": stop
             gap = text[end:words[j].start()]
             w = words[j].group(0)
+            if w in rk.STATE_CODES and re.match(r"[ \t]+\d{4,5}(?:-\d{4})?\b", text[words[j].end():]):
+                break                                    # "Sydney NSW 2000": "Sydney" and "NSW" stay apart
             if re.fullmatch(r"[^\S\n]+", gap) and _capitalised(w):
                 end, j = words[j].end(), j + 1
             elif re.fullmatch(r"[^\S\n]+&[^\S\n]*", gap) and _capitalised(w):
@@ -175,7 +215,8 @@ def candidates(text: str, protected: set[str] = frozenset()) -> dict[str, str]:
         while words and words[0] in _FUNCTION:
             words = words[1:]
         phrase = " ".join(words)
-        if len(phrase) < 3 or phrase in out or rk.is_suffix(phrase) or ordinary_word(phrase, text, protected):
+        if (len(phrase) < 3 and not _state_code_in_address(text, s, e, phrase)) or phrase in out \
+                or rk.is_suffix(phrase) or ordinary_word(phrase, text, protected):
             continue
         a = max(text.rfind("\n", 0, s), text.rfind(". ", 0, s)) + 1
         b = min([x for x in (text.find("\n", e), text.find(". ", e)) if x >= 0] or [len(text)])

@@ -24,6 +24,33 @@ import unicodedata
 from pathlib import Path
 
 import redaction_keep as rk
+from name_classify import CONNECTORS, MARKS, UPPER
+
+SPLIT_CONNECTORS = {"of", "and"}             # where a joined name may be split (see Redactor)
+
+# Street addresses, in English and the common European forms. A name word starts with a capital letter
+# (UPPER: Unicode Lu and Lt) and holds letters, combining marks, ' ’ and -, never "."; words are joined by
+# spaces or tabs only, never a line break.
+_NAME = rf"[{UPPER}][{MARKS}]*(?:[^\W\d_][{MARKS}]*|['’\-](?=[^\W\d_]))*"
+_PARTICLE = r"(?:de[ \t]+la|de|del|du|des|la|le|les|da|di|della|dos|das|do|van|der|von)"
+_LEAD = rf"(?:{_PARTICLE}[ \t]+|[dlDL]['’])*"
+_STREET_NAME = rf"{_LEAD}{_NAME}(?:[ \t]+{_LEAD}{_NAME}){{0,3}}"
+_TYPE_FIRST = (r"rue|avenue|av\.|boulevard|bd\.?|chemin|allée|impasse|place|quai|route|calle|avenida|paseo|camino|"
+               r"carrera|via|viale|piazza|corso|vicolo|largo|rua|travessa|praça|plaza|laan|straat")
+_TYPE_BEFORE_NUMBER = r"Calle|Avenida|Paseo|Camino|Carrera|Via|Viale|Piazza|Corso|Vicolo|Largo|Rua|Travessa|Praça|Plaza|Straße|Strasse"
+_COMPOUND = r"straße|strasse|str\.|weg|gasse|platz|allee|damm|ufer|steig|straat|laan|gracht"   # not "ring": "During 2025"
+_POSTCODE_CITY = rf"(?:,?[ \t]*\d{{4,5}}[ \t]+{_NAME}(?:[ \t]+{_NAME})?)?"
+ADDRESS = re.compile(
+    # 1. English: number, name, street type ("18 Tannery Lane", "8 Gölçük Street")
+    r"\b(?:(?:Level|Suite|Unit)\s+\d+[A-Z]?,\s*)?\d+[A-Z]?(?:-\d+)?[ \t]+" + rf"(?:{_NAME}[ \t]+){{1,3}}"
+    r"(?:Street|St|Lane|Ln|Drive|Dr|Road|Rd|Rise|Avenue|Ave|Way|Place|Pl|Court|Ct|Parade|Pde|Highway|Hwy|Boulevard|Crescent|Cres|Close|Terrace)\b"
+    r"(?:,\s*(?:[A-Z][a-z]+\s+){1,3}(?:NSW|VIC|QLD|SA|WA|TAS|ACT|NT)\s+\d{4})?"
+    # 2. number, then type and name ("12 rue de la Paix, 75002 Paris", "12 rue d'Amsterdam")
+    + rf"|\b\d+[A-Za-z]?(?:[ \t]?(?:bis|ter))?,?[ \t]+(?i:{_TYPE_FIRST})[ \t]+{_STREET_NAME}{_POSTCODE_CITY}"
+    # 3. type and name, then number ("Calle Mayor 5", "Via Roma, 10", "Rua das Flores nº 7")
+    + rf"|\b(?:{_TYPE_BEFORE_NUMBER})[ \t]+{_STREET_NAME},?[ \t]*(?:n[º°o.][ \t]*)?\d+[A-Za-z]?\b{_POSTCODE_CITY}"
+    # 4. compound street name, then number ("Hauptstraße 12", "Königsallee 4")
+    + rf"|(?<![^\W\d_])[{UPPER}][{MARKS}]*(?:[^\W\d_][{MARKS}]*){{2,}}?(?i:{_COMPOUND})[ \t]+\d+[A-Za-z]?\b{_POSTCODE_CITY}")
 
 PATTERNS: list[tuple[str, re.Pattern]] = [
     ("EMAIL", re.compile(r"\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b")),
@@ -31,10 +58,7 @@ PATTERNS: list[tuple[str, re.Pattern]] = [
     ("ABN", re.compile(r"\b(?:ABN|ACN|ARBN|EIN|TFN)\s*:?\s*\d[\d ]{7,14}\d\b")),
     ("ACCOUNT", re.compile(r"\bBSB\s*:?\s*\d{3}-?\d{3}\b|\baccount number\s*:?\s*[\d ]{6,14}\d\b", re.I)),
     ("PHONE", re.compile(r"(?:\+61\s?\d|\(0\d\)|\b0\d)[\d ]{7,11}\d\b|\b04\d{2}\s?\d{3}\s?\d{3}\b")),
-    ("ADDRESS", re.compile(
-        r"\b(?:(?:Level|Suite|Unit)\s+\d+[A-Z]?,\s*)?\d+[A-Z]?(?:-\d+)?\s+(?:[A-Z][a-z]+\s+){1,3}"
-        r"(?:Street|St|Lane|Ln|Drive|Dr|Road|Rd|Rise|Avenue|Ave|Way|Place|Pl|Court|Ct|Parade|Pde|Highway|Hwy|Boulevard|Crescent|Cres|Close|Terrace)\b"
-        r"(?:,\s*(?:[A-Z][a-z]+\s+){1,3}(?:NSW|VIC|QLD|SA|WA|TAS|ACT|NT)\s+\d{4})?")),
+    ("ADDRESS", ADDRESS),
     ("AMOUNT", re.compile(r"(?:A|AU|US)?\$\s?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:\s?(?:million|billion|m|bn)\b)?", re.I)),
 ]
 
@@ -43,10 +67,9 @@ PLACEHOLDER = re.compile(r"\[([A-Z][A-Z_]*?)_(\d+)\]")
 
 ANY_CASE = "any_case"          # matter-list names and people: every occurrence, in any case
 CAPITALISED = "capitalised"    # organisations and places the model found: see name_regex
-_MARKS = "\u0300-\u036f"      # combining accents (decomposed text)
-_EDGE_BEFORE = rf"(?<![^\W\d_])(?<![{_MARKS}])"     # no letter or accent directly before
-_EDGE_AFTER = rf"(?![^\W\d_])(?![{_MARKS}])"        # ... or directly after
-_SEP = r"[\s_.\-]+"                                  # what may stand for a space inside a name
+_MARKS = MARKS                   # combining marks in every script (see name_classify.MARKS)
+_MARK = re.compile(f"[{_MARKS}]")
+_SEP = r"[\s_.\-]*"                                  # what may stand for a space inside a name (or nothing)
 
 
 def _char(c: str) -> str:
@@ -56,15 +79,51 @@ def _char(c: str) -> str:
     return f"(?:{re.escape(c)}|{re.escape(d)})" if d != c else re.escape(c)
 
 
+def _name_pattern(alias: str, sep: str) -> str:
+    alias = unicodedata.normalize("NFC", alias)
+    return sep.join("".join(_char(c) for c in tok) for tok in alias.split())
+
+
 @functools.lru_cache(maxsize=4096)
 def name_regex(alias: str) -> re.Pattern:
-    """One name, in any script and case. Its spaces also match "_", "." and "-" ("Acme_Robotics"), its
-    accents match composed or decomposed, and ' matches ’. It may touch digits, "_", "-", "." or "/"
-    ("2024Acme_Robotics.docx") but never another letter, so "Ann" is not found in "Annual" or "Joanne".
-    Redaction and check() both use it, so the gate flags exactly what redaction would replace."""
-    alias = unicodedata.normalize("NFC", alias)
-    body = _SEP.join("".join(_char(c) for c in tok) for tok in alias.split())
-    return re.compile(_EDGE_BEFORE + body + _EDGE_AFTER, re.I)
+    """One name, in any script and case, with no letter or combining mark directly before or after it.
+    Its spaces also match "_", "." and "-" ("Acme_Robotics"); its accents match composed or decomposed;
+    ' matches ’. Used to find known names inside candidates and pattern values in check(); name_matches
+    is the fuller rule that redaction and the name checks in check() share."""
+    return re.compile(rf"(?<![^\W\d_])(?<![{_MARKS}]){_name_pattern(alias, r'[\s_.\-]+')}(?![^\W\d_])(?![{_MARKS}])",
+                      re.I)
+
+
+@functools.lru_cache(maxsize=4096)
+def _name_core(alias: str) -> re.Pattern:
+    """The same name unanchored, and with words that may also run together ("AcmeRobotics")."""
+    return re.compile(_name_pattern(alias, _SEP), re.I)
+
+
+def _is_letter(c: str) -> bool:
+    return c.isalpha() or bool(_MARK.match(c))
+
+
+def _base_before(s: str, a: int) -> str:
+    """The character before position a, looking past combining marks to the letter they belong to."""
+    i = a - 1
+    while i >= 0 and _MARK.match(s[i]):
+        i -= 1
+    return s[i] if i >= 0 else ""
+
+
+def _edges_ok(s: str, a: int, b: int) -> bool:
+    """No letter (or combining mark) directly before or after s[a:b], except at a camelCase boundary:
+    "OfferAcme" (lowercase, then the match starting uppercase) or "AcmeOffer" (the match ending lowercase,
+    then uppercase). So "Ann" is not found in "Annual" or "Joanne", nor "Zoe" in "Zoë" written
+    decomposed, but "Acme" is found in "AcmeOffer"."""
+    before = s[a - 1] if a else ""
+    after = s[b] if b < len(s) else ""
+    if before and _is_letter(before) and not (_base_before(s, a).islower() and s[a].isupper()):
+        return False
+    if after and (_MARK.match(after) or (_is_letter(after) and not (_base_before(s, b).islower() and after.isupper()))):
+        return False
+    return True
 
 
 def _file_like(s: str, a: int, b: int) -> bool:
@@ -76,11 +135,52 @@ def _file_like(s: str, a: int, b: int) -> bool:
             or (after == "." and b + 1 < len(s) and s[b + 1].isalnum()) or "_" in s[a:b])
 
 
-def name_matches(s: str, alias: str, mode: str):
-    """The occurrences of a name in s that redaction replaces (and check() flags)."""
-    for m in name_regex(alias).finditer(s):
-        first = m.group(0)[:1]
-        if mode == ANY_CASE or not first.isalpha() or first.isupper() or _file_like(s, m.start(), m.end()):
+class _Match:
+    """A name occurrence, with the parts of re.Match that redaction uses."""
+    __slots__ = ("_s", "_a", "_b")
+
+    def __init__(self, s: str, a: int, b: int):
+        self._s, self._a, self._b = s, a, b
+
+    def start(self) -> int:
+        return self._a
+
+    def end(self) -> int:
+        return self._b
+
+    def group(self, n: int = 0) -> str:
+        return self._s[self._a:self._b]
+
+
+def _short_caps(alias: str) -> bool:
+    """An all-caps name of up to three letters ("SA", "IN", "NSW"): found only in capitals, so "IN" (a
+    state) never redacts "In this Agreement"."""
+    letters = [c for c in alias if c.isalpha()]
+    return 0 < len(letters) <= 3 and alias.isupper()
+
+
+def name_matches(s: str, alias: str, mode: str, listed: bool = False):
+    """The occurrences of a name in s that redaction replaces and check() flags. any_case accepts any
+    case; capitalised needs an uppercase (or non-letter) first character, or a file-like context. A short
+    all-caps name the model found must match in capitals. Every start position is tried, so a rejected
+    match never hides an overlapping good one."""
+    rx, pos, i = _name_core(alias), 0, 0
+    caps = _short_caps(alias) and not listed
+    while True:
+        m = rx.search(s, i)
+        if not m:
+            return
+        a, b = m.start(), m.end()
+        i = a + 1
+        if a < pos or b == a or not _edges_ok(s, a, b):
+            continue
+        text, first = m.group(0), s[a]
+        if caps:
+            ok = text.isupper() or _file_like(s, a, b)
+        else:
+            ok = mode == ANY_CASE or not first.isalpha() or first.isupper() or _file_like(s, a, b)
+        if ok:
+            pos = i = b
             yield m
 
 
@@ -94,21 +194,77 @@ def key(s: str) -> str:
 
 
 def _words(s: str) -> list[str]:
-    return re.findall(r"[^\W_]+", unicodedata.normalize("NFC", s).casefold())
+    return re.findall(rf"(?:[^\W_]|[{_MARKS}])+", unicodedata.normalize("NFC", s).casefold())
 
 
 class Redactor:
     def __init__(self, matter: dict | None = None):
-        self.names: list[tuple] = []                        # (alias, kind, canonical, mode)
+        self.names: list[tuple] = []                        # (alias, kind, canonical, mode), longest first
         self.table: dict[str, str] = {}                     # placeholder -> original (canonical) value
         self._by_value: dict[tuple[str, str], str] = {}     # (kind, key(value)) -> placeholder, once emitted
         self._counts: dict[str, int] = {}
-        self._listed: set[str] = set()                      # key(canonical) of matter-list entities
-        for e in (matter or {}).get("entities", []):
-            self._listed.add(key(e["name"]))
-            for alias in [e["name"]] + list(e.get("aliases", [])):
-                self._add(alias, e["kind"], e["name"], ANY_CASE)
+        self._listed_entries = [(alias, e["kind"], e["name"]) for e in (matter or {}).get("entities", [])
+                                for alias in [e["name"]] + list(e.get("aliases", []))]
+        self._listed: set[str] = {key(e["name"]) for e in (matter or {}).get("entities", [])}
+        self._fixed: list[tuple] = []                       # entries loaded by from_saved, used as they are
+        self._found: list[tuple[str, str]] = []             # (phrase, kind) found in the documents
+        self._pinned: dict[str, tuple[str, str]] = {}       # key(alias) -> (kind, canonical) once emitted
+        self._rebuild()
+
+    def _rebuild(self) -> None:
+        """Build the name list from the matter list, any saved names and the found names: split joined
+        names, link short names, then pin every alias already emitted to the entity it was emitted as,
+        so text already redacted stays consistent whatever arrives later."""
+        self.names = [tuple(n) for n in self._fixed]
+        for alias, kind, canonical in self._listed_entries:
+            self._add(alias, kind, canonical, ANY_CASE)
+        for phrase, kind in self._split_joined():
+            self._add(phrase, kind, phrase, ANY_CASE if kind == "PERSON" else CAPITALISED)
         self._link_short_names()
+        for i, n in enumerate(self.names):
+            pin = self._pinned.get(key(n[0]))
+            if pin and (n[1], n[2]) != pin:
+                self.names[i] = (n[0], pin[0], pin[1], *n[3:])
+        self.names.sort(key=lambda t: -len(t[0]))
+
+    def _split_joined(self) -> list[tuple[str, str]]:
+        """Found names, with each joined name ("Ángel Ruiz of Bellweather & Strand LLP") split at its
+        connector when one side is a name in its own right: the matter list, another found name, or either
+        without its company suffix. A side on the keep-list ("State" in "State of Delaware") is dropped;
+        the other new side is PARTY if it has a company suffix, else the joined name's kind. A name already
+        emitted is never split."""
+        kinds: dict[tuple, str] = {}
+        for alias, kind, _ in self._listed_entries:
+            kinds.setdefault(tuple(_words(alias)), kind)
+            kinds.setdefault(tuple(_words(rk.strip_suffix(alias))), kind)
+        for phrase, kind in self._found:
+            kinds.setdefault(tuple(_words(phrase)), kind)
+            kinds.setdefault(tuple(_words(rk.strip_suffix(phrase))), kind)
+        out, queue, seen = [], list(self._found), set()
+        while queue:
+            phrase, kind = queue.pop(0)
+            if key(phrase) in seen:
+                continue
+            seen.add(key(phrase))
+            tokens = phrase.split()
+            sides = None
+            if key(phrase) not in self._pinned:
+                for i in range(1, len(tokens) - 1):
+                    if tokens[i].casefold() in SPLIT_CONNECTORS:
+                        left, right = " ".join(tokens[:i]), " ".join(tokens[i + 1:])
+                        if tuple(_words(left)) in kinds or tuple(_words(right)) in kinds:
+                            sides = [left, right]
+                            break
+            if sides is None:
+                out.append((phrase, kind))
+                continue
+            for side in sides:
+                side = side.strip(" ,;")
+                if len(side) < 2 or rk.is_kept(side) or rk.is_suffix(side):
+                    continue
+                k = kinds.get(tuple(_words(side))) or ("PARTY" if rk.strip_suffix(side) != side else kind)
+                queue.append((side, k))
+        return out
 
     def _add(self, alias: str, kind: str, canonical: str, mode: str) -> None:
         """Add one name and, for a company, its name without the suffix ("Acme Robotics, Inc." also
@@ -130,26 +286,24 @@ class Redactor:
                     break
             else:
                 self.names.append((a, kind, canonical, mode))
-        self.names.sort(key=lambda t: -len(t[0]))
 
     def _link_short_names(self) -> None:
-        """A model-found name that is the leading words of exactly one other entity of the same kind
-        ("Acme" and "Acme Robotics, Inc."), or for a person the surname of exactly one other person
-        ("Dupont" and "Mireille Dupont"), shares that entity's placeholder. Run after every add, since a
-        longer name can arrive from a later document. A name whose placeholder was already emitted, and
-        any matter-list entity, keeps its own."""
+        """A found name that is the leading words of exactly one other entity of the same kind ("Acme" and
+        "Acme Robotics, Inc."), or for a person the surname of exactly one other person ("Dupont" and
+        "Mireille Dupont"), shares that entity's placeholder. Never across a connector: "Ángel Ruiz" is
+        not linked into "Ángel Ruiz of ...". Matter-list entities keep their own."""
         entities: dict[str, dict[str, list[str]]] = {}
         for n in self.names:
             entities.setdefault(n[1], {})[n[2]] = _words(n[2])
         for i, n in enumerate(self.names):
             alias, kind, canonical = n[0], n[1], n[2]
-            if (key(alias) != key(canonical) or key(canonical) in self._listed
-                    or (kind, key(canonical)) in self._by_value):
+            if key(alias) != key(canonical) or key(canonical) in self._listed:
                 continue
             w = _words(alias)
             fits = {c for c, cw in entities.get(kind, {}).items()
                     if key(c) != key(canonical) and len(cw) > len(w)
-                    and (cw[:len(w)] == w or (kind == "PERSON" and cw[-len(w):] == w))}
+                    and ((cw[:len(w)] == w and cw[len(w)] not in CONNECTORS)
+                         or (kind == "PERSON" and cw[-len(w):] == w and cw[-len(w) - 1] not in CONNECTORS))}
             if len(fits) == 1:
                 self.names[i] = (alias, kind, fits.pop(), *n[3:])
 
@@ -158,12 +312,20 @@ class Redactor:
         A possessive is stored as its base name ("Mireille Dupont's" -> "Mireille Dupont"); a bare
         company suffix ("Inc") is never a name. People match in any case; organisations and places
         only where capitalised or inside a file name (see name_matches)."""
+        have = {key(p) for p, _ in self._found}
         for phrase, kind in found:
             phrase = re.sub(r"['’][sS]$", "", " ".join(phrase.split()))
-            if len(phrase) < 2 or rk.is_suffix(phrase):
+            if len(phrase) < 2 or rk.is_suffix(phrase) or key(phrase) in have:
+                if key(phrase) in have and kind == "PERSON":     # a person wins: any_case is stricter
+                    self._found = [(p, "PERSON" if key(p) == key(phrase) else k) for p, k in self._found]
                 continue
-            self._add(phrase, kind, phrase, ANY_CASE if kind == "PERSON" else CAPITALISED)
-        self._link_short_names()
+            have.add(key(phrase))
+            self._found.append((phrase, kind))
+        self._rebuild()
+
+    def _emit(self, alias: str, kind: str, canonical: str) -> str:
+        self._pinned.setdefault(key(alias), (kind, canonical))
+        return self._placeholder(kind, canonical)
 
     def _placeholder(self, kind: str, value: str) -> str:
         """The placeholder for a value, allocated when it is first used in redacted text."""
@@ -209,7 +371,7 @@ class Redactor:
         for entry in self.names:
             alias, kind, canonical, mode = entry[0], entry[1], entry[2], _mode(entry)
             apply(lambda s, alias=alias, mode=mode: name_matches(s, alias, mode),
-                  lambda m, kind=kind, canonical=canonical: self._placeholder(kind, canonical))
+                  lambda m, alias=alias, kind=kind, canonical=canonical: self._emit(alias, kind, canonical))
         for kind, pat in PATTERNS:
             apply(pat.finditer, lambda m, kind=kind: self._placeholder(kind, " ".join(m.group(0).split())))
 
@@ -229,8 +391,9 @@ class Redactor:
         """Rebuild from a saved placeholder table and name list (for the gate and restore at send
         time, without the local model)."""
         r = cls(None)
-        r.names = [tuple(n) for n in names]
-        r.names.sort(key=lambda t: -len(t[0]))
+        r._fixed = [tuple(n) for n in names]
+        r._pinned = {key(n[0]): (n[1], n[2]) for n in r._fixed}
+        r._rebuild()
         r.table = dict(table)
         for ph, value in r.table.items():
             m = PLACEHOLDER.fullmatch(ph)
@@ -272,6 +435,15 @@ class Redactor:
 MODEL_KIND = {"PERSON": "PERSON", "ORGANISATION": "PARTY", "PLACE": "PLACE"}
 
 
+def _cut(s: str, alias: str) -> str:
+    """s with every occurrence of the name replaced by "|"."""
+    out, pos = [], 0
+    for m in name_regex(alias).finditer(s):
+        out += [s[pos:m.start()], "|"]
+        pos = m.end()
+    return "".join(out) + s[pos:]
+
+
 def model_identifiers(text: str, model, matter: dict | None = None) -> tuple[list[tuple[str, str]], dict]:
     """Ask the local model which capitalised phrases are identifiers.
 
@@ -292,19 +464,20 @@ def model_identifiers(text: str, model, matter: dict | None = None) -> tuple[lis
         low = key(phrase)
         if any(k == low for k in known):
             continue                                   # the matter list redacts it already
-        hits = [k for k in known if len(k) > 3 and name_regex(k).search(low)]
+        nfc = unicodedata.normalize("NFC", phrase)
+        hits = [k for k in known if len(k) > 3 and name_regex(k).search(nfc)]
         pieces = [phrase]
         if hits:
             # "Marlow Health and Acme": the listed name is redacted anyway, but the rest of the
             # phrase may be another identifier, so it is still labelled.
             rest = phrase
             for k in sorted(hits, key=len, reverse=True):
-                rest = name_regex(k).sub("|", unicodedata.normalize("NFC", rest))
-            conn = "|".join(re.escape(c) for c in nc.CONNECTORS)
+                rest = _cut(unicodedata.normalize("NFC", rest), k)
+            conn = "|".join(re.escape(c) for c in CONNECTORS)
             pieces = [re.sub(rf"^(?:(?:{conn})\s+)+|(?:\s+(?:{conn}))+$",
                              "", p.strip(" ,;'’-"), flags=re.I).strip() for p in rest.split("|")]
         for piece in pieces:
-            if len(piece) < 3 or not piece[:1].isupper() or piece.lower() in queued:
+            if (len(piece) < 3 and piece not in rk.STATE_CODES) or not piece[:1].isupper() or piece.lower() in queued:
                 continue
             if any(k == key(piece) for k in known) or rk.is_kept(piece) or rk.is_suffix(piece):
                 continue                               # listed, or on the built-in keep-list

@@ -416,7 +416,6 @@ class AgreedPlanCasesTest(unittest.TestCase):
 class StatesTest(unittest.TestCase):
     """Test 12: states, provinces and territories are redacted by default."""
 
-    @unittest.expectedFailure  # second round: fixed in the next commits
     def test_keep_list_never_holds_a_state(self):
         import redaction_keep as rk
         for name in rk.STATE_NAMES | {c.lower() for c in rk.STATE_CODES}:
@@ -425,7 +424,6 @@ class StatesTest(unittest.TestCase):
         for code in ("CO", "SA", "NV", "CT", "MT", "AG"):
             self.assertFalse(rk.is_suffix(code), code)
 
-    @unittest.expectedFailure  # second round: fixed in the next commits
     def test_codes_in_addresses_reach_the_model(self):
         model = LookupModel({}, default="PLACE")
         redact.model_identifiers("Write to 4 Hill Road, Springfield, IL 62704 or to Sydney NSW 2000.", model)
@@ -433,7 +431,6 @@ class StatesTest(unittest.TestCase):
         self.assertIn("NSW", model.asked)
         self.assertIn("Sydney", model.asked)                    # not "Sydney NSW"
 
-    @unittest.expectedFailure  # second round: fixed in the next commits
     def test_found_states_are_redacted_and_gated(self):
         text = ("Offices: Adelaide, SA 5000; Denver, CO 80202; Reno, NV 89501; Hartford, CT 06103. A Delaware "
                 "company, governed by the laws of the State of Delaware.")
@@ -447,7 +444,6 @@ class StatesTest(unittest.TestCase):
         for left in ("Adelaide, SA 5000.", "Reno, NV 89501.", "Hartford, CT 06103.", "Denver, CO 80202."):
             self.assertTrue(r.check(left), left)
 
-    @unittest.expectedFailure  # second round: fixed in the next commits
     def test_capitalised_words_that_look_like_codes(self):
         text = "In this Agreement, the Co-founder signs. On 1 January it starts.\nIN WITNESS WHEREOF\n"
         r = redact.Redactor(None)
@@ -467,7 +463,6 @@ class StatesTest(unittest.TestCase):
 class JoinedNamesTest(unittest.TestCase):
     """Test 13: one entity, one placeholder, also when two names are joined."""
 
-    @unittest.expectedFailure  # second round: fixed in the next commits
     def test_two_people_split_when_one_is_found_alone(self):
         r = redact.Redactor(None)
         r.add_names([("Mireille Dupont and Zoë Ødegaard", "PERSON"), ("Zoë Ødegaard", "PERSON")])
@@ -497,7 +492,6 @@ class JoinedNamesTest(unittest.TestCase):
         r.add_names([("Larkspur", "PLACE")])
         self.assertEqual(r.redact("Bank of Larkspur"), "[PARTY_1]")
 
-    @unittest.expectedFailure  # second round: fixed in the next commits
     def test_emitted_joined_name_stays_whole(self):
         r = redact.Redactor(None)
         r.add_names([("Ángel Ruiz of Bellweather & Strand LLP", "PERSON")])
@@ -507,7 +501,6 @@ class JoinedNamesTest(unittest.TestCase):
         self.assertEqual(first, "[PERSON_1] signs.")
         self.assertEqual(second, "[PERSON_1] and [PERSON_2].")
 
-    @unittest.expectedFailure  # second round: fixed in the next commits
     def test_generic_head_is_not_redacted(self):
         r = redact.Redactor(None)
         r.add_names([("Bank of Larkspur", "PARTY"), ("Larkspur", "PLACE")])
@@ -517,7 +510,6 @@ class JoinedNamesTest(unittest.TestCase):
 class RunTogetherTest(unittest.TestCase):
     """Test 14: names written without spaces."""
 
-    @unittest.expectedFailure  # second round: fixed in the next commits
     def test_run_together_names(self):
         matter = {"entities": [{"name": "Acme Robotics", "kind": "PARTY", "aliases": []},
                                {"name": "Mireille Dupont", "kind": "PERSON", "aliases": []}]}
@@ -529,7 +521,6 @@ class RunTogetherTest(unittest.TestCase):
         out = r.redact(nfd("CaféAcmeRobotics.pdf"))
         self.assertNotRegex(out.lower(), "acme|robotics")
 
-    @unittest.expectedFailure  # second round: fixed in the next commits
     def test_camel_case_edges_but_not_inside_words(self):
         r = redact.Redactor({"entities": [{"name": "Acme", "kind": "PARTY", "aliases": []},
                                           {"name": "Ann", "kind": "PERSON", "aliases": []}]})
@@ -551,7 +542,6 @@ class CombiningMarksTest(unittest.TestCase):
 
     NAME = "Ra\u1dc4mona Ve\u1ab0lasquez"            # invented; U+1DC4 and U+1AB0 are outside U+0300-U+036F
 
-    @unittest.expectedFailure  # second round: fixed in the next commits
     def test_candidate_is_not_cut(self):
         for text in (f"Signed by {self.NAME} today.", nfd(f"Signed by {self.NAME} today.")):
             self.assertIn(nfd(self.NAME) if text != f"Signed by {self.NAME} today." else self.NAME,
@@ -574,7 +564,6 @@ class CombiningMarksTest(unittest.TestCase):
 class AddressesTest(unittest.TestCase):
     """Test 16: street addresses outside English."""
 
-    @unittest.expectedFailure  # second round: fixed in the next commits
     def test_international_addresses(self):
         for addr in ("8 Rue Émile Zola, 69003 Lyon", "12 rue de la Paix, 75002 Paris", "12 rue d'Amsterdam",
                      "Calle Mayor 5", "Via Roma, 10", "Rua das Flores nº 7", "Hauptstraße 12, 10115 Berlin",
@@ -584,7 +573,6 @@ class AddressesTest(unittest.TestCase):
             self.assertEqual(out, "Notices go to [ADDRESS_1] today.", addr)
             self.assertTrue(r.check(f"Notices go to {addr} today."), addr)
 
-    @unittest.expectedFailure  # second round: fixed in the next commits
     def test_prose_is_not_an_address(self):
         for text in ("Send it via email on 5 May.", "Via email on 5 May.", "Calle is a word here.",
                      "The Street was busy.", "During 2025 the fee rises.", "Covering 10 sites.",
@@ -639,7 +627,6 @@ def agreement_stats(text: str, model) -> dict:
 
 
 class SyntheticAgreementTest(unittest.TestCase):
-    @unittest.expectedFailure  # second round: fixed in the next commits
     def test_trial_like_model(self):
         # Defined terms, the trial's mistakes and true names labelled as such; the rest OTHER.
         st = agreement_stats(FIXTURE, trial_model(default="OTHER"))
