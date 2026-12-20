@@ -21,9 +21,11 @@ Another session is building the review screen, a per-file "do not redact" toggle
 
 All test data is synthetic, with invented names such as "Mireille Gölçük" and "Acme Robotics, Inc.".
 
-## Rollout and branch
+**Status.** The first round (sections A–F) is implemented on the branch `redaction-rules`. The owner's second round (sections G–K, under "Follow-up") is what this revision plans. The first-round sections are kept as a record of what the branch already does, because G–K build on them.
 
-- All work goes on the non-production branch `redaction-rules`, created from the current `main` (d852830 at the time of the trial). If the branch already exists, work continues on it.
+## Rollout and branch (first round, done)
+
+- All work goes on the non-production branch `redaction-rules`, created from `main` at d852830.
 - Commits are only added. No rebase, no amend of pushed commits, no force-push and no other rewrite of published history.
 - Commit order:
   1. Failing tests, marked `expectedFailure` so the suite still runs. Each is confirmed to fail for the stated cause.
@@ -31,12 +33,10 @@ All test data is synthetic, with invented names such as "Mireille Gölçük" and
   3. The `PIPELINE_VERSION` bump.
 - The branch is ready for review and merge to `main` only when:
   - the full suite (`.venv/bin/python -m unittest discover -s tests`) passes;
-  - the synthetic-agreement before/after check (test 11 and its scratch script) has been run and its numbers recorded in the report.
+  - the synthetic-agreement before/after check (test 11 and its scratch script) has been run, with its numbers recorded in the report.
 - Merging to `main` is the owner's decision. Nothing on this branch is used for a real matter before the merge.
 
-## Step 0: check the repo before editing
-
-Before any code changes:
+## Step 0: check the repo before editing (first round, done)
 
 1. **Branch and environment.**
    - `git status` and `git branch --show-current` confirm a clean tree on `redaction-rules`.
@@ -45,26 +45,24 @@ Before any code changes:
    - No venv or dependency changes. If the venv is missing or broken, stop and ask the owner.
 2. **Read the files.**
    - Read `harness/name_classify.py`, `harness/redact.py` and `harness/matters.py` in full.
-   - Confirm the current value of `PIPELINE_VERSION` (expected 2).
+   - Confirm `PIPELINE_VERSION` is 2.
    - Confirm these shapes:
-     - `Redactor.names`: expected 3-tuples;
+     - `Redactor.names`: 3-tuples;
      - `check()`: its length filter and how it uses the table;
-     - `model_identifiers`: expected to return `list[tuple[str, str]]`, unpacked in `redact_matter`;
-     - `kept_by_rule`: expected `kept_by_rule(phrase, defs) -> bool`, called once per phrase;
-     - `MODEL_KIND`: how model labels map to Redactor kinds (expected PERSON, PARTY, PLACE).
-3. **Find every caller.** `grep -rn` the whole repo (harness, tests, scripts and any UI code in this checkout) for:
+     - `model_identifiers`: returns `list[tuple[str, str]]`, unpacked in `redact_matter`;
+     - `kept_by_rule(phrase, defs) -> bool`: called once per phrase;
+     - `MODEL_KIND`: maps model labels to the Redactor kinds PERSON, PARTY and PLACE.
+3. **Find every caller.** `grep -rn` the whole repo for:
    - `Redactor`, `.names`, `names.local.json`, `from_saved`, `add_names`;
    - `model_identifiers`, `candidates`, `defined_terms`, `kept_by_rule`, `_CAP`, `_FUNCTION`, `MODEL_KIND`;
    - `check(`, `redact_spans`, `PIPELINE_VERSION`.
 
-   Record each caller and the shape it relies on. Any caller outside `harness/` and `tests/` that would break is reported to the owner before editing, not changed.
-4. **Baseline.** Run the full suite and record the result. If anything already fails, report it before starting. It is not fixed silently.
+   Record each caller and the shape it relies on. Report, and do not change, any caller outside `harness/` and `tests/` that would break.
+4. **Baseline.** Run the full suite and record the result. Report any failure that already exists; do not fix it silently.
 
-If any finding differs from what this plan assumes (a different tuple shape, an extra caller, a different version number), the plan is adjusted. The change is noted in the report before the code is edited.
+## Confirmed causes (first round)
 
-## Confirmed causes
-
-Each cause below was reproduced on synthetic text at commit d852830 with the repo's Python 3.14 venv. Each becomes a failing test before any code changes.
+Each cause was reproduced on synthetic text at commit d852830 with the repo's Python 3.14 venv, and became a failing test before any code changed.
 
 ### 1. Accented names are cut short
 
@@ -73,375 +71,180 @@ Each cause below was reproduced on synthetic text at commit d852830 with the rep
   - "Mireille Gölçük" becomes "Mireille", and "O'Néill" becomes "O'N".
   - "Zoë D'Arcy-Ångström" becomes "D'Arcy-".
 - **`defined_terms` has the same flaw.** It uses ASCII `[A-Z][A-Za-z -]`.
-- **Not confirmed in `redact.py`.** Python's `re` is Unicode-aware for `str`, so a *known* accented name is already redacted. This holds in any case: "Mireille Gölçük" and "MIREILLE GÖLÇÜK" are both caught.
+- **Not confirmed in `redact.py`.** A *known* accented name is already redacted, in any case, because Python's `re` is Unicode-aware for `str`.
 - **New, related leaks.**
-  - Text whose accents are decomposed (NFD: "o" + U+0308, common in PDF extraction) does not match the composed (NFC) name. It leaks, and `check()` passes it.
-  - A name with a straight apostrophe on the matter list ("O'Néill") does not match the curly form ("O’Néill") in a Word or PDF file.
+  - Text with decomposed accents (NFD) does not match the composed (NFC) name. It leaks, and `check()` passes it.
+  - A name written with a straight apostrophe ("O'Néill") does not match the same name with a curly one ("O’Néill").
 
 ### 2. A known name inside an underscored string is missed
 
-- **Confirmed.** The name boundary in `redact.py` is `(?<![\w-])…(?![\w-])`, not `\b`. The effect is the same, because `_` and digits are word characters.
-- **Second cause: the gap between words.** The spaces inside a name must match `_` too. Known name "Acme Robotics" does not match:
+- **Confirmed.** The name boundary `(?<![\w-])…(?![\w-])` treats `_` and digits as word characters.
+- **The gap between words.** The spaces inside a name do not match `_`, so known name "Acme Robotics" does not match:
   - `Acme_Robotics_Offer.docx`;
   - `2024Acme_Robotics`;
   - `Mireille_Gölçük_CV.pdf`.
-- **`check()` has the same gap** and returns no problems for those three strings.
+- **`check()` has the same gap.**
 
 ### 3. Ordinary words are redacted
 
 | Suspected cause | Confirmed? | Detail |
 |---|---|---|
-| Names from `add_names` are matched case-insensitively everywhere | Yes | With "Employees" and "Commission" found, every "employees" and "a commission" is replaced. |
-| Defined terms did not stop "Parties" | Yes: three gaps in `defined_terms`/`kept_by_rule` | (a) `"Parties" means …`: the quote before the term defeats `^[A-Z]`. (b) `(together, the "Parties")` and `(each a "Party" and together the "Parties")`: the words before the quote defeat the bracket pattern. (c) Plurals: `kept_by_rule` uses `rstrip("s")`, so "Parties" becomes "Partie" and is not linked to "Party". |
-| Sentence-initial ordinary words reach the model | Yes | "Employees must …", "Copies go …", "Internet use …" and "His duties …" are all candidates. `_FUNCTION` lists only a few words. |
-| Generic places and time zones reach the model | Yes | "Pacific Time" and "US & Canada" are candidates. |
-| "Redact only identifier labels" | Already true | Only PERSON, ORGANISATION and PLACE become names. An unreadable answer counts as PERSON, and that safety default stays. The false positives come from the candidates and the matching, not from the label filter. |
+| Names from `add_names` are matched case-insensitively everywhere | Yes | "Employees" and "Commission" replace every "employees" and "a commission". |
+| Defined terms did not stop "Parties" | Yes, three gaps | (a) A quote before `"Parties" means` defeats `^[A-Z]`. (b) Words before the quote in `(together, the "Parties")` defeat the bracket pattern. (c) `rstrip("s")` turns "Parties" into "Partie". |
+| Sentence-initial ordinary words reach the model | Yes | "Employees must …", "Copies go …", "Internet use …" and "His duties …". |
+| Generic places and time zones reach the model | Yes | "Pacific Time", "US & Canada". |
+| "Redact only identifier labels" | Already true | Only PERSON, ORGANISATION and PLACE become names. An unreadable answer counts as PERSON. |
 
-- **New, related leak (the other direction).** The bracket rule also keeps short names. In `Acme Robotics, Inc. ("Acme")`, "Acme" becomes a defined term. It is never sent to the model and never redacted, unless it is on the matter list.
-- **Related.** `model_identifiers` separates known names from candidates with a raw substring test (`k in low`). With "Acme" known, "Acmeville Holdings" is cut into fragments. Its connector-stripping regex also lacks some connectors.
+- **Leak in the other direction.** `("Acme")` made "Acme" a defined term that was never redacted.
+- **Related.** `model_identifiers` split known names out of candidates with a raw substring test.
 
 ### 4. One entity gets several placeholders
 
-- **Confirmed.**
-  - `_CAP` keeps a trailing `'s`, so "Mireille Dupont's" is its own candidate and gets its own placeholder.
-  - The comma in "Acme Robotics, Inc." splits the phrase, so "Inc" becomes a separate candidate with a separate placeholder.
+- `_CAP` keeps a trailing `'s`, so "Mireille Dupont's" gets its own placeholder.
+- The comma in "Acme Robotics, Inc." splits off "Inc" as a separate candidate.
 
-## Design
+## Design, first round (done)
+
+These first-round sections are summaries. The full text that was countersigned is in commit 809950d.
 
 ### A. One name matcher shared by redaction and the gate (`redact.py`)
 
-Two new functions do all name matching:
-
-- `name_regex(alias)` builds a compiled, case-insensitive pattern for one name.
-- `name_matches(text, alias, mode)` yields the accepted match spans.
-
-`redact_spans` and `check()` both use `name_matches`, so the gate flags exactly what redaction would replace.
-
-- **Normalisation.** Each alias is put into NFC form, and `’` becomes `'`, before the pattern is built.
-  - Canonical lookup keys use the same normal form: `Redactor._by_value`, the matter-list key set in `model_identifiers`, and the term sets used by `defined_terms`, `rule_kept_terms` and `kept_by_rule`.
-  - So an NFD alias from a PDF and its NFC form are one entity with one placeholder.
-- **Letters.** `L = [^\W\d_]` (any Unicode letter), plus combining marks U+0300–U+036F.
-- **Edges.** No letter or combining mark may sit directly before or after the match. Digits, `_`, `.`, `-`, `/`, `\` and apostrophes count as separators. So:
-  - `2024Acme_Robotics.docx` and `Acme-Robotics` match;
-  - `Acmeville`, and `Ann` inside `Annual` or `Joanne`, do not.
-- **Inside the name.**
-  - Each run of whitespace in the alias matches `[\s_.\-]+`. So "Acme Robotics" matches `Acme_Robotics`, `Acme.Robotics` and `Acme\nRobotics`.
-  - Each apostrophe in the alias matches `['’]`.
-  - Other characters are `re.escape`d.
-- **Decomposed accents.**
-  - If `unicodedata.normalize("NFD", ch)` differs from an alias character `ch`, that character matches `(?:ch|nfd_ch)`, both escaped. This uses the full NFD form, not the one-step `unicodedata.decomposition`.
-  - `check()` also tests `unicodedata.normalize("NFC", outgoing)`.
+- `name_regex(alias)` builds a compiled, case-insensitive pattern for one name. It is anchored: no letter or combining mark may sit directly before or after the match.
+- `name_matches(text, alias, mode)` yields the accepted match spans. `redact_spans` and `check()` both use it.
+- **Normalisation.** Aliases and canonical keys are NFC, with `’` changed to `'`.
+- **Edges.** Digits, `_`, `.`, `-`, `/`, `\` and apostrophes are separators.
+- **Inside the name.** Whitespace matches `[\s_.\-]+`, and an apostrophe matches `['’]`.
+- **Decomposed accents.** A character with an NFD form matches `(?:ch|nfd_ch)`. `check()` also tests the NFC form of the outgoing text.
 - **Modes.**
-  - `any_case`: every occurrence matches, in any case.
-  - `capitalised`: an occurrence is accepted when any one of these holds:
-    - the alias starts with a non-letter ("3M");
-    - the first matched letter, after NFC normalisation, is uppercase (`isupper()`): "Commission", "COMMISSION", "Ängel";
-    - it sits in a file-like context: a digit, `_`, `/` or `\` directly next to it, or a `.` right after it followed by a letter or digit (`commission_report.pdf`).
-
-    Lowercase prose ("a commission") is left alone. The case test runs in Python on each match, not in the regex. Under `re.I` the regex cannot see the case of the first letter, and stdlib `re` has no `\p{Lu}`.
-- **Which mode a name gets.** Set by the owner on 2026-12-19, final:
+  - `any_case`: every occurrence matches.
+  - `capitalised`: an occurrence is accepted when one of these holds:
+    - the alias starts with a non-letter;
+    - the first matched letter is uppercase;
+    - it sits in a file-like context.
+- **Which mode a name gets** (owner, final):
 
   | Source of the name | Mode |
   |---|---|
   | Matter list | `any_case` |
-  | Model-found PERSON, and any unreadable or unknown label (counted as PERSON) | `any_case` |
-  | Model-found ORGANISATION (Redactor kind PARTY) | `capitalised` |
-  | Model-found PLACE | `capitalised` |
+  | Model-found PERSON, and an unreadable or unknown label | `any_case` |
+  | ORGANISATION (kind PARTY) | `capitalised` |
+  | PLACE | `capitalised` |
 
-  If the same alias arrives with two modes, `any_case` wins, because it is the strictest.
-- **Saved name lists.**
-  - Name entries gain an optional fourth field, the mode.
-  - Any 3-tuple entry (old `names.local.json`, or tests that set `r.names`) is treated as `any_case`.
-  - `from_saved` writes and reads the fourth field.
-- **The gate, `check()`.**
-  - **Names.** Every entry in `self.names` is checked with its own mode through `name_matches`. There is **no minimum length**: the current `len(value) >= 4` filter is removed for names, so "Ann" and "Zoë" are checked exactly as `redact_spans` would replace them.
-  - **Table values.** A value in `self.table` is checked on its own only when its placeholder's kind is a `PATTERNS` kind (email, phone, amount, …).
-    - Name placeholders are never re-checked from `self.table`. They are already covered by `self.names` with the right mode.
-    - So a capitalised-mode "Commission" in the table does not block "a commission" in prose.
-  - **Pattern values.**
-    - They use the new edge rule, which matches everything the old `(?<![\w-])` rule matched, and more.
-    - They keep a short-value guard so that, for example, "$5" does not block every "$5" in unrelated text. The guard is the existing length floor, now applied to pattern values only. It also skips values under 4 characters made only of digits and punctuation.
-  - **NFC pass.** Every check above also runs on the NFC-normalised text.
+  If an alias has two modes, `any_case` wins.
+- **Saved lists.** An optional fourth field holds the mode. Old 3-tuples load as `any_case`.
+- **`check()`.**
+  - Each name is checked with its own mode, with no length floor.
+  - Table values are checked only for `PATTERNS` kinds, with the anchored edge rule and a short-value guard.
+  - Every check also runs on the NFC text.
 
 ### B. Candidate finding (`name_classify.py`)
 
-- **New signature.** `candidates(text, protected=None)`.
-  - `protected` is an optional set of matter-list word tokens (NFC, lowercase).
-  - Existing one-argument callers keep working.
-  - `model_identifiers` and `name_classify.main()` pass the matter-list tokens.
-- **Words.** `_CAP` is replaced by a small scanner over Unicode words.
-  - A word is a run of letters and combining marks. An internal `'`, `’` or `-` joins two letter runs into one word ("O'Néill", "Müller-Öztürk", "D'Arcy-Ångström").
-  - A word is capitalised if its first letter `isupper()`. An all-caps acronym needs at least two letters.
-- **Possessives end a phrase.** A word that ends in `'s` or `’s`, after at least two letters, loses the suffix, and the current phrase ends right after that word. So:
-  - "Mireille Dupont's Agreement" gives "Mireille Dupont" and "Agreement" as two candidates;
-  - "Customer's Chief Operating Officer" gives "Customer" and "Chief Operating Officer".
-- **Phrases.** As today, a phrase is a run of capitalised words, with at most one connector between any two of them. Words are separated only by spaces or tabs.
-  - Connectors are `of and for the de van von &`, plus `du da di del la le`. This list is one constant, `CONNECTORS`, shared with `model_identifiers`.
-  - A line break now ends a phrase. Today a signature block's "EMPLOYEE", the name on the next line and "Date" become one phrase, so the name alone is never a candidate.
-  - A name wrapped across two lines becomes two candidates, each labelled. A name already known from elsewhere is still matched across the break, because the spaces inside a name match any whitespace (A).
-- **Company suffixes.** A capitalised suffix on the same line, after an optional comma, is joined to the phrase: "Acme Robotics, Inc.".
-  - Suffixes: `Inc`, `LLC`, `L.L.C.`, `Ltd`, `Pty Ltd`, `Pty. Ltd.`, `Corp`, `Co`, `GmbH`, `PLC`, `LLP`, `LP`, `SA`, `S.A.`, `AG`, `BV`, `B.V.`, `NV`, `N.V.`, `Limited`, `Incorporated`, `Corporation`, `Company` and similar.
-  - Each suffix is allowed with or without dots between its letters, and with or without a final `.`.
-  - It must be capitalised, so "a Delaware corporation" is not a company name.
-  - A suffix on its own is never a candidate.
-- **`_FUNCTION`.** It stays in `name_classify.py` as phrase grammar only: the words that cannot start or end a phrase.
-  - The duplicate "Nothing" is removed.
-  - Whether a whole phrase is an ordinary word, and so skips the model, is decided only by the keep-list (C), in one place.
-- **Sentence-start ordinary words** (rule D2) are dropped in `candidates`, so every caller benefits.
+- `candidates(text, protected=None)` uses a Unicode word scanner.
+- A possessive `'s` ends the phrase it belongs to.
+- Connectors are one constant, `CONNECTORS`.
+- A line break ends a phrase.
+- A company suffix, after an optional comma, is joined to the phrase. A suffix on its own is never a candidate.
+- `_FUNCTION` is phrase grammar only.
 
-### C. Built-in keep-list, in one place (new `harness/redaction_keep.py`)
+### C. Built-in keep-list (`harness/redaction_keep.py`)
 
-One module holds named sets, each documented so it is easy to extend:
+- The named sets are `COMMON_WORDS`, `LEGAL_WORDS`, `TIME_ZONES`, `GENERIC_PLACES`, `PUBLIC_AGENCIES`, `CORPORATE_SUFFIXES` and `HONORIFICS`.
+- `is_kept(phrase)` is a whole-phrase match. No given names are on the list, and matter-list names are always redacted.
 
-| Set | Examples |
-|---|---|
-| `COMMON_WORDS` | Pronouns and determiners ("His", "Her", "Their"), "Internet", "Email", "Website" |
-| `LEGAL_WORDS` | "Parties", "Party", "Employees", "Employee", "Employer", "Representatives", "Copies", "Agreement", "Commission", "Agency", "Governmental Agency", "Federal", "State", "Local", "Court", "Tribunal" |
-| `TIME_ZONES` | "Pacific Time", "Eastern Time", "Central Time", "Mountain Time", "UTC", "GMT", "AEST", "AEDT", … |
-| `GENERIC_PLACES` | "US & Canada", "United States", "Australia", "State", "Commonwealth", … |
-| `PUBLIC_AGENCIES` | Well-known public bodies and their acronyms: "EEOC", "SEC", "IRS", "NLRB", "ATO", "ASIC", "ACCC", "Fair Work Commission", "HMRC" |
-| `CORPORATE_SUFFIXES` | Used by B, D and E |
-| `HONORIFICS` | "Mr", "Mrs", "Ms", "Mx", "Dr", "Prof", "St", "Hon", "Rev": used by D2 |
+### D. Filters in `model_identifiers`
 
-- **The rule.** A candidate is kept, and not sent to the model, only if the whole phrase matches an entry. The comparison ignores case, NFC/NFD form and a leading "the".
-  - A phrase with any word that is not on the list ("Acme Commission", "Pacific Time Logistics") still goes to the model.
-  - `is_kept(phrase)` is the single entry point.
-- **Never on the list.** Common given names and surnames ("Hope", "Rose", "Grant", "Mark", "May", "Bill", "Will"). A test enforces this against a list of common given names.
-- **Scope.**
-  - The keep-list never removes a matter-list name: a listed name is always redacted.
-  - This is the built-in list only. The user's per-matter list is the other session's work.
+1. Keep-list.
+2. Sentence-start ordinary words, including dotted clause numbers.
+3. Defined terms:
+   - `defined_terms(text)` finds the document's defined terms;
+   - `rule_kept_terms(defs, text)` decides which of them skip the model, using a whole-word lowercase use or the keep-list;
+   - `kept_by_rule(phrase, defs)` keeps its signature.
+4. Name tokens:
+   - leading words of one or more names, or the surname of one or more PERSON names, are added as identifiers;
+   - on a tie, the strictest kind is used (PERSON, then PARTY, then PLACE).
 
-### D. Filters in `redact.model_identifiers`
+### E. One entity, one placeholder (`Redactor`)
 
-`model_identifiers` keeps its return type, `list[tuple[str, str]]` (phrase, kind), so `redact_matter` in `matters.py` needs no edit.
-
-**Splitting out known names.**
-
-- `model_identifiers` first finds matter-list names inside each candidate, as whole words with `name_regex`. The base forms of listed company names, without their suffix, are found the same way.
-- This replaces the substring test, so "Acmeville Holdings" is not split when "Acme" is known.
-- Connector stripping uses the shared `CONNECTORS` constant.
-
-Before the model:
-
-1. **Keep-list (C).**
-2. **Sentence-start ordinary word** (applied in `candidates`, B). A single-word candidate is dropped only when all three of these hold:
-   - every capitalised occurrence is at a sentence start;
-   - its lowercase form occurs elsewhere in the document as a whole word;
-   - none of its tokens (NFC, lowercase) is in `protected`, the matter-list word tokens.
-
-   What counts as a sentence start:
-   - the start of the text;
-   - after `.`, `?`, `!` or `:` followed by whitespace, *unless* the word before the `.` is an honorific (`HONORIFICS`) or a single capital letter (an initial). So "Mr. Rose" and "J. Rose" are not sentence starts;
-   - the first word of a line;
-   - the first word after a list marker or clause number at the start of a line. The pattern is:
-
-     ```
-     ^\s*(?:[-*•–]
-          |\(?\d{1,3}(?:\.\d{1,3})*[.)]?
-          |\(?[a-zA-Z][.)]
-          |\(?[ivxlc]{1,6}[.)])\s+
-     ```
-
-     (written over several lines for reading; compiled with `re.X`). The numeric branch covers "1.", "3)", "(2)" and dotted subclause numbers: "1.1", "10.2.1" and "19.1.".
-
-   A word that also appears capitalised mid-sentence ("met Rose") stays a candidate. Multi-word phrases are never dropped by this rule.
-3. **Defined terms, fixed and tightened.**
-   - **Finding them.** `defined_terms(text) -> set[str]` returns every defined term found. Its patterns use Unicode letters and combining marks, not `[A-Z]`. It now also finds:
-     - `"Term" means`, `"Term" has the meaning` and `"Term" includes`, with straight or curly quotes, anywhere on a line;
-     - every quoted capitalised term inside parentheses, whatever words come before it (`(together, the "Parties")`).
-   - **Deciding which skip the model.** A new helper, `rule_kept_terms(defs, text) -> set[str]`, runs once per document. It returns the subset of `defs` that may be kept without the model. A term is in that subset only if either:
-     - its lowercase form, or the lowercase form of its singular or plural, appears in the text as a whole word. Here "whole word" means letter boundaries on both sides, matched case-sensitively against the lowercase form. So "Parties" is kept because "party" appears, and "Arc" is not kept because "search" only contains "arc"; or
-     - it is on the keep-list.
-
-     All other defined terms ("Acme", "Ramp-Up Period") go to the model, which can label them DEFINED_TERM.
-   - **`kept_by_rule(phrase, defs) -> bool`** keeps its current signature and per-phrase use.
-     - It now handles plurals both ways ("Party"↔"Parties", "Employee"↔"Employees", "Copy"↔"Copies"), replacing `rstrip("s")`.
-     - Callers now pass it the filtered set from `rule_kept_terms` instead of the raw `defined_terms` set. There are two such places: `model_identifiers` in `redact.py`, and both call sites in `name_classify.main()`. No other caller's arguments change.
-
-After the model:
-
-4. **Name tokens.** This step looks at every phrase that did not become an identifier:
-   - phrases kept before the model (keep-list entries excluded); and
-   - phrases the model labelled as non-identifiers, including DEFINED_TERM (where `("Acme")` can land under D3).
-
-   Such a phrase is added as an identifier when it is one of these:
-   - **Leading words.** It is the leading words of **one or more** found identifiers or matter-list names, of any kind. Examples: "Acme" inside "Acme Robotics, Inc."; "Mireille" inside "Mireille Dupont".
-   - **Surname.** It is the last word of **one or more** PERSON names. Example: "Dupont" inside "Mireille Dupont".
-
-   Rules for the added identifier:
-   - It is returned as a `(phrase, kind)` pair like any other identifier. Placeholder sharing is decided later by `Redactor` (E), which merges it only when it matches exactly one entity.
-   - **Kind.** If it matches one name, it takes that name's kind. If it matches several, it takes the strictest of their kinds, in Redactor kinds: PERSON, then PARTY, then PLACE. These are the kinds `MODEL_KIND` produces from the labels PERSON, ORGANISATION and PLACE.
-   - Words inside an ORGANISATION or PLACE name that are not leading words ("Health" or "Logistics" in "Orrinvale Health Logistics Pty Ltd") are never added.
-   - Keep-list entries and bare suffixes are never added.
-
-### E. One entity, one placeholder (`Redactor.add_names` and `__init__`)
-
-- **Input contract.** `add_names(pairs)` keeps its current input: an iterable of `(phrase, kind)` 2-tuples, as returned by `model_identifiers`.
-  - Internally each name becomes `(alias, kind, canonical, mode)`. The mode comes from the table in A.
-  - Matter-list names passed to `__init__` get `any_case`.
-  - If an alias is added again with a stricter mode, it is upgraded (`any_case` wins). It is never downgraded.
-- **Possessives.** "X's" and "X’s" become "X". Matching stops before the apostrophe, so "X's" becomes "[PERSON_1]'s".
-- **Company suffixes.** A name with a company suffix, dotted forms included, gets an extra alias: the base without the suffix or comma.
-  - For example, "Acme Robotics, Inc." adds "Acme Robotics", with the same canonical value and so the same placeholder.
-  - A later name with the same base and kind ("Acme Robotics Inc", "Acme Robotics Pty. Ltd.") joins the same entity.
-  - This also applies to matter-list names, which only adds redaction.
-  - The base must be at least 3 characters and not on the keep-list.
-  - Names are matched longest first, so the full form is replaced whole when present.
-- **Short names.**
-  - A name that is the leading words of exactly one other *entity* of the same kind becomes an alias of that entity and shares its placeholder. For PERSON, a surname that belongs to exactly one PERSON entity does the same.
-  - Entities are counted by canonical value, not by alias. "Acme Robotics, Inc." and its base "Acme Robotics" count as one entity.
-  - A short name that matches two or more entities keeps its own placeholder. Examples: "Acme" with "Acme Robotics" and "Acme Foods"; "Dupont" with two Duponts. It is still redacted.
-  - Explicit matter-list aliases are never moved to another entity.
-- **Arrival order across documents.** `redact_matter` calls `add_names` once per document, so a longer name can arrive after a shorter one. Each time names are added, short-name linking is re-checked for the names already there:
-  - **Not yet emitted.** If the short name's placeholder has not yet appeared in any redacted output, the short name is re-linked to the longer entity. Its old placeholder is retired unused. `Redactor` records which placeholders `redact_spans` has emitted.
-  - **Already emitted.** The short name keeps its own placeholder, so text already redacted stays consistent. It is still redacted. The report lists this as a known case of one entity with two placeholders.
-- A bare suffix is never added as a name.
+- Possessive and company-suffix forms share the placeholder of their base name.
+- A short name that matches exactly one entity shares its placeholder.
+- An emitted placeholder never changes.
 
 ### F. Pipeline version
 
-`matters.PIPELINE_VERSION` goes from 2 to 3. A matter mapped under the old rules is re-mapped, not reused. This is the only edit to `matters.py`.
+`PIPELINE_VERSION` went from 2 to 3.
 
-## Tests
+### First-round tests
 
-The tests go in a new file, `tests/test_redaction_rules.py`. Existing tests must stay green.
+Tests 1–11 are in `tests/test_redaction_rules.py` and pass on the branch. Test 11, the synthetic 5-page agreement in `tests/fixtures/redaction_agreement.txt`, pins the "after" counts.
 
-Each test is written first and confirmed to fail on d852830, except those marked (guard).
+### First-round failure modes
 
-1. **Accented names.**
-   - Candidates include "Ángel Ruiz", "Zoë Ødegaard", "Jörg Müller-Öztürk", "O'Néill", "D'Arcy-Ångström" and "Mireille Gölçük", whole.
-   - This covers an accent at the start of a word (Ángel), at the end (Zoë), and after an apostrophe or hyphen.
-   - An all-caps heading "ÉCOLE" is a candidate.
-   - `defined_terms` finds `"Ünterberg Holdings" means …`.
-2. **NFD and apostrophes.**
-   - A known NFC name in NFD text is redacted, and `check()` flags NFD text that was not redacted.
-   - An alias taken from NFD text matches the NFC form in another file and gets the same placeholder.
-   - "O'Néill" on the matter list redacts "O’Néill", and the reverse. `check()` agrees.
-3. **Underscored and file strings.**
-   - `Acme_Robotics_Offer.docx`, `2024Acme_Robotics`, `Mireille_Gölçük_CV.pdf` and `Acme-Robotics` are redacted, with no original text left.
-   - `check()` flags each of them when not redacted.
-4. **No match inside words, and short names.**
-   - (guard) "Ann" in "Annual" and "Joanne", and "Acme" in "Acmeville", are not redacted, and `check()` does not flag them.
-   - With "Ann" as a name, `check("Ann signed it.")` returns a problem (no length floor), and `redact_spans` replaces it.
-   - With "Acme" known, "Acmeville Holdings" reaches the model whole.
-5. **Case rule.**
-   - A found ORGANISATION "Commission" is redacted in "the Commission", "COMMISSION" and `commission_2023.pdf`, but not in "a commission".
-   - A found PERSON is redacted in lowercase.
-   - `check()` agrees in every case.
-   - With `table["[PARTY_1]"] == "Commission"` in capitalised mode, `check("the [PARTY_1] paid a commission")` returns no problems.
-   - A matter-list name stays case-insensitive.
-   - A capitalised-mode name that starts with a digit ("3M") is redacted in "3m_invoice.pdf" and "3M".
-   - (guard) A pattern value such as "$5" does not block unrelated text.
-6. **Defined terms.**
-   - "Parties" is kept for `"Parties" means`, `(together, the "Parties")` and `(each a "Party" and together the "Parties")` when "party" appears in prose.
-   - "Employees" is kept when "Employee" is defined.
-   - `("Acme")` is not in `rule_kept_terms`, and it is redacted.
-   - `("Arc")` is not in `rule_kept_terms` when the text only has "search" (whole-word check).
-   - `kept_by_rule(phrase, defs)` keeps its signature. With the filtered set, it returns `True` for "Parties" and `False` for "Acme".
-   - `name_classify.main()` still runs on a sample file.
-7. **Keep-list.**
-   - Each example from problem 3, in invented text, is not sent to the model and not redacted.
-   - "Acme Commission" still goes to the model.
-   - No common given name is on the list.
-   - A matter-list name that is also a keep word is still redacted.
-8. **Sentence start.**
-   - "Employees must …" plus "all employees" elsewhere: dropped.
-   - "10.1 Employees must …" and "2.3.1 Copies go …", plus the lowercase words elsewhere: dropped (dotted clause numbers).
-   - "Rose signed …" plus "prices rose" plus "met Rose": still a candidate.
-   - "Mr. Rose signed …" plus "prices rose": still a candidate (honorific).
-   - A word at the very start of the text, and after a "(a) " list marker, counts as a sentence start.
-   - A word whose token is in `protected` is never dropped.
-   - `candidates(text)` with one argument still works.
-9. **One placeholder.**
-   - "Mireille Dupont" and "Mireille Dupont's" share one placeholder.
-   - "Mireille Dupont's Agreement" yields the candidates "Mireille Dupont" and "Agreement". Even when the fake model labels "Agreement" DOCUMENT_REF, "Mireille Dupont" is redacted.
-   - "Acme Robotics, Inc.", "Acme Robotics", "Acme Robotics Inc" and "Acme Robotics Pty. Ltd." share one placeholder.
-   - "Inc" and "L.L.C." are never names on their own.
-   - **Name tokens.**
-     - "Acme" labelled DEFINED_TERM shares the placeholder of "Acme Robotics, Inc.".
-     - "Dupont" alone shares the placeholder of "Mireille Dupont".
-     - "Health" inside "Orrinvale Health Logistics Pty Ltd" is not redacted.
-   - **Ambiguous short names.** These are still added by D4 and redacted, each with its own placeholder:
-     - "Acme", labelled DEFINED_TERM, alongside "Acme Robotics" and "Acme Foods";
-     - "Dupont" alongside "Mireille Dupont" and "Paul Dupont".
-   - **Kind on a tie.** A short name that leads both a PARTY and a PLACE name gets kind PARTY.
-   - **Arrival order.** Doc 1 has only "Acme", and Doc 2 has "Acme Robotics, Inc.":
-     - if the names for both are added before either document is redacted, there is one placeholder;
-     - if Doc 1 is redacted before Doc 2's names arrive, "Acme" keeps the placeholder it already used, and nothing leaks.
-   - The return type of `model_identifiers` is still a list of 2-tuples.
-10. **Round trip.**
-    - `from_saved` keeps modes.
-    - Old 3-tuple names load as `any_case`.
-    - `check()` after `from_saved` equals `check()` before.
-11. **Synthetic 5-page agreement.** The fixture is `tests/fixtures/redaction_agreement.txt`. It is invented, about 2,500 words, with numbered clauses ("1.1", "10.2"), defined terms, a signature block, file names, and accented and possessive names.
-
-    The fake model behaves like this:
-    - It plays the trial's mistakes: it labels "Commission", "Pacific Time", "US & Canada", "Internet", "His", "Employees" and the agency acronym as identifiers. Those that the new rules keep never reach it.
-    - It labels phrases that the fixture defines with `"…" means` or `("…")` as DEFINED_TERM. These include multi-word terms whose lowercase form is not in prose, such as "Severance Period" and "Effective Date".
-    - It also labels `("Acme")` DEFINED_TERM, so that D4 is exercised.
-    - It returns an unreadable answer for one phrase, which must count as PERSON.
-    - It labels every other unknown phrase PERSON.
-
-    The test asserts:
-    - no original identifier is left, including under `check()` and its NFC pass;
-    - every real party, person and place is redacted;
-    - every listed ordinary word and every DEFINED_TERM, except "Acme", is left as it is;
-    - one placeholder per entity.
-
-    A scratch script measures three counts against d852830 and after the change, and the report records them:
-    - replacements;
-    - distinct placeholders;
-    - ordinary words redacted.
-
-    The test pins the "after" numbers.
-
-The full suite (`.venv/bin/python -m unittest discover -s tests`) must pass.
-
-## Failure modes: what we might now miss, and the guards
-
-1. **Lowercase organisation or place names in prose.** "acme robotics" written all in lowercase, outside a file name, is no longer redacted when only the model found it.
-   - This is the trade-off the owner accepted on 2026-12-19: PERSON stays `any_case`, while ORGANISATION and PLACE use `capitalised`.
-   - Guards: matter-list names and model-found PERSON names stay case-insensitive, and file-like contexts stay case-insensitive.
-2. **Keep-list collisions.** A private name that is exactly a keep entry (a company whose whole name is "Commission") is not redacted unless it is on the matter list.
-   - Guards: whole-phrase matching only, and no given names on the list.
-3. **Sentence-start rule.** A single-word name is dropped if every capitalised use is at a sentence start and its lowercase form also appears as an ordinary word in the same document ("Rose." plus "rose").
-   - Guards: it is kept if any capitalised use is mid-sentence, after an honorific or after an initial, or if it is a matter-list token.
-4. **Defined terms.** A defined term whose lowercase form appears in prose as a whole word is kept without asking the model. A short name defined as `("Acme")` goes to the model. If the model does not label it an identifier, D4 still redacts it when it is the leading words of one or more found names.
-5. **Joined phrases.** Two capitalised names joined by one connector are still one candidate, as today: "Ángel Ruiz of Bellweather & Strand LLP", "Mireille Dupont and Zoë Ødegaard".
-   - If the model labels it an identifier, the whole phrase gets one placeholder. A separate mention elsewhere gets its own placeholder.
-   - Nothing leaks, but one person can have two placeholders. Noted for a separate list.
-6. **Short names with their own placeholder.** Each of these is still redacted, so nothing leaks:
-   - a short name redacted before its longer form arrived from a later document;
-   - a short name that matches two or more entities.
-7. **Separator edges.** Names now also match after `-` and `'`, and before `.`, `_` and digits. This redacts more: with "Ann" as a name, "Ann-Marie" becomes "[PERSON_1]-Marie". This is over-redaction, not a leak.
-   - CamelCase joins ("AcmeRobotics", "MireilleDupont") are still not matched. Noted for a separate list.
-8. **Combining marks** outside U+0300–U+036F (used by some scripts) are not treated as letters. Noted.
-9. **Gate parity.** Redaction and `check()` share `name_matches`, with no length floor for names, so the gate can never pass text that redaction would have changed. Tests 3, 4, 5 and 10 check this for each mode.
+1. **Lowercase organisation or place names in prose** are not redacted when only the model found them. The owner accepted this.
+2. **Keep-list collisions.** A private name that is exactly a keep entry is not redacted unless it is on the matter list.
+3. **Sentence-start rule.** A single-word name is dropped when it appears capitalised only at sentence starts and also appears lowercase elsewhere.
+4. **Defined terms** whose lowercase form is used in prose are kept without asking the model.
+5. **Joined phrases** can give one person two placeholders. *Resolved in G.*
+6. **Short names** that already have an emitted placeholder, or that match two entities, keep their own placeholder. They are still redacted.
+7. **Separator edges** cause some over-redaction. CamelCase joins were not matched. *Resolved in I.*
+8. **Combining marks outside U+0300–U+036F** were not treated as letters. *Resolved in J.*
+9. **Gate parity.** Redaction and the gate share `name_matches`.
 
 ## Follow-up: the owner's second round (2026-12-19)
 
-The first change (A–F) is on the branch. After the report, the owner decided:
+After the report, the owner decided:
 
-- **States are redacted by default.**
+- **States are redacted by default**: states, provinces and territories, by name and by code. Countries stay kept.
 - **Joined names must be fixed.** Placeholders are the keys the mapping agent indexes on, so one entity must have one placeholder.
-- The three items noted for a separate list are resolved here:
+- **Three items from the separate list are resolved here:**
   - names run together ("AcmeRobotics");
-  - accent marks outside U+0300–U+036F;
+  - combining marks outside U+0300–U+036F;
   - non-English street addresses.
+
+PERSON stays `any_case`, as decided earlier.
+
+### Step 0 for the second round, and how it is rolled out
+
+1. **Branch.**
+   - Confirm a clean tree on `redaction-rules`, at or after 14d7edc.
+   - `git log -1` records the base.
+   - Run the full suite and record that it is green. Report any failure before starting.
+2. **Callers.** `grep -rn` the repo for:
+   - `name_regex`, `name_matches`;
+   - `PATTERNS["ADDRESS"]` / `ADDRESS`;
+   - `is_suffix`, `CORPORATE_SUFFIXES`, `TIME_ZONES`;
+   - `MARKS`, `_MARKS`;
+   - `_words`, `used_in_lowercase`, `ordinary_word`;
+   - `CONNECTORS`;
+   - the `len(...) < 3` filters in `candidates` and `model_identifiers`.
+
+   Record each caller and what it relies on. In particular, `model_identifiers` and the pattern-value part of `check()` call `name_regex` directly and rely on its anchored edges. Section I keeps those edges.
+3. **Commits.** Only added commits; no history is rewritten.
+   - First, the failing tests (12–16), marked `expectedFailure`, each confirmed to fail on 14d7edc for the stated cause.
+   - Then one commit per section, G to K, removing the marks as each test passes.
+4. **Pipeline version.** `PIPELINE_VERSION` stays at 3. The branch has not merged, and no real matter has been mapped with it (Rollout). If Step 0 finds a local matter mapped with version 3 from this branch, report it to the owner and bump to 4 instead. That bump is still the only edit to `matters.py`.
+5. **Ready for review** when the full suite passes and the fixture's before/after counts are recorded in the report.
 
 ### Confirmed before designing
 
-Each item was reproduced on the branch (commit 14d7edc):
+Each item was reproduced on the branch at commit 14d7edc:
 
 - **States.**
-  - `rk.is_suffix` treats the codes "CO" (Colorado), "SA" (South Australia) and "NV" (Nevada) as company suffixes, so `add_names` drops a model-found "SA" or "CO".
+  - `rk.is_suffix` treats "CO" (Colorado), "SA" (South Australia) and "NV" (Nevada) as company suffixes, so `add_names` drops a model-found "SA" or "CO".
   - `TIME_ZONES` keeps "CT" (Connecticut) and "MT" (Montana).
-  - Full state names are not on the keep-list, and a model-found "Delaware" is redacted.
-- **Joined names.** In the synthetic agreement, "Ángel Ruiz of Bellweather & Strand LLP" is one name. Its leading words "Ángel Ruiz", found separately, share its placeholder through short-name linking (E), so the firm and the person are one entity. "State of Delaware" and "Delaware" get two placeholders.
-- **Run-together names.** "AcmeRobotics" and "MireilleDupont" are not matched. In "AcmeOffer.docx", "Acme" is not matched, because a letter follows it.
-- **Accent marks.** `MARKS` covers only U+0300–U+036F. A Devanagari vowel sign (category Mc) or a Hebrew point (Mn) inside a name breaks the word. Python's `\w` does not match combining marks.
+  - `candidates` and `model_identifiers` drop every phrase shorter than 3 characters, so a two-letter code ("NY", "SA") never reaches the model.
+  - A full state name is not kept, and a model-found "Delaware" is redacted.
+- **Joined names.** In the fixture, "Ángel Ruiz of Bellweather & Strand LLP" is one name. Short-name linking (E) gives "Ángel Ruiz" the same placeholder, so the firm and the person become one entity. "State of Delaware" and "Delaware" get two placeholders.
+- **Run-together names.**
+  - "AcmeRobotics" and "MireilleDupont" are not matched.
+  - In "AcmeOffer.docx", "Acme" is not matched, because a letter follows it.
+- **Combining marks.**
+  - `MARKS` covers only U+0300–U+036F. A mark outside it, such as U+1DC4 (combining macron-acute) or U+1AB0 (combining doubled circumflex accent), breaks a Latin word in `candidates`.
+  - A Devanagari vowel sign (category Mc) or a Hebrew point (Mn) inside a matter-listed name breaks the edge test, so the name is cut or missed.
+  - `_words` (`redact.py`), `used_in_lowercase` and `ordinary_word` (`name_classify.py`) use `\w` or letter classes without marks. Python's `\w` does not match combining marks.
 - **Addresses.** `ADDRESS` needs ASCII `[A-Z][a-z]+` words and an English street type after the name. It misses all of these:
   - "8 Rue Émile Zola";
   - "12 rue de la Paix, 75002 Paris";
+  - "12 rue d'Amsterdam";
   - "Calle Mayor 5";
   - "Via Roma 10";
   - "Hauptstraße 12";
@@ -449,109 +252,206 @@ Each item was reproduced on the branch (commit 14d7edc):
 
 ### G. Joined names (`Redactor`)
 
-A found name W is split when it is two names joined by a connector (`CONNECTORS`), and one side is a name in its own right:
+A found name W is split when it is two names joined by a splitting connector, and one side is a name in its own right.
 
-- **When W splits.** W's words are `left + connector + right`, and `left` or `right` (compared by `_words`) equals another entity's name. That entity can be a matter-list name, a model-found name, or a suffix-stripped base of either.
-- **What W becomes.** W is replaced by its two sides. A side equal to an existing name is that name.
+- **Splitting connectors.** `SPLIT_CONNECTORS = {"of", "and"}`, a new constant kept separate from `CONNECTORS`.
+  - `&` never splits: "Bellweather & Strand LLP" is one firm.
+  - Surname particles never split: `de`, `van`, `von`, `du`, `da`, `di`, `del`, `la`, `le`. So "Ludwig van Beethoven" and "Marie de Gaulle" stay whole.
+  - `the` and `for` never split ("Save the Children").
+- **How W is split.**
+  - Split W's original string on whitespace into tokens, keeping punctuation inside the tokens ("&", "Robotics," and "Inc." survive).
+  - A split point is a token that equals a splitting connector, ignoring case.
+  - The two sides are the original substrings on either side of that token, trimmed. They are compared with other names through `_words`, but the text kept is the original substring, never one rebuilt from `_words`.
+- **When W splits.** At least one side, compared by `_words`, equals another entity's name: a matter-list name, a model-found name, or a suffix-stripped base of either.
+- **What W becomes.**
+  - A side equal to an existing name *is* that name.
   - The other side becomes a new name. Its kind is PARTY if it has a company suffix; otherwise it takes W's kind.
   - A side on the keep-list, or a bare suffix, is dropped. For example, "State of Delaware", with "Delaware" found, leaves "State" in the text.
-  - Splitting repeats on the new side ("A of B and C").
+  - Splitting repeats on the new side ("A of B and C"), with each split point tried from left to right.
 - **What never splits.**
   - Matter-list names: the user typed them as one entity.
   - A W whose placeholder was already emitted: text already redacted must stay consistent.
-  - A W with no side that is a name elsewhere: one occurrence of "Ángel Ruiz of Bellweather & Strand LLP" stays one placeholder, which is consistent.
-- **Order.** Splitting runs before short-name linking, and linking never links across a connector. "Ángel Ruiz" is never linked into "Ángel Ruiz of …".
-- **Rebuild.** `add_names` now keeps the raw model-found pairs, and rebuilds the name list from:
+  - A W with no side that is a name elsewhere: a single occurrence of "Ángel Ruiz of Bellweather & Strand LLP" stays one placeholder, which is consistent.
+- **Order.** Splitting runs before short-name linking, and linking never links across a splitting connector. "Ángel Ruiz" is never linked into "Ángel Ruiz of …".
+- **Rebuild.** `add_names` now keeps the raw model-found pairs. It rebuilds the name list from:
   - the matter list;
   - names loaded by `from_saved`;
   - the found pairs.
 
-  Splitting and linking are recomputed on each rebuild. An alias whose placeholder has been emitted is **pinned** to the canonical it was emitted under. `redact_spans` records `key(alias) -> (kind, canonical)` on each replacement. So arrival order across documents never changes an emitted placeholder.
-- **Generic heads.** With splitting, "Bank of America" (with "America" found) becomes "Bank" plus "[PLACE_n]". "Bank" alone would otherwise become a capitalised-mode name. A small `GENERIC_ORG_HEADS` set on the keep-list keeps these heads: "Bank", "University", "College", "School", "Hospital", "Council", "City", "County", "Shire", "Province", "Republic", "Kingdom", "Ministry", "Office", "Institute", "Foundation", "Trust", "Society".
+  Splitting and linking are recomputed on each rebuild. An alias whose placeholder has been emitted is **pinned** to the canonical it was emitted under: `redact_spans` records `key(alias) -> (kind, canonical)` on each replacement. So arrival order across documents never changes an emitted placeholder.
+- **Generic heads.** With splitting, "Bank of America" (with "America" found) becomes "Bank" plus "[PLACE_n]". On its own, "Bank" would become a capitalised-mode name. A small `GENERIC_ORG_HEADS` set on the keep-list keeps these heads: "Bank", "University", "College", "School", "Hospital", "Council", "City", "County", "Shire", "Province", "Republic", "Kingdom", "Ministry", "Office", "Institute", "Foundation", "Trust", "Society".
   - "Trust" and "Foundation" alone are not private.
-  - "Carraway County" is never split, because it has no connector.
+  - "Carraway County" is never split, because it has no splitting connector.
 
-### H. States redacted by default (`redaction_keep.py`)
+### H. States redacted by default (`redaction_keep.py`, `name_classify.py`, `redact.py`)
 
-- **What is never kept.** State, province and territory names, and their postal codes, are never on the keep-list:
-  - US: 50 states + DC;
-  - Australia: 8 states and territories;
-  - Canada: 13 provinces and territories.
+- **New sets.**
+  - `STATE_NAMES`: US (50 states and DC), Australia (8 states and territories) and Canada (13 provinces and territories).
+  - `STATE_CODES`: their postal codes.
 
-  A test checks the keep-list against these lists, by name and code. Countries stay kept ("US & Canada", "Australia"), as decided earlier.
-- **Time zones.** Remove "CT" and "MT", which are also state codes. Keep the unambiguous forms: "PT", "ET", "CST", "MST", "Central Time", "Mountain Time"…
-- **Bare suffixes.** A bare-suffix phrase is dropped only for unambiguous suffixes:
-  - dropped: Inc, Incorporated, LLC, L.L.C., Ltd, Limited, Pty Ltd, Pty Limited, Corp, Corporation, PLC, LLP, GmbH;
-  - kept as possible names: two-letter forms that are also state or country codes or words (CO, SA, NV, AG, BV, NV, LP, PC, AB, KK, Oy).
+  Neither is ever kept. A test checks every keep set against both lists. Countries stay kept ("US & Canada", "Australia").
+- **Time zones.** Remove "CT" and "MT", which are also state codes. Keep the unambiguous forms: "PT", "ET", "CST", "MST", "Central Time", "Mountain Time" and so on.
+- **Bare suffixes.**
+  - Dropped as bare-suffix phrases: Inc, Incorporated, LLC, L.L.C., Ltd, Limited, Pty Ltd, Pty Limited, Corp, Corporation, PLC, LLP and GmbH.
+  - Not dropped, because they are also state or country codes or ordinary words: CO, SA, NV, AG, BV, LP, PC, AB, KK and Oy.
+  - These two-letter forms still join a company phrase ("Acme Robotics, SA" stays one name) and are still stripped to make the base alias.
+- **Two-letter codes reach the model.** The `len < 3` filters in `candidates` and `model_identifiers` gain one exception: an all-caps token in `STATE_CODES` becomes a single-token candidate when it is in an address context. That means either:
+  - it directly follows a comma and a capitalised word on the same line ("Springfield, IL"); or
+  - it is followed, on the same line, by a postcode (`[ \t]+\d{4,5}(?:-\d{4})?`), as in "NSW 2000" or "IL 62704".
 
-  Those two-letter forms still join a company phrase ("Acme Robotics, SA" stays one name), and are still stripped to make the base alias.
-- **Matching unchanged.** A model-found state is PLACE, so it uses `capitalised` mode: "Delaware" and "the State of Delaware" are redacted. A bare code is all caps, so it is capitalised.
+  When a code is followed by a postcode, `_phrases()` ends the current phrase before the code, so "Sydney NSW 2000" yields "Sydney" and "NSW" as separate candidates (and "Darwin NT 0800" yields "Darwin" and "NT").
 
-### I. Run-together names (`name_regex` / `name_matches`)
+  A code is not a candidate on a line that is mostly uppercase, such as a heading or "IN WITNESS WHEREOF". A code inside an address is also redacted by K, whatever the model says.
+- **Short all-caps names in `capitalised` mode (`name_matches`).** When the alias is all caps and has at most 3 letters ("IN", "ON", "CO", "NSW"), every matched letter must be uppercase, unless the match is in a file-like context. So:
+  - a found "IN" does not redact "In this Agreement";
+  - a found "ON" does not redact "On 1 January";
+  - a found "CO" does not redact "Co-founder".
 
-- **Inside a name.** Between the words of a multi-word alias, the separator may also be empty: `[\s_.\-]*`. So "AcmeRobotics", "Acme_Robotics" and "acmerobotics" all match "Acme Robotics".
-- **At the edges.** A letter may sit directly before or after the match only at a case change, a "camelCase" boundary:
-  - before: the previous character is lowercase and the match starts with an uppercase letter ("OfferAcme");
-  - after: the match ends in a lowercase letter and the next character is uppercase ("AcmeOffer").
+  `check()` uses the same rule through `name_matches`.
+- **Other matching unchanged.** A model-found state is PLACE, so it uses `capitalised` mode: "Delaware" and "the State of Delaware" are redacted.
 
-  The check is in Python, in `name_matches`, as for the capitalised mode. The regex itself has no letter edges.
-- **Overlaps.** `name_matches` scans with a lookahead, so a rejected match does not hide a valid match that overlaps it. After an accepted match it skips to the match's end.
-- **Gate parity.** `check()` uses the same `name_matches`, so it flags exactly these cases.
+### I. Run-together names (`name_matches`)
+
+`name_regex(alias)` is **unchanged**. It stays anchored, with whitespace matching `[\s_.\-]+`. It is still used directly by:
+
+- `model_identifiers`, to find known names inside candidates, so "Mark" does not split "Landmark Properties";
+- the pattern-value checks in `check()`.
+
+The run-together rules apply only inside `name_matches`, which redaction and the name checks in `check()` share.
+
+- **Core pattern.** A new private function, `_name_core(alias)`, builds an unanchored pattern, cached per alias.
+  - Between the words of a multi-word alias, the separator may also be empty: `[\s_.\-]*`.
+  - So "AcmeRobotics", "Acme_Robotics" and "acmerobotics" all match "Acme Robotics".
+  - Apostrophes and NFD expansions work as in A.
+- **Search loop.** `name_matches` calls `rx.search(text, pos)` in a loop. After a rejected match, `pos = m.start() + 1`; after an accepted match, `pos = m.end()`. So a rejected match never hides a valid match that overlaps it. This keeps CPython's literal-prefix optimisation, which a lookahead pattern would lose.
+- **Edge check, in Python.** A character is treated as a combining mark when `unicodedata.category(ch)[0] == "M"`, because `str.isalpha()` is false for marks.
+  - **After the match.** Let `n` be the next character.
+    - If `n` is a combining mark, reject: the mark belongs to the match's last letter, so "Zoe" does not match NFD "Zoe\u0308".
+    - If `n` is a letter, accept only at a case change: the last letter of the match (looking back past any marks at its end) is lowercase and `n` is uppercase ("AcmeOffer").
+    - Otherwise accept.
+  - **Before the match.** Let `p` be the previous character. If `p` is a combining mark, look back past all marks to the base character `b`; otherwise `b = p`.
+    - If `b` is a letter, accept only when `b` is lowercase and the first matched letter is uppercase. So NFD "Cafe\u0301Acme" matches "Acme", because the base before the mark is "e".
+    - If `p` was a mark on a base that is not a letter, reject.
+    - Otherwise accept.
+  - Mode checks (A, plus the short all-caps rule in H) then run on the accepted span.
+- **Gate parity.** `check()` names go through the same `name_matches`, so the gate flags exactly these cases.
 - **Over-redaction accepted.** A listed "Mark" inside "BookMark", or "Donald" inside "McDonald", is redacted. This is over-redaction, not a leak.
 
 ### J. Combining marks in every script
 
-- **One shared set.** `name_classify.MARKS` becomes a character class built once at import from `unicodedata`: every code point in categories Mn, Mc and Me, compressed into ranges. It takes about 0.15 s, once per process.
+- **One shared set.** `name_classify.MARKS` becomes a character class built once at import from `unicodedata`: every code point in categories Mn, Mc and Me, compressed into ranges. This takes about 0.15 s, once per process.
   - `redact.py` imports it, replacing its own `_MARKS`.
-  - Letters are `[^\W\d_]`, plus this class, in both modules.
-- **Not fixed: scripts without case.** Arabic, Hebrew, Devanagari, Chinese and Japanese have no capital letters, so `candidates` never flags names in those scripts. Only the matter list redacts them. Finding names in caseless scripts needs a different finder (for example, a model pass over whole sentences) and is out of scope. The report must say this plainly.
+  - Letters are `[^\W\d_]` plus this class, in both modules.
+- **Every word helper uses it.** That covers:
+  - the word scanner in `candidates`;
+  - the anchored edges of `name_regex`;
+  - `_words` in `redact.py`;
+  - `used_in_lowercase` and `ordinary_word` in `name_classify.py`.
+
+  So a word with a mark is one word everywhere: in comparisons, in sentence-start checks and in edges.
+- **Not fixed: scripts without case.** Arabic, Hebrew, Devanagari, Chinese and Japanese have no capital letters, so `candidates` never flags names written in them. Only the matter list redacts such names. Finding them needs a different finder, such as a model pass over whole sentences, which is out of scope. The report says this plainly.
 
 ### K. International street addresses (`PATTERNS["ADDRESS"]`)
 
-`ADDRESS` becomes an alternation. A street word is any Unicode letter word (`[^\W\d_]` plus `MARKS`, with `'`, `’`, `-` and `.`).
+`ADDRESS` becomes an alternation, compiled with `re.X`. These rules apply to every form:
 
-1. **English type after the name**, as today, with Unicode street words: "8 Gölçük Street", "8 Rue Émile Zola Street".
+- **Spacing.** Words are separated by horizontal whitespace, `[ \t]+`, never by a line break.
+- **Name words.** `NAME`: an uppercase letter (checked through the `CAPWORD` class below), then letters, marks, `'`, `’` and `-`. There is no `.` inside a name word, so a match never crosses a sentence end.
+  - `CAPWORD` is built like `MARKS`: one class of every letter in Unicode categories Lu and Lt, built once at import.
+- **Abbreviations.** A `.` is allowed only in an explicit street abbreviation (`St.`, `Av.`, `Bd.`, `Str.`).
+- **Particles.** `PARTICLE` is a lowercase particle (`de`, `del`, `de la`, `du`, `des`, `la`, `le`, `les`, `da`, `di`, `della`, `dos`, `das`, `do`, `van`, `der`) or an elided `[dl]['’]` with either apostrophe ("d'Amsterdam", "l’Église").
+
+The forms:
+
+1. **English type after the name**, as today, but with Unicode `NAME` words: "8 Gölçük Street", "14 Ødegaard Road".
 2. **Type before the name, after a house number** (French, Spanish, Italian, Portuguese, Dutch):
-   - form: `\d+[A-Za-z]?(?:\s?(?:bis|ter))?,?\s+TYPE\s+(PARTICLE\s+|d’|l’)*WORD(\s+WORD){0,3}`;
-   - TYPE, case-insensitive: rue, avenue, av., boulevard, bd, chemin, allée, impasse, place, quai, route, calle, avenida, paseo, camino, carrera, via, viale, piazza, corso, vicolo, largo, rua, travessa, praça, plaza, laan, straat;
-   - PARTICLE: de, del, de la, du, des, la, le, les, da, di, della, dos, das, do, van, der.
-3. **Type before the name, number after** (Spanish, Italian, Portuguese, German written apart):
-   - form: `TYPE\s+(PARTICLE\s+)*WORD(\s+WORD){0,3},?\s*(?:n[º°o.]\s*)?\d+[A-Za-z]?`;
-   - here TYPE must be capitalised as written (Calle, Via, Rua, Avenida, Piazza, Plaza, Straße), so prose like "via email" does not match.
-4. **German and Dutch compounds:** `WORD(?:straße|strasse|str\.|weg|gasse|platz|allee|ring|damm|ufer|steig|straat|laan|gracht)\s+\d+[A-Za-z]?`.
-5. **Optional European postcode and city** after forms 2–4: `,?\s*\d{4,5}\s+WORD(\s+WORD)?`.
 
-`check()` runs `PATTERNS` too, so any address left in outgoing text blocks sending. A wider pattern is the safe direction: a false match is redacted, and it cannot block, because redaction replaces every match before the gate runs.
+   ```
+   \d+[A-Za-z]?(?:[ \t]?(?:bis|ter))?,?[ \t]+TYPE[ \t]+
+   (?:PARTICLE[ \t]*)*NAME(?:[ \t]+(?:PARTICLE[ \t]*)*NAME){0,3}
+   ```
+
+   - TYPE is case-insensitive: rue, avenue, av., boulevard, bd, chemin, allée, impasse, place, quai, route, calle, avenida, paseo, camino, carrera, via, viale, piazza, corso, vicolo, largo, rua, travessa, praça, plaza, laan, straat.
+   - Each name word after TYPE must start with an uppercase letter. So "10 place orders" does not match, and in "8 Rue Émile Zola is the office." the match stops at "Zola".
+3. **Type before the name, number after** (Spanish, Italian, Portuguese, German written apart):
+
+   ```
+   TYPE_CAP[ \t]+(?:PARTICLE[ \t]*)*NAME(?:[ \t]+(?:PARTICLE[ \t]*)*NAME){0,3}
+   ,?[ \t]*(?:n[º°o.][ \t]*)?\d+[A-Za-z]?
+   ```
+
+   - TYPE_CAP must be capitalised as written: Calle, Via, Rua, Avenida, Piazza, Plaza, Straße.
+   - The name words must start with an uppercase letter, so "Via email on 5 May" does not match.
+4. **German and Dutch compounds:**
+
+   ```
+   CAPWORD[MARKS]*(?:[^\W\d_][MARKS]*){2,}(?:straße|strasse|str\.|weg|gasse|platz|allee|damm|ufer|steig|straat|laan|gracht)
+   [ \t]+\d+[A-Za-z]?
+   ```
+
+   - The word must start with an uppercase letter and have at least 3 letters before the suffix. Combining marks may follow any letter, so NFD spellings ("Ko\u0308nigsallee 4") match like NFC ones.
+   - `ring` is not a suffix, so "During 2025", "covering 10", "expiring 31" and "requiring 30" do not match.
+5. **Optional European postcode and city** after forms 2–4: `,?[ \t]*\d{4,5}[ \t]+NAME(?:[ \t]+NAME)?`.
+
+`check()` runs `PATTERNS` too, so any address left in outgoing text blocks sending. A false match is safe: it is redacted, and it cannot block sending, because redaction replaces every match before the gate runs.
 
 ### Tests (added to `tests/test_redaction_rules.py`)
 
 12. **States.**
-    - No US, Australian or Canadian state, province or territory name or code is kept by the keep-list.
-    - A model-found "SA", "CO", "NV", "CT" or "Delaware" is redacted, and `check()` flags it if left.
+    - No US, Australian or Canadian state, province or territory name or code is kept by any keep set.
+    - Through `model_identifiers` with a fake model, "Springfield, IL 62704" and "Sydney NSW 2000" send "IL" and "NSW" to the model, and "Sydney" is sent as its own candidate, not as "Sydney NSW".
+    - A model-found "SA", "CO", "NV", "CT" or "Delaware" is redacted, and `check()` flags any of them left in the text.
+    - (guard) With "IN", "ON" and "CO" found as PLACE: "In this Agreement", "On 1 January" and "Co-founder" are not redacted, and `check()` does not flag them.
+    - (guard) "IN WITNESS WHEREOF" on its own line does not make "IN" a candidate.
     - "Acme Robotics, SA" is still one entity.
 13. **Joined names.**
-    - In the fixture, "Ángel Ruiz" and "Bellweather & Strand LLP" get separate placeholders, and every mention of each uses one placeholder.
+    - In the fixture, "Ángel Ruiz" and "Bellweather & Strand LLP" get separate placeholders, and every mention of each uses that one placeholder.
     - "State of Delaware" becomes "State of [PLACE_n]", with Delaware's placeholder.
     - Two people joined by "and" split when either is found alone.
+    - (guard) These do not split:
+      - "Ludwig van Beethoven", with "Beethoven" found alone;
+      - "Bellweather & Strand LLP", with "Bellweather" found alone;
+      - "Save the Children".
     - A single occurrence with no side found alone stays whole.
     - A matter-list name is never split.
     - An already-emitted joined name stays whole.
     - "Bank of America", with "America" found: "Bank" is not redacted.
-    - The fixture's pinned count becomes 9 placeholders.
+    - The fixture's pinned count stays at **10 distinct placeholders**: Acme, Mireille Gölçük, Zoë D'Arcy-Ångström, Jörg Müller-Öztürk, Ángel Ruiz, Bellweather & Strand LLP, Port Wenlow, Carraway County, Delaware, and Director of People. Splitting adds Ángel Ruiz as a separate entity, and merging "State of Delaware" into Delaware removes one. The test lists these entities and its comment matches.
 14. **Run-together names.**
-    - "AcmeRobotics", "acmerobotics.pdf", "OfferAcmeRobotics.docx" and "MireilleDupont" are redacted, and `check()` flags each.
-    - (guard) "Acmeville" and "Annual" are still not matched.
-15. **Combining marks.** A name with a Devanagari vowel sign, or a Hebrew point, inside a word (invented, matter-listed) is redacted whole, in NFC and NFD, and its candidate is not cut. Example: a Latin name with U+0331, which lies outside U+0300–U+036F.
+    - "AcmeRobotics", "acmerobotics.pdf", "OfferAcmeRobotics.docx" and "MireilleDupont" are redacted, and `check()` flags each of them when left.
+    - NFD "Cafe\u0301AcmeRobotics" is redacted.
+    - (guard) These are not matched: "Acmeville", "Annual", and "Zoe" in NFD "Zoe\u0308".
+    - (guard) With "Mark" known, `model_identifiers` still sends "Landmark Properties" to the model whole. This checks that `name_regex` keeps its anchored edges.
+15. **Combining marks.**
+    - **Latin, via `candidates`.** A capitalised invented name containing U+1DC4 or U+1AB0 (both outside U+0300–U+036F) is one candidate, not cut. It is redacted whole, in NFC and NFD, and `_words` and `ordinary_word` treat it as one word.
+    - **Devanagari and Hebrew, via the matter list and `check()`.** An invented matter-listed name with a Devanagari vowel sign, or one with a Hebrew point, is redacted whole. `check()` flags it if left. `candidates` is not expected to find these names (J).
 16. **Addresses.**
-    - Each example above is redacted whole, with no number, street word or postcode left.
-    - (guard) "via email on 5 May", "Calle" alone in prose, and "Street" alone are not addresses.
+    - Each example above is redacted whole, with no number, street word or postcode left: "8 Rue Émile Zola", "12 rue de la Paix, 75002 Paris", "12 rue d'Amsterdam", "Calle Mayor 5", "Via Roma 10", "Hauptstraße 12" and "Königsallee 4", and "Königsallee 4" in NFD.
+    - (guard) In "8 Rue Émile Zola is the office.", only "8 Rue Émile Zola" is matched.
+    - (guard) In "8 Rue Émile Zola. Notices go …", the match stops before the period.
+    - (guard) None of these are addresses: "Via email on 5 May", "via email", "During 2025", "covering 10 days", "10 place orders", "Calle" alone in prose, and "Street" alone.
+    - (guard) An address split across two lines is not joined into one match.
+
+The full suite (`.venv/bin/python -m unittest discover -s tests`) must pass.
 
 ### Failure modes added
 
-- **Splitting.** A joined phrase that really is one entity ("Bank of America") is split when a side is found alone. The other side keeps the shared placeholder, and the head word stays visible. No name leaks.
+- **Splitting.**
+  - A joined phrase that really is one entity ("Bank of America", "Smith and Sons Pty Ltd") is split when one side is found alone. The other side gets its own placeholder, and a generic head word stays visible. No name leaks.
+  - Phrases joined by `&`, `the`, `for` or a surname particle are never split. Two names joined that way (for example "Ruiz & Dupont") keep one placeholder for the pair. Each name found alone elsewhere gets its own placeholder.
+- **Two-letter codes.**
+  - A code used outside an address context ("ships to NY") is not sent to the model.
+  - Once a code is found, every all-caps use of it is redacted, including in headings ("IN WITNESS" becomes "[PLACE_n] WITNESS"). This is over-redaction, not a leak.
 - **Case changes inside words.** camelCase matching over-redacts names inside product words ("BookMark").
-- **Caseless scripts** are not found by `candidates` (J); only the matter list protects them.
-- **Address forms not covered:** Japanese, Chinese and Korean address order, PO boxes, and street names without a type word are not covered. The model, and the matter list, still catch named places.
+- **Caseless scripts** are not found by `candidates` (J). Only the matter list protects them.
+- **Addresses not covered:**
+  - Japanese, Chinese and Korean address order;
+  - PO boxes;
+  - street names without a type word;
+  - a street name that starts with a lowercase word other than a listed particle;
+  - addresses split across lines.
+
+  The model and the matter list still catch named places.
 
 ## Out of scope
 
