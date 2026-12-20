@@ -1303,7 +1303,7 @@ def apply_ops(ops: list[dict], ents: list[dict], never: list[str], found: list, 
     model's findings. Returns (entities, never, found, kept-terms-the-model-never-reported)."""
     ents = [{"name": e["name"], "kind": e["kind"], "aliases": list(e.get("aliases", []))} for e in ents]
     never, found, unkept = list(never), [tuple(x) for x in found], []
-    kind_of = {_norm_term(a): k for a, k, _c in (tuple(n) for n in names)}
+    kind_of = {_norm_term(a): k for a, k, *_ in (tuple(n) for n in names)}
 
     def refuse_protected(*terms: str) -> None:
         for t in terms:
