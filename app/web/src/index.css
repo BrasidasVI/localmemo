@@ -4,8 +4,7 @@
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
 @import "@fontsource-variable/newsreader";
-@import "@fontsource/libre-baskerville/400.css";
-@import "@fontsource/libre-baskerville/700.css";
+@import "@fontsource/ibm-plex-serif/500.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -13,6 +12,7 @@
   --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Newsreader Variable", Georgia, Cambria, "Times New Roman", serif;
   --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-wordmark: "IBM Plex Serif", Georgia, serif;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);

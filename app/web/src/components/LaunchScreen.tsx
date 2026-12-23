@@ -21,7 +21,7 @@ export function LaunchScreen({ onWorkspace, onDemo, onSetup }: LaunchScreenProps
       <div className="flex w-full max-w-[640px] flex-col gap-8">
         <div className="flex flex-col items-center gap-3 text-center">
           <LocalMemoLogo className="size-9 text-foreground" />
-          <h1 className="font-serif text-3xl font-medium tracking-tight">
+          <h1 className="font-wordmark text-3xl font-medium tracking-[-0.01em]">
             LocalMemo
           </h1>
           <p className="max-w-[460px] text-sm text-muted-foreground">

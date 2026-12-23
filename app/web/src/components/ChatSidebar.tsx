@@ -115,11 +115,7 @@ export function ChatSidebar({
         >
           <LocalMemoLogo className="size-5 shrink-0 text-sidebar-foreground" />
           <span
-            style={{
-              fontFamily: '"Libre Baskerville", Georgia, serif',
-              fontSize: "0.836rem",
-            }}
-            className="font-medium tracking-tight text-sidebar-foreground"
+            className="font-wordmark text-[1.03rem] font-medium tracking-[-0.01em] text-sidebar-foreground"
           >
             LocalMemo
           </span>
