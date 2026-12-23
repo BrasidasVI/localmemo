@@ -100,7 +100,7 @@ export function App() {
   } = useMattersStore(scope === "workspace");
 
   const [viewingMatterId, setViewingMatterId] = React.useState<string | null>(
-    null
+    () => parseHash(window.location.hash).matter ?? null
   );
   const [composerMatterId, setComposerMatterId] = React.useState<string | null>(
     null
@@ -172,7 +172,10 @@ export function App() {
   });
 
   // Switching scope, by any route, leaves no matter view, composer or dialog behind.
+  const prevScopeRef = React.useRef<Scope>(scope);
   React.useEffect(() => {
+    if (prevScopeRef.current === scope) return;
+    prevScopeRef.current = scope;
     setViewingMatterId(null);
     setComposerMatterId(null);
     setMatterDialogOpen(false);
@@ -200,8 +203,9 @@ export function App() {
 
   React.useEffect(() => {
     const onHashChange = () => {
-      setViewingMatterId(null);
-      setRoute(parseHash(window.location.hash));
+      const next = parseHash(window.location.hash);
+      setViewingMatterId(next.matter ?? null);
+      setRoute(next);
     };
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
@@ -323,13 +327,34 @@ export function App() {
     [updateRoute]
   );
 
-  const handleSelectMatter = React.useCallback((matter: Matter) => {
-    setViewingMatterId(matter.id);
-  }, []);
+  const openMatterRoute = React.useCallback(
+    (id: string) => {
+      setViewingMatterId(id);
+      updateRoute(() => ({
+        scope: "workspace",
+        mode: "replay",
+        item: null,
+        tab: null,
+        src: null,
+        matter: id,
+      }));
+    },
+    [updateRoute]
+  );
 
-  const handleOpenMatterById = React.useCallback((id: string) => {
-    setViewingMatterId(id);
-  }, []);
+  const handleSelectMatter = React.useCallback(
+    (matter: Matter) => {
+      openMatterRoute(matter.id);
+    },
+    [openMatterRoute]
+  );
+
+  const handleOpenMatterById = React.useCallback(
+    (id: string) => {
+      openMatterRoute(id);
+    },
+    [openMatterRoute]
+  );
 
   const handleStartResearchInMatter = React.useCallback(
     (matter: Matter) => {
@@ -361,22 +386,34 @@ export function App() {
         matterNumber: input.matterNumber,
       });
       // A new matter is not mapped yet, so it is not offered in the composer.
-      setViewingMatterId(created.id);
+      openMatterRoute(created.id);
       if (input.files.length > 0) {
         reportUploads(await addFiles(created.id, input.files, onUploaded));
       }
       return created;
     },
-    [createMatter, addFiles]
+    [createMatter, addFiles, openMatterRoute]
   );
 
   const handleDeleteMatter = React.useCallback(
     async (matterId: string) => {
       await deleteMatter(matterId);
-      setViewingMatterId((cur) => (cur === matterId ? null : cur));
+      setViewingMatterId((cur) => {
+        if (cur === matterId) {
+          updateRoute(() => ({
+            scope: "workspace",
+            mode: "ask",
+            item: null,
+            tab: null,
+            src: null,
+          }));
+          return null;
+        }
+        return cur;
+      });
       setComposerMatterId((cur) => (cur === matterId ? null : cur));
     },
-    [deleteMatter]
+    [deleteMatter, updateRoute]
   );
 
   const handleInspectorViewChange = React.useCallback(

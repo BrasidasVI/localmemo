@@ -25,6 +25,7 @@ export interface HashState {
   item: SelectedItemRef | null;
   tab: string | null;
   src: string | null;
+  matter?: string | null;
 }
 
 function decode(s: string): string {
@@ -57,6 +58,11 @@ export function parseHash(rawHash: string): HashState {
   }
   if (flags.has("settings")) return { scope, mode: "settings", ...none };
 
+  const matterParam = params.get("matter");
+  if (matterParam && scope === "workspace") {
+    return { scope, mode: "replay", ...none, matter: decode(matterParam) };
+  }
+
   const itemParam = params.get("item");
   if (itemParam) {
     const parts = itemParam.split("/");
@@ -81,6 +87,7 @@ export function buildHash(state: HashState): string {
   const demo = state.scope === "demo";
   if (state.mode === "ask") return demo ? "#scope=demo" : "#ask";
   if (state.mode === "settings") return demo ? "#settings&scope=demo" : "#settings";
+  if (state.matter && !demo) return `#matter=${encodeURIComponent(state.matter)}`;
   if (!state.item) return demo ? "#scope=demo" : "";
   const { run, model, id } = state.item;
   let out = `#${demo ? "scope=demo&" : ""}item=${run}/${model}/${encodeURIComponent(id)}`;

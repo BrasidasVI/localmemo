@@ -77,3 +77,10 @@ test("demo settings and the ask coercion", () => {
   assert.deepEqual(parseHash("#scope=demo&ask"), { scope: "demo", mode: "replay", ...none });
   assert.equal(buildHash({ scope: "demo", mode: "ask", ...none }), "#scope=demo");
 });
+
+test("matter routes round trip in workspace", () => {
+  const s = { scope: "workspace", mode: "replay", ...none, matter: "acme corp/1" };
+  const h = buildHash(s);
+  assert.equal(h, "#matter=acme%20corp%2F1");
+  assert.deepEqual(parseHash(h), s);
+});
