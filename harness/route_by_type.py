@@ -3,10 +3,12 @@
 
 A message is split into its questions first. The model only picks a type from TYPES; ROUTES maps each type to
 "code" (harness/rank_sections.py), "model" (harness/memo_pipeline.py) or "ask" (the user is asked to be more
-specific; the message's other questions still go ahead). Each question is typed with the whole message as
-background, so "Is that right?" is not mistaken for a vague question. A question that may have one answer
+specific; the message's other questions still go ahead). A question with hardly any words of its own, such as
+"Is that right?", is typed with the whole message as background, and only then may it be called unclear. A question that may have one answer
 or several counts as a list, and so does an unreadable reply: a slow answer beats a missing item."""
 from __future__ import annotations
+
+import re
 
 import run_branches as rb
 
@@ -53,14 +55,20 @@ TYPE = """Types:
 How to choose:
 - If it can be answered yes or no, choose yes_no, even when the reasons are long or it says "any", "all" or "every".
 - If you cannot tell whether there is one answer or several, choose possibly_several, not one_thing.
-- You have not seen the documents, and not knowing the answer never makes a question unclear. "When does the lease end?" is clear. Choose unclear only when the question itself does not say what it is about.
-{background}
-Question to sort:
+
+Question:
 {question}
 
 Return JSON only: {{"type": "one of: {names}"}}"""
+# Only for a question with almost no words of its own: the "unclear" type and the whole message are added.
+# Offering "unclear" for every question made the model worse at spotting lists.
+THIN_WORDS = 2
+THIN = """{background}
+Choose unclear only if nothing here says what the question is about. Not knowing the answer, or not having seen the document, does not make it unclear.
+
+Return JSON only"""
 BACKGROUND = """
-The question is part of this message. Use the message only to see what words like "that" or "it" mean:
+The person's whole message, for background. Words like "it", "that" and "they" in the question refer to things in it:
 {message}
 """
 ASK = ("I couldn't tell what \"{question}\" refers to. Try naming the person, document or event, for example: "
@@ -74,14 +82,23 @@ def split(model: "rb.Model", message: str) -> list[str]:
     return out if len(out) > 1 else [message.strip()]
 
 
+def thin(question: str) -> bool:
+    """Two or fewer words that say anything: "Can they do that?", "Is it valid?"."""
+    return len({w for w in re.findall(r"[a-z]+", question.lower()) if len(w) > 2 and w not in rb.STOP}) <= THIN_WORDS
+
+
 def classify(model: "rb.Model", question: str, message: str = "") -> dict:
     """{"type", "ok"}. `message` is the whole message when the question was split out of one."""
-    types = "\n".join(f"- {name}: {d}. Examples: {' / '.join(ex)}" for name, (_, d, ex) in TYPES.items())
-    prompt = TYPE.format(types=types, question=question.strip(), names=", ".join(TYPES),
-                         background=BACKGROUND.format(message=message.strip()) if message else "")
-    obj = rb.strip_json(model.chat(TYPE_SYSTEM, prompt, json_mode=True, max_tokens=40))
+    offer, prompt = {k: v for k, v in TYPES.items() if k != "unclear"}, TYPE
+    if thin(question):
+        offer = TYPES
+        background = BACKGROUND.format(message=message.strip().replace("{", "(").replace("}", ")")) if message else ""
+        prompt = TYPE.replace("\nReturn JSON only", THIN.format(background=background), 1)
+    types = "\n".join(f"- {name}: {d}. Examples: {' / '.join(ex)}" for name, (_, d, ex) in offer.items())
+    obj = rb.strip_json(model.chat(TYPE_SYSTEM, prompt.format(types=types, question=question.strip(), names=", ".join(offer)),
+                                   json_mode=True, max_tokens=40))
     kind = str(obj.get("type") or "").strip().lower()
-    return {"type": kind if kind in TYPES else UNSURE, "ok": kind in TYPES}
+    return {"type": kind if kind in offer else UNSURE, "ok": kind in offer}
 
 
 def route(model: "rb.Model", message: str) -> list[dict]:
