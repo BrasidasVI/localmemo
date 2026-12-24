@@ -12,6 +12,7 @@ Question sets, writer prompts, and quote-verification audits used to test LocalM
 | `research_gold.json` | The sections each question's memo must show, split into tuning (`dev`) and `test` questions. |
 | `compare_research.py` | Scores the code-only ranker against `research_gold.json`. |
 | `run_routed.py` | Runs the app's whole path (split, type, route, memo) on the 18 test questions and saves each memo, for comparing with the model-only memos. |
+| `score_routed.py` | Compares two folders of memos on the 18 test questions: required sections quoted, and deciding words quoted (`routed_key_phrases.json`, chosen before any routed memo was read). |
 | `research_compare_results.md` | Local model vs code only vs code + embeddings, 24 Dec 2026. |
 | `route_questions.json` | 68 questions labelled ordinary or list, for the router. |
 | `test_routing.py` | Scores the router on them. On 24 Dec 2026 qwen3.5:4b got 46 of 48 test questions right. |
