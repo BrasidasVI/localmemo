@@ -39,11 +39,21 @@ class Route(Store):
             self.assertEqual((got["type"], got["ok"]), ("ordinary", False))
 
     def test_type_table_decides_and_unreadable_goes_to_the_model(self):
-        self.assertEqual(set(rt.ROUTES.values()), {"code", "model"})
+        self.assertEqual(set(rt.ROUTES.values()), {"code", "model", "ask"})
         for name, want in rt.ROUTES.items():
+            if name == "unclear":
+                continue
             got = rt.route(Scripted(json.dumps({"type": name})), "How much is it?")
             self.assertEqual([(p["question"], p["route"]) for p in got], [("How much is it?", want)])
         self.assertEqual(rt.route(Scripted("no idea"), "q")[0]["route"], "model")
+
+    def test_unclear_only_for_a_whole_message_with_no_subject(self):
+        unclear = Scripted('{"type": "unclear"}')
+        got = rt.route(unclear, "Can they do that?")[0]
+        self.assertEqual(got["route"], "ask")
+        self.assertIn("Can they do that?", got["say"])
+        self.assertEqual(rt.classify(unclear, "Can the landlord keep the deposit?")["type"], rt.UNSURE)
+        self.assertEqual(rt.classify(unclear, "Can they do that?", "They kept {my} pay. Can they do that?")["type"], rt.UNSURE)
 
 
 if __name__ == "__main__":
