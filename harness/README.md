@@ -38,6 +38,7 @@ The AI-reader simulation used to evaluate the memos (reader loop, graders, promp
 | Module | Role |
 |---|---|
 | `rank_sections.py` | Ranks sections for a question with arithmetic only: Savant's chains first, then word matching, Savant's topics and map links. Not used by the app yet. |
+| `route_question.py` | Decides how to research a question: stop if the map is out of date, else the local model sorts it as ordinary (code) or list (model). Decides only. Not used by the app yet. |
 | `embed.py` | Optional meaning scores for `rank_sections.py` from a small embedding model in Ollama. Needs numpy, which `requirements.txt` does not install. |
 
 ## Shared Utilities & Test Doubles
