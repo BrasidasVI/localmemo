@@ -2,7 +2,9 @@
 """Third router under test: the local model names the type of question, Python decides who works on it.
 
 A message is split into its questions first. The model only picks a type from TYPES; ROUTES maps each type to
-"code" (harness/rank_sections.py) or "model" (harness/memo_pipeline.py). A question that may have one answer
+"code" (harness/rank_sections.py), "model" (harness/memo_pipeline.py) or "ask" (the user is asked to be more
+specific; the message's other questions still go ahead). Each question is typed with the whole message as
+background, so "Is that right?" is not mistaken for a vague question. A question that may have one answer
 or several counts as a list, and so does an unreadable reply: a slow answer beats a missing item."""
 from __future__ import annotations
 
@@ -24,6 +26,9 @@ TYPES = {
                       ["List the tenant's duties.", "How many warnings were sent?"]),
     "summary": ("model", "asks to summarize, or to compare whole documents or drafts",
                 ["Summarize the emails about the refund.", "What changed between the two versions?"]),
+    "unclear": ("ask", "nobody could tell what the person wants to know, even with the background: it points to "
+                       "\"it\", \"that\" or \"they\" and nothing says what that is, or it names no subject at all",
+                ["Can they do that?", "What about the other one?"]),
 }
 ROUTES = {name: t[0] for name, t in TYPES.items()}
 UNSURE = "possibly_several"
@@ -48,11 +53,18 @@ TYPE = """Types:
 How to choose:
 - If it can be answered yes or no, choose yes_no, even when the reasons are long or it says "any", "all" or "every".
 - If you cannot tell whether there is one answer or several, choose possibly_several, not one_thing.
-
-Question:
+- You have not seen the documents, and not knowing the answer never makes a question unclear. "When does the lease end?" is clear. Choose unclear only when the question itself does not say what it is about.
+{background}
+Question to sort:
 {question}
 
 Return JSON only: {{"type": "one of: {names}"}}"""
+BACKGROUND = """
+The question is part of this message. Use the message only to see what words like "that" or "it" mean:
+{message}
+"""
+ASK = ("I couldn't tell what \"{question}\" refers to. Try naming the person, document or event, for example: "
+       "\"Can the landlord keep my deposit if I leave early?\"")
 
 
 def split(model: "rb.Model", message: str) -> list[str]:
@@ -62,19 +74,27 @@ def split(model: "rb.Model", message: str) -> list[str]:
     return out if len(out) > 1 else [message.strip()]
 
 
-def classify(model: "rb.Model", question: str) -> dict:
-    """{"type", "ok"}"""
+def classify(model: "rb.Model", question: str, message: str = "") -> dict:
+    """{"type", "ok"}. `message` is the whole message when the question was split out of one."""
     types = "\n".join(f"- {name}: {d}. Examples: {' / '.join(ex)}" for name, (_, d, ex) in TYPES.items())
-    prompt = TYPE.format(types=types, question=question.strip(), names=", ".join(TYPES))
+    prompt = TYPE.format(types=types, question=question.strip(), names=", ".join(TYPES),
+                         background=BACKGROUND.format(message=message.strip()) if message else "")
     obj = rb.strip_json(model.chat(TYPE_SYSTEM, prompt, json_mode=True, max_tokens=40))
     kind = str(obj.get("type") or "").strip().lower()
     return {"type": kind if kind in TYPES else UNSURE, "ok": kind in TYPES}
 
 
 def route(model: "rb.Model", message: str) -> list[dict]:
-    """[{question, type, ok, route}]. The map check stays in route_question.route."""
+    """[{question, type, ok, route, background?, say?}]. The map check stays in route_question.route.
+    `background` is the whole message, for whoever researches the question; `say` is shown to the user."""
+    questions = split(model, message)
     out = []
-    for q in split(model, message):
-        got = classify(model, q)
-        out.append({"question": q, **got, "route": ROUTES[got["type"]]})
+    for q in questions:
+        got = classify(model, q, message if len(questions) > 1 else "")
+        r = {"question": q, **got, "route": ROUTES[got["type"]]}
+        if len(questions) > 1:
+            r["background"] = message.strip()
+        if r["route"] == "ask":
+            r["say"] = ASK.format(question=q)
+        out.append(r)
     return out
