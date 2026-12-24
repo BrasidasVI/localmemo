@@ -16,6 +16,8 @@ Question sets, writer prompts, and quote-verification audits used to test LocalM
 | `test_routing.py` | Scores the router on them. On 24 Dec 2026 qwen3.5:4b got 46 of 48 test questions right. |
 | `route_answer_questions.json` | 28 single and 12 compound questions labelled by the kind of answer they need. |
 | `test_routing_by_answer.py` | Compares the two routers. On 24 Dec 2026, on the 28 single questions: first router 26, pretend answers 19. Splitting found the right number of questions in 11 of 12 compound messages. |
+| `route_type_questions.json` | 50 single and 12 compound questions labelled for the type router. |
+| `test_routing_by_type.py` | Scores the type router. On 24 Dec 2026, on the 50 new questions: 24 of 24 for code and 24 of 26 for the model (first router: 24 and 21). |
 | `writer_prompts.json` | Prompts used to generate the cross-model question set. |
 | `fresh_writer_prompts.json` | Prompts used to generate the fresh post-pipeline question set. |
 | `_sample_question_format.json` | Schema template for structured evaluation questions and answer keys. |

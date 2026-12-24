@@ -40,6 +40,7 @@ The AI-reader simulation used to evaluate the memos (reader loop, graders, promp
 | `rank_sections.py` | Ranks sections for a question with arithmetic only: Savant's chains first, then word matching, Savant's topics and map links. Not used by the app yet. |
 | `route_question.py` | Decides how to research a question: stop if the map is out of date, else the local model sorts it as ordinary (code) or list (model). Decides only. Not used by the app yet. |
 | `route_by_answer.py` | Second router under test: splits a message into its questions, drafts a pretend yes/no, fact and list answer to each, and routes by which reads naturally. Splitting works; the drafts judge worse than `route_question.py`. Not used by the app. |
+| `route_by_type.py` | Third router under test, and the best so far: splits a message into its questions, the local model picks one of seven types for each, and a Python table sends it to code or the model. Not used by the app yet. |
 | `embed.py` | Optional meaning scores for `rank_sections.py` from a small embedding model in Ollama. Needs numpy, which `requirements.txt` does not install. |
 
 ## Shared Utilities & Test Doubles

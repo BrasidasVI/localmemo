@@ -7,6 +7,7 @@ import unittest
 
 from tests.test_matter_ask import CONTRACT, SIDE_LETTER, Store, matters, run_map
 
+import route_by_type as rt
 import route_question as rq
 
 
@@ -36,6 +37,13 @@ class Route(Store):
         for bad in ("", "no idea", '{"type": "both"}'):
             got = rq.classify(Scripted(bad), "q")
             self.assertEqual((got["type"], got["ok"]), ("ordinary", False))
+
+    def test_type_table_decides_and_unreadable_goes_to_the_model(self):
+        self.assertEqual(set(rt.ROUTES.values()), {"code", "model"})
+        for name, want in rt.ROUTES.items():
+            got = rt.route(Scripted(json.dumps({"type": name})), "How much is it?")
+            self.assertEqual([(p["question"], p["route"]) for p in got], [("How much is it?", want)])
+        self.assertEqual(rt.route(Scripted("no idea"), "q")[0]["route"], "model")
 
 
 if __name__ == "__main__":
