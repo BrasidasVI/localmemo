@@ -155,6 +155,7 @@ export function App() {
   const envQuery = useQuery({
     queryKey: ["env"],
     queryFn: fetchEnv,
+    refetchOnWindowFocus: "always", // restart_needed changes while the page is open
   });
 
   const itemQuery = useQuery({
@@ -565,6 +566,14 @@ export function App() {
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
           {scope === "demo" && (
             <DemoBanner onExit={() => switchScope("workspace")} />
+          )}
+          {envQuery.isSuccess && envQuery.data.restart_needed !== false && (
+            <div
+              role="status"
+              className="flex min-h-8 shrink-0 items-center border-b border-egress-border bg-egress-subtle px-4 py-1 text-xs text-egress"
+            >
+              LocalMemo was updated after it started. Restart it to use the new version.
+            </div>
           )}
           <ChatHeader
             activeView={activeView}

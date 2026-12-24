@@ -2,6 +2,7 @@ import * as React from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { openOcrSettings } from "./ocr";
+import { toUtf16 } from "./reviewSelection";
 import type { DocId } from "./types";
 import * as uploadNotices from "./uploadNotices";
 
@@ -84,6 +85,12 @@ export interface ReviewSummary {
   skippedFileNames?: string[];
   /** Terms the user keeps as written (never redacted). */
   kept?: string[];
+  /** The final check found text that must be redacted before this can be sent. */
+  blocked?: boolean;
+  /** How many places that is. */
+  problems?: number;
+  /** How many places the final check redacted by itself. */
+  repaired?: number;
 }
 
 export interface ReviewFileMeta {
@@ -107,8 +114,9 @@ export interface ReviewMark {
   placeholder: string;
   canonical: string;
   kind: string;
-  /** Where the identifier came from. "pattern" and "matter_number" cannot be edited. */
-  source?: "pattern" | "matter_number" | "list" | "model";
+  /** Where the identifier came from. "pattern", "matter_number" and "repaired" (widened by the final check, or an
+   * exact redaction joined with its neighbour) cannot be edited; "exact" is text the user chose. */
+  source?: "pattern" | "matter_number" | "list" | "model" | "exact" | "repaired";
   count: number;
   surfaces: string[];
 }
@@ -134,19 +142,38 @@ export interface ReviewSearch {
   partialWord: boolean;
 }
 
-/** One place where the leak check stopped a redaction. */
-export interface MapProblem {
+/** A place in a file's extracted text. Offsets count characters as the server does (see toUtf16). */
+export interface ReviewPlace {
   fileId: string;
   file: string;
   reason: string;
+  /** Missing when the check could not say where in the file it is. */
+  start?: number;
+  end?: number;
   /** Line number in the file's extracted text. */
   line?: number;
+}
+
+/** Text the final check found that may still identify someone. Nothing can be sent until it is redacted. */
+export interface ReviewProblem extends ReviewPlace {
   original?: string;
   /** The same line as it would have been sent. */
   redacted?: string;
-  /** The whole word in the original: adding it to the Redaction list redacts it. */
+  /** The whole word, exactly as in the original. */
   term?: string;
+  /** The whole line, exactly as in the original. */
+  lineText?: string;
 }
+
+export type ReviewDetail = Omit<ReviewSummary, "files" | "problems" | "repaired"> & {
+  files: ReviewFileMeta[];
+  problems: ReviewProblem[];
+  /** Problems beyond the ones listed. */
+  problemsMore: number;
+  /** Places the final check redacted by itself, by widening. */
+  repaired: ReviewPlace[];
+  exact: string[];
+};
 
 export interface Matter {
   id: string;
@@ -158,7 +185,6 @@ export interface Matter {
   description: string;
   mapStatus: MapStatus;
   mapError?: string | null;
-  mapProblems?: MapProblem[];
   mappedAt?: string | null;
   estimatedTokens?: number;
   outboundChars?: number | null;
@@ -176,6 +202,8 @@ export interface Matter {
   entities?: RedactionEntity[];
   /** Terms kept as written: the local model's findings are not redacted when they match. */
   neverRedact?: string[];
+  /** Text redacted exactly as it is written, wherever it occurs. */
+  exactRedactions?: string[];
   files: CaseFileItem[];
   createdAt?: string;
   updatedAt: string;
@@ -263,7 +291,9 @@ export type ReviewEditOp =
   | { op: "unkeep"; term: string }
   | { op: "add"; name: string; kind: EntityKind }
   | { op: "kind"; term: string; kind: EntityKind }
-  | { op: "merge"; term: string; into: string };
+  | { op: "merge"; term: string; into: string }
+  | { op: "exact"; text: string }
+  | { op: "unexact"; text: string };
 
 export interface ReviewEditResult {
   matter: Matter;
@@ -288,15 +318,36 @@ export function useUploadNotices(matterId: string) {
 }
 
 export function fetchReview(matterId: string) {
-  return api<Omit<ReviewSummary, "files"> & { files: ReviewFileMeta[] }>(`${mpath(matterId)}/review`);
+  return api<ReviewDetail>(`${mpath(matterId)}/review`);
 }
 
-export function fetchReviewFile(matterId: string, fileId: string) {
-  return api<ReviewFile>(`${mpath(matterId)}/review/${encodeURIComponent(fileId)}`);
+/** A file's comparison, with its spans in JavaScript's offsets. */
+export async function fetchReviewFile(matterId: string, fileId: string) {
+  const data = await api<ReviewFile>(`${mpath(matterId)}/review/${encodeURIComponent(fileId)}`);
+  if (data.spans) {
+    const move = (spans: [number, number, string][], text: string) => {
+      const at = toUtf16(text);
+      return spans.map(([s, e, ph]): [number, number, string] => [at(s), at(e), ph]);
+    };
+    data.spans = {
+      left: move(data.spans.left, data.original ?? ""),
+      right: move(data.spans.right, data.redacted ?? ""),
+    };
+  }
+  return data;
 }
 
 export function searchReview(matterId: string, q: string, signal?: AbortSignal) {
   return api<ReviewSearch>(`${mpath(matterId)}/review/search?q=${encodeURIComponent(q)}`, { signal });
+}
+
+/** How many places in the redacted files hold this text exactly as it is written. */
+export async function countExact(matterId: string, text: string, signal?: AbortSignal) {
+  const out = await api<ReviewSearch>(
+    `${mpath(matterId)}/review/search?exact=1&q=${encodeURIComponent(text)}`,
+    { signal }
+  );
+  return out.files.reduce((n, f) => n + (f.skipped ? 0 : f.original), 0);
 }
 
 export function reportUploads(results: UploadResult[]) {
@@ -365,9 +416,10 @@ export function useMattersStore(enabled = true) {
         es.close();
         delete streams.current[matterId];
         void refresh();
+        void queryClient.invalidateQueries({ queryKey: ["env"] });       // is the server out of date?
       };
       es.onmessage = (msg) => {
-        let ev: { kind: string; text?: string; chars?: number; skipped?: boolean; canRetry?: boolean };
+        let ev: { kind: string; text?: string; chars?: number; skipped?: boolean; canRetry?: boolean; blocked?: boolean; problems?: number };
         try {
           ev = JSON.parse(msg.data);
         } catch {
@@ -401,7 +453,10 @@ export function useMattersStore(enabled = true) {
           toast.error(ev.text ?? "Mapping failed.");
           finish();
         } else if (ev.kind === "review_ready") {
-          toast.info("Redaction ready. Nothing has been sent; review it and approve to send.");
+          const n = ev.problems ?? 0;
+          if (ev.blocked)
+            toast.warning(`Redaction ready, but ${n} place${n === 1 ? " needs" : "s need"} fixing. Nothing was sent.`);
+          else toast.info("Redaction ready. Nothing has been sent; review it and approve to send.");
           finish();
         }
       };
@@ -416,7 +471,7 @@ export function useMattersStore(enabled = true) {
         }
       };
     },
-    [refresh]
+    [refresh, queryClient]
   );
 
   const clientMatters = React.useMemo(
@@ -491,7 +546,7 @@ export function useMattersStore(enabled = true) {
   const updateMatter = React.useCallback(
     async (
       matterId: string,
-      patch: Partial<Pick<Matter, "name" | "matterNumber" | "description" | "entities" | "neverRedact">>
+      patch: Partial<Pick<Matter, "name" | "matterNumber" | "description" | "entities" | "neverRedact" | "exactRedactions">>
     ) => {
       const out = await api<Matter>(
         `/api/matters/${encodeURIComponent(matterId)}`,

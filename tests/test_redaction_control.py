@@ -3,7 +3,9 @@ the local model. No network: Savant is a scripted fake and the local name model 
 import hashlib
 import http.client
 import json
+import os
 import sys
+import tempfile
 import threading
 import unittest
 from pathlib import Path
@@ -496,7 +498,7 @@ class RoutesTest(Control):
         h = {"Host": f"127.0.0.1:{self.port}"}
         data = None
         if body is not None:
-            data = json.dumps(body).encode()
+            data = json.dumps(body, ensure_ascii=False).encode()          # as a browser sends it
             h.update({"Content-Type": "application/json", "Content-Length": str(len(data))})
         conn.request(method, path, body=data, headers=h)
         r = conn.getresponse()
@@ -529,6 +531,268 @@ class RoutesTest(Control):
         self.assertEqual(out["unkeptUnredacted"], [])
         matters.discard_review(self.mid)
         self.assertEqual(self.req("POST", f"{base}/review/edit", {"reviewId": rid, "ops": [{"op": "keep", "term": "Perth"}]})[0], 404)
+
+    def test_exact_redaction_routes(self):
+        from urllib.parse import quote
+        long = "Side  letter\n" + "of May " * 45 + "ends"
+        self.add("a.txt", f"{long}\n{long.upper()}\nWrite to kay@Orlanda today.\n")
+        base = f"/api/matters/{self.mid}"
+        self.names = FakeNames({"Orlanda": "ORGANISATION"})
+        self.prepare()
+        st, out = self.req("GET", f"{base}/review")
+        self.assertEqual((st, out["problems"], out["problemsMore"], out["exact"]), (200, [], 0, []))
+        self.assertEqual([x["line"] for x in out["repaired"]], [5])
+        st, out = self.req("GET", f"{base}/review/search?exact=1&q={quote(long)}")
+        self.assertEqual((st, out["files"][0]["original"]), (200, 1))        # as written, not in capitals
+        self.assertEqual(self.req("GET", f"{base}/review/search?exact=1&q=.")[0], 400)
+        texts = [f"{i:03}" + "é" * 597 for i in range(150)]
+        st, out = self.req("PATCH", base, {"exactRedactions": texts})
+        self.assertEqual((st, out.get("exactRedactions")), (200, texts), str(out)[:200])
+        self.assertEqual(self.req("PATCH", base, {"exactRedactions": ["x"]})[0], 400)
+
+
+LEAKY = "Write to kay@Orlanda today.\nThe price is agreed.\nCall sam@Borealis about it.\n"
+LEAKY_NAMES = {"Orlanda": "ORGANISATION", "Borealis": "ORGANISATION"}
+
+
+class RecoverTest(Control):
+    """A redaction the final check refuses is kept, and the user can finish it."""
+
+    def setUp(self):
+        super().setUp()
+        self.names = FakeNames(LEAKY_NAMES)
+
+    def repair(self, rounds):
+        old = matters.REPAIR_ROUNDS
+        matters.REPAIR_ROUNDS = rounds
+        self.addCleanup(setattr, matters, "REPAIR_ROUNDS", old)
+
+    def exact(self, text):
+        return self.edit({"op": "exact", "text": text})
+
+    def send(self, client):
+        ev = []
+        rev = matters.begin_send(self.mid, "s", self.rev()["review_id"])
+        matters.run_send(self.mid, rev, lambda k, **d: ev.append({"kind": k, **d}), client)
+        return ev
+
+    def test_known_dead_ends_are_repaired(self):
+        self.names = FakeNames({"Acme": "ORGANISATION", "Widgets": "ORGANISATION"})
+        self.add("Document 1.pdf.txt", "Buy from Acme or Widgets.\nhelp@Acme now; follow @widgets. Then visit Acme.com.\n")
+        self.add("Document 1.txt", "Nothing private.\n")
+        ev = self.prepare()
+        self.assertEqual((ev[-1]["kind"], ev[-1].get("blocked")), ("review_ready", None), ev)
+        self.assertNotIn("acme", self.prompt().lower())
+        self.assertNotIn("widgets", self.prompt().lower())
+
+    def test_two_problems_fixed_one_at_a_time_then_sent(self):
+        self.repair(0)
+        self.add("a.txt", LEAKY)
+        ev = self.prepare()
+        self.assertEqual((ev[-1]["blocked"], ev[-1]["problems"]), (True, 2))
+        for private in ("Orlanda", "Borealis"):
+            self.assertNotIn(private, json.dumps(ev))
+        rev = self.rev()
+        self.assertFalse((rev["_dir"] / "prompt.txt").exists())
+        self.assertIsNone(rev["prompt_sha256"])
+        self.assertEqual(matters.get(self.mid)["map_status"], "awaiting_review")
+        summary = matters._review_summary(self.mid)
+        self.assertEqual((summary["blocked"], summary["problems"], summary["repaired"]), (True, 2, 0))
+        self.assertEqual(self.code(lambda: matters.begin_send(self.mid, "s", rev["review_id"])), 409)
+        matters.ACTIVE.clear()
+        matters.recover_stale()                                         # as after a restart
+        self.assertEqual(self.rev()["review_id"], rev["review_id"])
+        asked = len(self.names.asked)
+        self.exact(rev["problems"][0]["term"])
+        left, = self.rev()["problems"]
+        self.assertEqual(left["term"], "sam@Borealis")
+        self.exact(left["lineText"])
+        self.assertFalse(matters._review_summary(self.mid)["blocked"])
+        client = FakeSavant(ANSWER)
+        self.assertEqual(self.send(client)[-1]["kind"], "done")
+        for private in ("Orlanda", "kay@", "Borealis", "sam@", "Call"):
+            self.assertNotIn(private, client.prompts[0])
+        self.assertEqual(len(self.names.asked), asked)
+
+    def test_more_problems_than_are_listed(self):
+        self.repair(0)
+        words = [a + b for a in ("Alder", "Birch", "Cedar", "Maple", "Rowan", "Hazel") for b in
+                 ("dorf", "gate", "mond", "vik", "stad", "holm", "wick", "borg", "ness")][:51]
+        self.names = FakeNames({w: "ORGANISATION" for w in words})
+        self.add("a.txt", "".join(f"Write to x@{w} today.\n" for w in words[:50]))
+        self.add("b.txt", f"Write to x@{words[50]} today.\n")
+        ev = self.prepare()
+        self.assertEqual((ev[-1]["kind"], ev[-1].get("blocked"), ev[-1].get("problems")), ("review_ready", True, 51), ev)
+        rev = self.rev()
+        self.assertEqual((len(rev["problems"]), rev["problemsMore"]), (50, 1))
+        self.edit(*[{"op": "exact", "text": p["term"]} for p in rev["problems"][:20]])
+        self.edit(*[{"op": "exact", "text": p["term"]} for p in self.rev()["problems"][:30]])
+        left, = self.rev()["problems"]
+        self.assertEqual((left["file"], left["term"], self.rev()["problemsMore"]), ("b.txt", f"x@{words[50]}", 0))
+
+    def test_a_fault_outside_the_documents_is_never_saved(self):
+        self.repair(0)
+        self.add("a.txt", LEAKY)
+        self.prepare()
+        before = self.rev()["review_id"]
+        old = matters.gate
+        self.addCleanup(setattr, matters, "gate", old)
+        matters.gate = lambda *a, **k: (["the title is not the template: secret"], [])
+        self.assertEqual(self.code(lambda: self.exact("kay@Orlanda")), 422)
+        self.assertEqual(self.rev()["review_id"], before)
+        self.assertEqual(matters.get(self.mid).get("exact_redactions") or [], [])
+        ev = self.prepare()
+        self.assertEqual(ev[-1]["kind"], "error")
+        self.assertNotIn("secret", ev[-1]["text"])
+
+    def test_a_clean_review_is_never_made_blocked(self):
+        self.repair(0)
+        self.add("a.txt", "Meet kay@Orlanda today.\n")
+        self.names = FakeNames({})
+        self.prepare()
+        before = self.rev()["review_id"]
+        self.assertEqual(self.code(lambda: self.edit({"op": "add", "name": "Orlanda", "kind": "PARTY"})), 422)
+        self.assertEqual(self.rev()["review_id"], before)
+        self.assertTrue((self.rev()["_dir"] / "prompt.txt").exists())
+
+    def test_words_of_the_fixed_instructions_do_not_block(self):
+        self.add("a.txt", "The Client gave JSON to the Client in Perth.\n")
+        matters.update(self.mid, matters.from_wire({"exactRedactions": ["Client", "JSON", "in"]}, partial=True))
+        ev = self.prepare()
+        self.assertEqual((ev[-1]["kind"], ev[-1].get("blocked")), ("review_ready", None), ev)
+        matters.update(self.mid, matters.from_wire({"exactRedactions": [], "entities": [
+            {"name": "Client", "kind": "party", "aliases": []}]}, partial=True))
+        ev = self.prepare()
+        self.assertEqual((ev[-1]["kind"], ev[-1].get("blocked")), ("review_ready", None), ev)
+        self.assertNotIn("Client gave", self.prompt())
+        self.assertEqual(self.send(FakeSavant(ANSWER))[-1]["kind"], "done")
+
+    def test_a_header_off_the_template_still_blocks(self):
+        m = matters.get(self.mid)
+        problems = matters.gate_frame(m, "x", matters.TITLE, ["=== Document 1: Kestrelwood ==="], [""])
+        self.assertTrue(problems)
+
+    def test_exact_redactions(self):
+        a = self.add("a.txt", "Side  letter\nof May stays. Side letter.\n")
+        b = self.add("b.txt", "The side  letter; Side  letter\nof May.\n")
+        c = self.add("c.txt", "Side  letter\nof May.\n")
+        matters.set_file_redaction(self.mid, c["id"], True)
+        base = matters.matter_hash(matters.get(self.mid), "x")
+        self.prepare()
+        text = "Side  letter\nof May"
+        self.exact(f"  {text}\n")
+        self.assertEqual(matters.to_wire(matters.get(self.mid))["exactRedactions"], [text])
+        self.assertNotEqual(matters.matter_hash(matters.get(self.mid), "x"), base)
+        files = {f["id"]: matters.review_file(self.mid, f["id"]) for f in (a, b, c)}
+        self.assertEqual(files[a["id"]]["redacted"], "[TEXT_1] stays. Side letter.\n")
+        self.assertEqual(files[b["id"]]["redacted"], "The side  letter; [TEXT_1].\n")
+        self.assertEqual(files[c["id"]]["redacted"], files[c["id"]]["original"])
+        self.assertEqual([mk["source"] for mk in files[a["id"]]["marks"] if mk["kind"] == "TEXT"], ["exact"])
+        counts = {f["id"]: f["original"] for f in matters.search_review(self.mid, text, exact=True)["files"]}
+        self.assertEqual(counts, {a["id"]: 1, b["id"]: 1, c["id"]: 1})
+        # put back into the approved text: the check before sending refuses it
+        rev = self.rev()
+        self.edit({"op": "unexact", "text": text})
+        self.assertNotIn("[TEXT_1]", self.prompt())
+        self.assertEqual(matters.matter_hash(matters.get(self.mid), "x"), base)
+        self.assertEqual(rev["exact"], [text])
+
+    def test_the_check_before_sending_covers_exact_redactions(self):
+        self.add("a.txt", "The blue ledger is here.\n")
+        self.prepare()
+        self.exact("blue ledger")
+        rev = matters.begin_send(self.mid, "s", self.rev()["review_id"])
+        for name in [n for n in rev["_dir"].rglob("*") if n.is_file() and n.suffix == ".txt"]:
+            name.write_text(name.read_text(encoding="utf-8").replace("[TEXT_1]", "blue ledger"), encoding="utf-8")
+        client, ev = FakeSavant(ANSWER), []
+        matters.run_send(self.mid, rev, lambda k, **d: ev.append({"kind": k, **d}), client)
+        self.assertEqual((ev[-1]["kind"], client.prompts), ("error", []))
+
+    def test_exact_limits(self):
+        for bad in ("a", "x" * 5001, "...", 5, None, " \n "):
+            self.assertEqual(self.code(lambda: matters._exact_text(bad)), 400, bad)
+        self.assertEqual(matters._exact_text(" a\r\nb\x00 "), "a\nb")
+        self.assertEqual(self.code(lambda: matters.validate_exact([f"{i:04}" + "x" * 4990 for i in range(21)])), 400)
+        self.assertEqual(self.code(lambda: matters.validate_exact([f"n{i}" for i in range(201)])), 400)
+        self.assertEqual(matters.validate_exact(["ab", "AB", "ab"]), ["ab", "AB"])
+
+    def test_an_entry_that_matches_nothing_is_reported_by_number(self):
+        self.add("a.txt", "The blue ledger is here.\n")
+        matters.update(self.mid, matters.from_wire({"exactRedactions": ["blue", "green ledger"]}, partial=True))
+        ev = self.prepare()
+        warnings = [w for w in self.rev()["warnings"] if w.startswith("Exact redaction")]
+        self.assertEqual(len(warnings), 1)
+        self.assertIn("Exact redaction 2 ", warnings[0])
+        self.assertNotIn("green ledger", json.dumps(ev))
+
+    def test_a_review_from_before_this_change(self):
+        self.add("a.txt", AGREEMENT)
+        self.names = FakeNames(NAMES)
+        self.prepare()
+        path = self.rev()["_dir"] / "review.json"
+        old = json.loads(path.read_text(encoding="utf-8"))
+        for k in ("problems", "problemsMore", "repaired", "exact"):
+            old.pop(k)
+        path.write_text(json.dumps(old), encoding="utf-8")
+        summary = matters._review_summary(self.mid)
+        self.assertEqual((summary["blocked"], summary["problems"], summary["repaired"]), (False, 0, 0))
+        self.edit({"op": "exact", "text": "signs with"})
+        self.assertEqual(self.send(FakeSavant(ANSWER))[-1]["kind"], "done")
+
+    def test_line_of_a_problem_ending_at_a_line_break(self):
+        self.repair(0)
+        self.add("a.txt", "Write to kay@Orlanda\nThe next line.\n")
+        self.prepare()
+        item, = self.rev()["problems"]
+        self.assertEqual((item["line"], item["endLine"], item["lineText"]), (1, 1, "Write to kay@Orlanda"))
+
+
+class LabelCacheTest(Control):
+    def test_only_new_phrases_are_asked(self):
+        self.add("a.txt", AGREEMENT)
+        self.prepare()
+        self.assertIn("Alpha Corp", self.names.asked)
+        first = self.prompt()
+        self.names.asked.clear()
+        calls = []
+        self.prepare(lambda: calls.append(1) or self.names)
+        self.assertEqual((calls, self.names.asked, self.prompt()), ([1], [], first))
+        self.add("b.txt", "The carrier, Zed Freight, is new.\n")
+        self.names.labels = {**NAMES, "Zed Freight": "ORGANISATION"}
+        self.prepare()
+        self.assertEqual(self.names.asked, ["Zed Freight"])
+
+    def test_other_model_or_broken_file_is_ignored(self):
+        self.add("a.txt", AGREEMENT)
+        self.prepare()
+        self.assertTrue(len(matters._LabelCache.load(self.mid, "fake-model")))
+        self.assertEqual(len(matters._LabelCache.load(self.mid, "other")), 0)
+        (matters.MATTERS_DIR / self.mid / "labels.local.json").write_text("{", encoding="utf-8")
+        self.assertEqual(len(matters._LabelCache.load(self.mid, "fake-model")), 0)
+        self.assertEqual(self.prepare()[-1]["kind"], "review_ready")
+
+    def test_unreadable_answers_are_not_kept(self):
+        self.add("a.txt", AGREEMENT)
+        self.names.chat = lambda *a, **k: "sorry"
+        self.prepare()
+        self.assertEqual(len(matters._LabelCache.load(self.mid, "fake-model")), 0)
+
+
+class RestartFlagTest(unittest.TestCase):
+    def test_flag(self):
+        import server
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "x.py"
+            f.write_text("1")
+            old = server.CODE_FOLDERS, server._CODE_AT_START
+            try:
+                server.CODE_FOLDERS = (Path(d),)
+                server._CODE_AT_START = server._code_state()
+                self.assertFalse(server.environment()["restart_needed"])
+                os.utime(f, (1, 1))
+                self.assertTrue(server.environment()["restart_needed"])
+            finally:
+                server.CODE_FOLDERS, server._CODE_AT_START = old
 
 
 if __name__ == "__main__":

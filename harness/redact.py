@@ -17,11 +17,14 @@ still matches, remains in the outgoing text.
 
 from __future__ import annotations
 
+import bisect
 import functools
+import itertools
 import json
 import re
 import unicodedata
 from pathlib import Path
+from typing import Callable
 
 import redaction_keep as rk
 from name_classify import CONNECTORS, MARKS, UPPER
@@ -69,6 +72,8 @@ _DOMAIN_HEAD = re.compile(r"(?<![\w@.-])(?:\w+[.-])+\Z")
 _DOMAIN_TAIL = re.compile(r"\.(?:com|net|org|gov)\b(?:\.[a-z]{2}\b)?(?:/[^\s<>()\"']*)?")
 PLACEHOLDER = re.compile(r"\[([A-Z][A-Z_]*?)_(\d+)\]")
 
+TEXT = "TEXT"                  # text redacted exactly as written (see overlay): [TEXT_1]
+MAX_SAME = 200                 # times one problem is reported by Redactor.leaks
 ANY_CASE = "any_case"          # matter-list names and people: every occurrence, in any case
 CAPITALISED = "capitalised"    # organisations and places the model found: see name_regex
 _MARKS = MARKS                   # combining marks in every script (see name_classify.MARKS)
@@ -195,6 +200,11 @@ def _mode(entry) -> str:
 def key(s: str) -> str:
     """The comparison form of a name or value: composed accents, casefolded, ’ as '."""
     return unicodedata.normalize("NFC", s).casefold().replace("’", "'")
+
+
+def _value_key(kind: str, value: str) -> tuple[str, str]:
+    """What makes two values the same. TEXT is kept exactly: "ABC" and "abc" are restored as written."""
+    return kind, value if kind == TEXT else key(value)
 
 
 def _words(s: str) -> list[str]:
@@ -333,7 +343,7 @@ class Redactor:
 
     def _placeholder(self, kind: str, value: str) -> str:
         """The placeholder for a value, allocated when it is first used in redacted text."""
-        k = (kind, key(value))
+        k = _value_key(kind, value)
         if k not in self._by_value:
             self._counts[kind] = self._counts.get(kind, 0) + 1
             ph = f"[{kind}_{self._counts[kind]}]"
@@ -425,50 +435,92 @@ class Redactor:
             m = PLACEHOLDER.fullmatch(ph)
             if m:
                 kind = m.group(1)
-                r._by_value[(kind, key(value))] = ph
+                r._by_value[_value_key(kind, value)] = ph
                 r._counts[kind] = max(r._counts.get(kind, 0), int(m.group(2)))
         return r
 
     def restore(self, text: str) -> str:
-        for ph in sorted(self.table, key=len, reverse=True):
-            text = text.replace(ph, self.table[ph])
-        return text
+        # One pass: a value may itself contain text that looks like a placeholder.
+        return PLACEHOLDER.sub(lambda m: self.table.get(m.group(0), m.group(0)), text)
 
     def check(self, outgoing: str) -> list[str]:
         """Problems that must block sending: original values still present, or pattern matches left.
         Names are looked for exactly as redaction looks for them (name_matches), in the text as sent
         and in its composed (NFC) form, with placeholders blanked out first."""
-        return [problem for problem, _ in self.leaks(outgoing)]
+        return list(dict.fromkeys(problem for problem, _ in self.leaks(outgoing)))
 
-    def leaks(self, outgoing: str) -> list[tuple[str, tuple[int, int] | None]]:
-        """check()'s problems, each with where it (first) is in the text: (start, end), or None when it
-        is only found in the composed form."""
+    def leaks(self, outgoing: str, exact=()) -> list[tuple[str, tuple[int, int] | None]]:
+        """Every problem check() reports, with where it is in the text: (start, end), or None when it is only
+        found in the composed form. `exact` are strings the user chose to redact (see overlay): they must be
+        gone too, and are looked for as they are written. Each message is reported at most MAX_SAME times."""
         problems: list[tuple[str, tuple[int, int] | None]] = []
         texts = [PLACEHOLDER.sub(lambda m: "\x00" * len(m.group(0)), t) for t in dict.fromkeys(
             [outgoing, unicodedata.normalize("NFC", outgoing)])]
 
-        def first(find) -> list:
-            """[where] for the first match in either form of the text, or []."""
-            for n, t in enumerate(texts):
-                if (m := find(t)) is not None:
-                    return [(m.start(), m.end()) if n == 0 else None]
-            return []
+        def report(message: str, find) -> None:
+            """Every match in the text as sent; if there is none, whether the composed form has one."""
+            hits = [(m.start(), m.end()) for m in itertools.islice(find(texts[0]), MAX_SAME)]
+            if hits:
+                problems.extend((message, h) for h in hits)
+            elif any(next(iter(find(t)), None) for t in texts[1:]):
+                problems.append((message, None))
 
         for entry in self.names:
-            for where in first(lambda t, e=entry: next(iter(name_matches(t, e[0], _mode(e))), None)):
-                problems.append((f"original value still present: {entry[0]!r}", where))
+            report(f"original value still present: {entry[0]!r}",
+                   lambda t, e=entry: iter(name_matches(t, e[0], _mode(e))))
         pattern_kinds = {k for k, _ in PATTERNS}
         for ph, value in self.table.items():                # names are covered above, with their mode
             m = PLACEHOLDER.fullmatch(ph)
             if m and m.group(1) in pattern_kinds and len(value) >= 4:
-                for where in first(name_regex(value).search):
-                    problems.append((f"original value still present: {value!r}", where))
+                report(f"original value still present: {value!r}", name_regex(value).finditer)
+        for value in exact:
+            report(f"exact redaction still present: {value!r}", re.compile(re.escape(value)).finditer)
         for kind, pat in PATTERNS:
             for m in pat.finditer(outgoing):
                 problems.append((f"{kind} pattern still matches: {m.group(0)!r}", m.span()))
         for m in re.finditer(r"[\w.+-]+@\[|\]\.(?:com|net|org|gov)\b|@[\w-]+\.", outgoing):
             problems.append((f"part of an email or web address left: {m.group(0)!r}", m.span()))
         return problems
+
+
+def overlay(original: str, spans: list, ranges: list[tuple[int, int]],
+            placeholder: Callable[[str], str]) -> tuple[str, list[tuple[int, int, int, int, str]]]:
+    """Redact more of a text that redact_spans has already redacted: (redacted text, spans).
+
+    `ranges` are (start, end) in the original. A range wholly inside one span is already redacted and is
+    dropped. Each other range is united with every span and range it overlaps (and every range it touches), and
+    the union gets one new placeholder; the other spans stay as they are. So this only ever adds coverage."""
+    starts = [s[0] for s in spans]
+
+    def covered(a: int, b: int) -> bool:
+        i = bisect.bisect_right(starts, a) - 1
+        return i >= 0 and b <= spans[i][1]
+
+    items = [(a, b, None) for a, b in ranges if a < b and not covered(a, b)]
+    if not items:
+        return _rebuild(original, [(s[0], s[1], s[4]) for s in spans])
+    items += [(s[0], s[1], s[4]) for s in spans]
+    merged: list[list] = []                     # [start, end, placeholder or None (new), end of its last range]
+    for a, b, ph in sorted(items, key=lambda x: (x[0], x[1])):
+        last = merged[-1] if merged else None
+        if last and (a < last[1] or (ph is None and a == last[1] == last[3])):
+            last[1], last[2] = max(last[1], b), None
+            if ph is None:
+                last[3] = max(last[3], b)
+        else:
+            merged.append([a, b, ph, b if ph is None else -1])
+    return _rebuild(original, [(a, b, ph or placeholder(original[a:b])) for a, b, ph, _ in merged])
+
+
+def _rebuild(original: str, cover: list[tuple[int, int, str]]) -> tuple[str, list[tuple[int, int, int, int, str]]]:
+    parts, spans, pos, red = [], [], 0, 0
+    for a, b, ph in cover:
+        parts += [original[pos:a], ph]
+        red += a - pos
+        spans.append((a, b, red, red + len(ph), ph))
+        red += len(ph)
+        pos = b
+    return "".join(parts) + original[pos:], spans
 
 
 MODEL_KIND = {"PERSON": "PERSON", "ORGANISATION": "PARTY", "PLACE": "PLACE"}
@@ -483,12 +535,13 @@ def _cut(s: str, alias: str) -> str:
     return "".join(out) + s[pos:]
 
 
-def model_identifiers(text: str, model, matter: dict | None = None) -> tuple[list[tuple[str, str]], dict]:
+def model_identifiers(text: str, model, matter: dict | None = None, cache: dict | None = None) -> tuple[list[tuple[str, str]], dict]:
     """Ask the local model which capitalised phrases are identifiers.
 
     Python flags every capitalised phrase (name_classify.candidates). It keeps the document's own
     defined terms without asking, and skips phrases the matter list already covers. The model labels
     the rest; an unreadable or missing label counts as an identifier, so doubt means redact.
+    `cache` holds labels the model gave before (see name_classify.classify).
     Returns ([(phrase, kind)], {phrase: label}) for the identifiers and every label given."""
     import name_classify as nc
     known_kind = {key(a): e["kind"] for e in (matter or {}).get("entities", [])
@@ -525,7 +578,7 @@ def model_identifiers(text: str, model, matter: dict | None = None) -> tuple[lis
                 ruled.append(piece)                    # the document defines it as a term: keep
                 continue
             todo.append((piece, sentence))
-    labels = nc.classify(model, todo) if todo else {}
+    labels = nc.classify(model, todo, cache=cache) if todo else {}
     found = [(p, MODEL_KIND[lab]) for p, lab in labels.items() if lab in nc.IDENTIFIER]
     # A kept phrase that is the short form of a name is redacted too: its leading words ('Pinecrest' for
     # 'Pinecrest Analytics, Inc.'), or a person's surname ('Dupont' for 'Mireille Dupont'). The Redactor

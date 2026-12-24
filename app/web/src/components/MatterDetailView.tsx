@@ -63,7 +63,7 @@ interface MatterDetailViewProps {
   onRemoveFile: (matterId: string, fileId: string) => Promise<void>;
   onUpdateMatter: (
     matterId: string,
-    patch: { entities?: RedactionEntity[]; neverRedact?: string[] }
+    patch: { entities?: RedactionEntity[]; neverRedact?: string[]; exactRedactions?: string[] }
   ) => Promise<Matter>;
   onSetFileRedaction: (matterId: string, fileId: string, skipRedaction: boolean) => Promise<void>;
   onEditReview: (matterId: string, reviewId: string, ops: ReviewEditOp[]) => Promise<ReviewEditResult>;
@@ -272,7 +272,7 @@ export function MatterDetailView({
                   className="gap-1 border-egress-border bg-egress-subtle text-[11px] text-egress"
                 >
                   <SearchCheckIcon className="size-3" />
-                  Waiting for your approval
+                  {matter.review?.blocked ? "Needs fixing before it can be sent" : "Waiting for your approval"}
                 </Badge>
               )}
 
@@ -499,7 +499,6 @@ export function MatterDetailView({
               onOverrides={() => setExplorer(true)}
               onApprove={() => review && handleApprove(review.reviewId).catch(() => {})}
               onDiscard={handleDiscard}
-              onAddTerm={(term) => handleAddTerm(term, "OTHER").catch(() => {})}
             />
           )}
         </section>
@@ -516,6 +515,13 @@ export function MatterDetailView({
             matter={matter}
             disabled={busy}
             onSave={(neverRedact) => onUpdateMatter(matter.id, { neverRedact })}
+          />
+        )}
+        {isPrivate && (
+          <ExactListEditor
+            matter={matter}
+            disabled={busy}
+            onSave={(exactRedactions) => onUpdateMatter(matter.id, { exactRedactions })}
           />
         )}
 
@@ -624,7 +630,6 @@ function MapPanel({
   onOverrides,
   onApprove,
   onDiscard,
-  onAddTerm,
 }: {
   matter: Matter;
   progress?: MapProgress;
@@ -638,16 +643,13 @@ function MapPanel({
   onOverrides: () => void;
   onApprove: () => void;
   onDiscard: () => void;
-  /** Add a term to the redaction list and redact again. */
-  onAddTerm: (term: string) => void;
 }) {
   const status = matter.mapStatus;
   const review = matter.review;
   const awaiting = status === "awaiting_review" && !mapping && Boolean(review);
   const failedWithReview = status === "failed" && !mapping && Boolean(review);
   const outbound = progress?.outboundChars ?? matter.outboundChars ?? null;
-  const problems = status === "failed" && !mapping ? matter.mapProblems ?? [] : [];
-  const listed = new Set((matter.entities ?? []).flatMap((e) => [e.name, ...e.aliases]).map((t) => t.toLowerCase()));
+  const toFix = review?.blocked ? review.problems ?? 0 : 0;
   const warnings = (awaiting || failedWithReview ? review?.warnings : progress?.warnings) ?? [];
   const tone =
     status === "failed" && !mapping
@@ -661,20 +663,19 @@ function MapPanel({
     message =
       progress?.last ||
       (status === "sending" ? "Sending the approved redaction to Savant…" : "Redacting on this machine…");
+  } else if (awaiting && toFix > 0) {
+    message = (
+      <>
+        <strong>Nothing was sent.</strong> The redaction is ready except for{" "}
+        {toFix === 1 ? "1 place that needs" : `${toFix} places that need`} you.
+      </>
+    );
   } else if (awaiting && review) {
     message = (
       <>
         Redaction ready: {formatNumber(review.replacements)} replacements across {review.files} file
         {review.files === 1 ? "" : "s"}, {formatNumber(review.outboundChars)} characters would be sent.{" "}
         <strong>Nothing has been sent yet.</strong> Review it, then approve.
-      </>
-    );
-  } else if (status === "failed" && problems.length > 0) {
-    message = (
-      <>
-        <strong>Nothing was sent.</strong> The final check found text that may still identify someone in{" "}
-        {problems.length === 1 ? "1 place" : `${problems.length} places`}. Fix{" "}
-        {problems.length === 1 ? "it" : "them"} below; retrying without a change gives the same result.
       </>
     );
   } else if (status === "failed") {
@@ -715,16 +716,18 @@ function MapPanel({
           <div className="flex flex-wrap gap-1.5">
             <Button type="button" size="xs" onClick={onReview} disabled={disabled}>
               <SearchCheckIcon data-icon="inline-start" />
-              Review redaction
+              {toFix > 0 ? "Fix in the document" : "Review redaction"}
             </Button>
-            <Button type="button" variant="outline" size="xs" onClick={onApprove} disabled={disabled}>
-              {approving ? (
-                <Loader2Icon data-icon="inline-start" className="animate-spin" />
-              ) : (
-                <SendIcon data-icon="inline-start" />
-              )}
-              {failedWithReview ? "Retry send" : "Approve and send"}
-            </Button>
+            {toFix === 0 && (
+              <Button type="button" variant="outline" size="xs" onClick={onApprove} disabled={disabled}>
+                {approving ? (
+                  <Loader2Icon data-icon="inline-start" className="animate-spin" />
+                ) : (
+                  <SendIcon data-icon="inline-start" />
+                )}
+                {failedWithReview ? "Retry send" : "Approve and send"}
+              </Button>
+            )}
             <Button type="button" variant="ghost" size="xs" onClick={onDiscard} disabled={disabled}>
               Discard
             </Button>
@@ -751,44 +754,6 @@ function MapPanel({
           </div>
         )}
       </div>
-      {problems.length > 0 && (
-        <ul className="flex flex-col divide-y divide-border/60 border-t border-border/60">
-          {problems.map((p, i) => (
-            <li key={i} className="flex flex-col gap-1.5 py-2">
-              <p className="text-foreground">
-                <strong>{p.file}</strong>
-                {p.line != null && <span className="text-muted-foreground"> · line {p.line} of its text</span>}
-              </p>
-              <p className="text-muted-foreground">{p.reason}</p>
-              {p.original && (
-                <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[11px]">
-                  <dt className="text-muted-foreground">Original</dt>
-                  <dd className="font-mono break-words text-foreground">{p.original}</dd>
-                  <dt className="text-muted-foreground">Redacted</dt>
-                  <dd className="font-mono break-words text-foreground">{p.redacted}</dd>
-                </dl>
-              )}
-              {p.term && !listed.has(p.term.toLowerCase()) ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="xs"
-                  className="h-auto min-h-6 w-fit max-w-full whitespace-normal break-all"
-                  disabled={disabled || Boolean(blocked)}
-                  onClick={() => onAddTerm(p.term!)}
-                >
-                  Redact “{p.term}” everywhere and retry
-                </Button>
-              ) : (
-                <p className="text-muted-foreground">
-                  Add the exact text to the Redaction list below, then retry. If nothing in this file is private,
-                  you can set the file to “Send as is” instead.
-                </p>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
       {(awaiting || failedWithReview) && (review?.skippedFileNames?.length ?? 0) > 0 && (
         <p className="border-t border-border/60 pt-2 text-[11px] text-egress">
           <strong>Sent without redaction:</strong> {review?.skippedFileNames?.join(", ")}
@@ -960,6 +925,70 @@ function RedactionListEditor({
           </Button>
         </div>
       )}
+    </section>
+  );
+}
+
+/** Text the user redacted exactly as it is written, from the review. Entries are only removed here. */
+function ExactListEditor({
+  matter,
+  disabled,
+  onSave,
+}: {
+  matter: Matter;
+  disabled: boolean;
+  onSave: (texts: string[]) => Promise<Matter>;
+}) {
+  const texts = matter.exactRedactions ?? [];
+  const [saving, setSaving] = React.useState(false);
+
+  const remove = async (text: string) => {
+    setSaving(true);
+    try {
+      await onSave(texts.filter((x) => x !== text));
+      toast.success("Exact redaction removed. Redact again to apply it.");
+    } catch (err) {
+      toast.error(errorText(err, "Could not save the list."));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (texts.length === 0) return null;
+  return (
+    <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
+      <div className="flex items-center gap-2">
+        <ShieldIcon className="size-4 text-local" />
+        <h3 className="text-sm font-medium text-foreground">Exact redactions</h3>
+        <span className="font-mono text-xs text-muted-foreground">({texts.length})</span>
+      </div>
+      <p className="text-[11px] leading-relaxed text-muted-foreground">
+        Text you chose to redact while reviewing. Each is replaced exactly as written, in every redacted file.
+      </p>
+      <ol className="flex flex-col gap-1">
+        {texts.map((t, i) => (
+          <li
+            key={t}
+            className="flex items-center gap-2 rounded-md border border-border bg-background/60 py-0.5 pr-0.5 pl-2 text-xs"
+          >
+            <span className="shrink-0 font-mono text-[11px] text-muted-foreground">{i + 1}</span>
+            <span className="min-w-0 flex-1 truncate" title={t.length > 300 ? `${t.slice(0, 300)}…` : t}>
+              {t}
+            </span>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              aria-label={`Stop redacting exact text ${i + 1}`}
+              disabled={disabled || saving}
+              onClick={() => void remove(t)}
+              className="text-muted-foreground hover:text-destructive"
+            >
+              <XIcon />
+            </Button>
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }

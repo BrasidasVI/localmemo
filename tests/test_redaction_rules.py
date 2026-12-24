@@ -668,5 +668,98 @@ class SyntheticAgreementTest(unittest.TestCase):
         self.assertEqual(st["redactor"].check(st["out"]), [])
 
 
+class OverlayTest(unittest.TestCase):
+    def setUp(self):
+        self.r = redact.Redactor({})
+        self.ph = lambda v: self.r._placeholder(redact.TEXT, v)
+
+    def apply(self, text, spans, ranges):
+        """spans as (start, end, placeholder); checks that coverage only grows and restore is exact."""
+        for s, e, ph in spans:
+            self.r.table[ph] = text[s:e]
+        full, out, pos = [], "", 0
+        for s, e, ph in spans:
+            out += text[pos:s]
+            full.append((s, e, len(out), len(out) + len(ph), ph))
+            out += ph
+            pos = e
+        red, new = redact.overlay(text, full, ranges, self.ph)
+        self.assertEqual(self.r.restore(red), text)
+        want = {i for s, e, _ in spans for i in range(s, e)} | {i for s, e in ranges for i in range(s, e)}
+        self.assertLessEqual(want, {i for s, e, *_ in new for i in range(s, e)})
+        for s, e, a, b, ph in new:
+            self.assertEqual((red[a:b], self.r.table[ph]), (ph, text[s:e]))
+        return red
+
+    def test_overlay(self):
+        t = "one two three four"
+        two = [(4, 7, "[PARTY_9]")]
+        self.assertEqual(self.apply(t, two, [(5, 6)]), "one [PARTY_9] three four")
+        self.assertEqual(self.apply(t, two, [(2, 5)]), "on[TEXT_1] three four")
+        self.assertEqual(self.apply(t, two, [(6, 13)]), "one [TEXT_2] four")
+        self.assertEqual(self.apply(t, two, [(2, 5), (6, 9)]), "on[TEXT_3]hree four")
+        self.assertEqual(self.apply(t, [], [(0, 3), (3, 7)]), "[TEXT_4] three four")
+        self.assertEqual(self.apply(t, two, [(0, len(t))]), "[TEXT_5]")
+        self.assertEqual(self.apply("a\nb\nc", [], [(0, 3)]), "[TEXT_6]\nc")
+        self.assertEqual(self.apply("Jose\u0301 x", [], [(0, 5)]), "[TEXT_7] x")
+
+    def test_text_values_are_exact(self):
+        a, b = self.ph("ABC"), self.ph("abc")
+        self.assertNotEqual(a, b)
+        self.assertEqual(self.r.restore(f"{a} {b}"), "ABC abc")
+        self.r.table["[URL_1]"] = "x.com"
+        c = self.ph("see [URL_1]")
+        self.assertEqual(self.r.restore(f"{c} [URL_1]"), "see [URL_1] x.com")
+        self.assertEqual(self.r.restore("[PARTY_77] stays"), "[PARTY_77] stays")
+
+    def test_leaks_exact_and_every_occurrence(self):
+        self.ph("whatever")
+        self.assertEqual(self.r.leaks("a [TEXT_1] b", ["TEXT", "_1"]), [])
+        (_, where), = self.r.leaks("see blue ledger", ["blue ledger"])
+        self.assertEqual(where, (4, 15))
+        self.r = redact.Redactor({"entities": [{"name": n, "kind": "PARTY"}
+                                               for n in ("Harriet Quill", "Zebulon Trask")]})
+        text = "Harriet Quill. " * 250 + "Zebulon Trask."
+        found = self.r.leaks(text)
+        self.assertEqual(len({p for p, _ in found}), 2)
+        self.assertGreater(len(found), 100)
+        self.assertEqual(len(self.r.check(text)), 2)
+
+
+class RepairPropertyTest(unittest.TestCase):
+    """Whatever the names and their surroundings, self-repair or "redact the whole line" clears the check."""
+    NAMES = ["Orlanda", "Harriet Quill", "Zoë Brandt", "Jose\u0301 Pena", "Smythe-Kettle", "Quillon"]
+    AROUND = ["kay@{}", "{}.com", "eu.{}.org/p", "@{}.", "{}'s.com", "$5.com {}", "{}", "x@{}.", "({}.com)",
+              "{}\n.com", "a@\n{}", "help@{},{}", "[{}].com", "\U0001f600 {}@b"]
+
+    def test_property(self):
+        import random
+        import matters
+        rng = random.Random(7)
+        files = [{"id": "f-1", "name": "a.txt"}]
+        blocked = 0
+        for case in range(400):
+            picked = rng.sample(self.NAMES, rng.randint(1, 3))
+            body = "".join(rng.choice(["", " ", "\n", "and ", "see "]) + rng.choice(self.AROUND).replace(
+                "{}", rng.choice(picked)) for _ in range(rng.randint(1, 6)))
+            for rounds in (5, 0):
+                r = redact.Redactor({"entities": [{"name": n, "kind": "PARTY"} for n in picked]})
+                old, matters.REPAIR_ROUNDS = matters.REPAIR_ROUNDS, rounds
+                try:
+                    exact = []
+                    for _ in range(30):
+                        (red,), (spans,), _r = matters._redact_bodies(r, files, [body], [False], exact)
+                        self.assertEqual(r.restore(red), body)
+                        items, _more, _m = matters.gate_documents(r, files, [body], [red], [spans], [False], exact)
+                        if not items or rounds:
+                            break
+                        blocked += 1
+                        exact.append(items[0]["lineText"])
+                finally:
+                    matters.REPAIR_ROUNDS = old
+                self.assertEqual(r.leaks(red, exact), [], (case, rounds, body, red))
+        self.assertGreater(blocked, 20)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -20,7 +20,7 @@ A fresh clone has no `runs/` (git-ignored), so its own "Past research" starts em
 - The demo is read-only: three worked examples on public law (memos, evaluation reader rounds, clickable sources) from the committed `demo/` bundle, served under `/api/demo/*` (GET only). In demo there are no live questions, client matters or dictation, and nothing from your workspace is shown.
 - A demo view has its own address, for example `#scope=demo&item=<run>/<model>/<id>`.
 - Rebuild the bundle from the local runs with `.venv/bin/python scripts/build_demo_bundle.py`. It copies memos unchanged and pre-extracts the cited provisions into `demo/sources.json`; its citation patterns mirror `app/web/src/lib/citations.tsx`, so keep the two in step.
-- Tests: `tests/test_demo.py` (Python) and `app/web/tests/hash-route.test.mjs` (`node --test`, Node 22.18 or later).
+- Tests: `tests/test_demo.py` (Python) and `app/web/tests/*.test.mjs` (`node --test`, Node 22.18 or later).
 
 ## What it shows
 
@@ -38,6 +38,7 @@ A fresh clone has no `runs/` (git-ignored), so its own "Past research" starts em
     and the local model researches it and adds a section to the memo. A follow-up still running when the page is
     reloaded is picked up again.
   - **Copy question + memo** copies the question, the memo and its follow-ups, to paste into any chat app you choose.
+- A banner says when LocalMemo's Python files changed after the server started (`restart_needed` in `/api/env`).
 - **Client matters:** a private matter groups a client's case files (TXT, MD, PDF, DOCX, HTML, XML).
   - Files and their extracted text are kept in `matters/<id>/` (git-ignored) and never leave the machine.
   - "Redact and review" redacts every file on this machine (the matter's redaction list, patterns, and a local
@@ -48,6 +49,13 @@ A fresh clone has no `runs/` (git-ignored), so its own "Past research" starts em
     redacts again. "Approve and send" sends exactly the reviewed prompt, as one redacted request to Savant.
     Changing a file or the redaction list discards the review (plan: `docs/plans/redaction-review.md`). Savant sees a fixed title and `Document N (category)` labels, never matter or
     file names. The map is restored and indexed locally. An unchanged matter is not sent again.
+  - The final leak check repairs what it can: it widens the redaction to the whole word ("Widened automatically" in
+    the review). Anything left blocks the review, which is kept: "Fix in the document" opens it at each place, with
+    one click to redact the word or the whole line. Selecting text in either column redacts exactly that text, in
+    every redacted file. "Approve and send" stays off until nothing is left; there is no way to send anyway
+    (plan: `docs/plans/recoverable-redaction.md`).
+  - The local model's answers are kept in `matters/<id>/labels.local.json`, so redacting again asks only about new
+    phrases.
   - If Ollama or the model is missing, mapping stops before anything is sent.
   - "Review overrides" (on any matter with a map, including the three public authorities) opens the Override
     Explorer: cards of *affected provision → kind of change → overriding provision*, filtered by kind and by
@@ -68,7 +76,8 @@ A fresh clone has no `runs/` (git-ignored), so its own "Past research" starts em
     approval say so). `neverRedact` on a matter lists terms the local model must leave as written; names on the
     Redaction list, patterns and the matter number are always redacted (422 otherwise).
     `POST /api/matters/<id>/review/edit` changes a waiting review without a new model pass (ops `keep`, `unkeep`,
-    `add`, `kind`, `merge`); it stages a new review id and never touches the last map. Both discard an approval.
+    `add`, `kind`, `merge`, and `exact`/`unexact` for text redacted as it is written, `exactRedactions` on the
+    matter); it stages a new review id and never touches the last map. Both discard an approval.
 
 ## Path to a desktop program
 

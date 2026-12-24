@@ -722,6 +722,23 @@ def documents_status() -> dict:
     return {"ready": not missing, "missing": missing}
 
 
+def _code_state() -> dict[str, tuple[int, int]]:
+    """Size and time of LocalMemo's own Python files."""
+    out = {}
+    for folder in CODE_FOLDERS:
+        for p in folder.glob("*.py"):
+            try:
+                st = p.stat()
+            except OSError:
+                continue
+            out[str(p)] = (st.st_mtime_ns, st.st_size)
+    return out
+
+
+CODE_FOLDERS = (Path(__file__).resolve().parent, ROOT / "harness")
+_CODE_AT_START = _code_state()
+
+
 def environment() -> dict:
     import urllib.request
     host = config.ollama_host()
@@ -742,7 +759,8 @@ def environment() -> dict:
             "active_pull_job": _pull["job"],
             "active_ocr_job": _ocr_install["job"],
             "docs": [{"id": d, "title": _doc_field(d, "title")} for d in DOC_IDS],
-            "demo_available": demo_available()}
+            "demo_available": demo_available(),
+            "restart_needed": _code_state() != _CODE_AT_START}       # updated since this process started
 
 
 # ---------------------------------------------------------------- HTTP
@@ -914,10 +932,12 @@ class Handler(BaseHTTPRequestHandler):
             rev = matters._review_or_409(mid)
             wire = {k: v for k, v in rev.items() if not k.startswith("_") and k not in ("matter_hash", "prompt_sha256")}
             return self._json({"reviewId": rev["review_id"], **(matters._review_summary(mid) or {}),
-                               "files": wire["files"]})
+                               "files": wire["files"], "problems": wire.get("problems") or [],
+                               "problemsMore": wire.get("problemsMore") or 0,
+                               "repaired": wire.get("repaired") or [], "exact": wire.get("exact") or []})
         if len(parts) == 5 and parts[4] == "search":            # before the file route
-            q = (parse_qs(urlparse(self.path).query).get("q") or [""])[0]
-            return self._json(matters.search_review(mid, q))
+            qs = parse_qs(urlparse(self.path).query)
+            return self._json(matters.search_review(mid, (qs.get("q") or [""])[0], exact=qs.get("exact") == ["1"]))
         if len(parts) == 5:
             return self._json(matters.review_file(mid, parts[4]))
         raise KeyError(self.path)

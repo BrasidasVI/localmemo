@@ -235,11 +235,16 @@ PROMPT = ("Each line below is a capitalised word or phrase from a legal contract
           "label.\nReturn JSON only: {\"labels\": [{\"n\": 1, \"label\": \"PERSON\"}, ...]}\n\n")
 
 
-def classify(model, items: list[tuple[str, str]], batch: int = 20) -> dict[str, str]:
+def classify(model, items: list[tuple[str, str]], batch: int = 20, cache: dict | None = None) -> dict[str, str]:
+    """{phrase: label}. `cache` maps (phrase, sentence) to a label the model gave before: those are not asked
+    again, and new answers are added to it. A missing or unreadable label means redact, and is never cached."""
     import run_branches as rb
-    out = {}
-    for k in range(0, len(items), batch):
-        chunk = items[k:k + batch]
+    cache = {} if cache is None else cache
+    known = {item: label for item in items if (label := cache.get(item)) in LABELS}
+    out = {p: label for (p, _), label in known.items()}
+    todo = [item for item in items if item not in known]
+    for k in range(0, len(todo), batch):
+        chunk = todo[k:k + batch]
         lines = "\n".join(f"{n}. \"{p}\" — in: {s}" for n, (p, s) in enumerate(chunk, 1))
         raw = model.chat("You label capitalised words in legal text.", PROMPT + lines, json_mode=True,
                          max_tokens=1200, think=False, timeout=600)
@@ -251,9 +256,11 @@ def classify(model, items: list[tuple[str, str]], batch: int = 20) -> dict[str, 
             if 0 <= n < len(chunk):
                 label = str(row.get("label", "")).upper()
                 out[chunk[n][0]] = label if label in LABELS else "PERSON"   # unreadable -> redact
+                if label in LABELS:
+                    cache[chunk[n]] = label
         for p, _ in chunk:
             out.setdefault(p, "PERSON")                                       # missing -> redact
-    return out
+    return {p: out[p] for p, _ in items}                                      # in order, cached or not
 
 
 def main(argv=None) -> int:

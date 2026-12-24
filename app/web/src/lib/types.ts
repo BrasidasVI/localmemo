@@ -130,6 +130,8 @@ export interface EnvironmentInfo {
   docs: EnvDoc[];
   /** True when the committed demo bundle is present and valid. */
   demo_available?: boolean;
+  /** LocalMemo's code changed after this server started. Missing: the server is older than this page. */
+  restart_needed?: boolean;
 }
 
 export interface AskJobPayload {

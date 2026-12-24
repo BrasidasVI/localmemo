@@ -353,40 +353,63 @@ class PipelineTest(Base):
         self.assertIn("'Agreement'", warnings)
         self.assertIn("matter name 'Supply'", warnings)
 
-    def test_gate_blocks_and_sends_nothing(self):
-        self.add("a.txt", "Notice to Harriet Quill at the office.\n")
+    def no_repair(self):
+        """Self-repair off, so that what it would fix reaches the user."""
+        old = matters.REPAIR_ROUNDS
+        matters.REPAIR_ROUNDS = 0
+        self.addCleanup(setattr, matters, "REPAIR_ROUNDS", old)
+
+    def test_a_redaction_bug_is_repaired_or_blocked_and_never_sent(self):
+        text = "Notice to Harriet Quill at the office.\n"
+        fid = self.add("a.txt", text)["id"]
         names = FakeNames({"Harriet Quill": "PERSON"})
         orig = matters.redact.Redactor.redact_spans
-        try:
-            matters.redact.Redactor.redact_spans = lambda self, text: (text, [])   # simulate a redaction bug
-            client = FakeSavant(ANSWER)
-            ev = self.run_job(self.mid, client, names)
-        finally:
-            matters.redact.Redactor.redact_spans = orig
-        self.assertEqual(client.prompts, [])
-        self.assertEqual(ev[-1]["kind"], "error")
-        self.assertIn("Nothing was sent", ev[-1]["text"])
-        m = matters.get(self.mid)
-        self.assertEqual(m["map_status"], "failed")
-        self.assertFalse((matters.MATTERS_DIR / self.mid / "redacted" / "prompt.txt").exists())
+        self.addCleanup(setattr, matters.redact.Redactor, "redact_spans", orig)
 
-    def test_a_block_says_where_and_what_to_add(self):
+        def broken(self, text):                                 # finds the names but replaces nothing
+            orig(self, text)
+            return text, []
+        matters.redact.Redactor.redact_spans = broken
+        client = FakeSavant(ANSWER)
+        ev = self.run_job(self.mid, client, names, approve=False)
+        self.assertEqual(ev[-1]["kind"], "review_ready", ev)
+        rev = matters.current_review(self.mid)
+        self.assertEqual(rev["problems"], [])
+        self.assertNotIn("Quill", (rev["_dir"] / "prompt.txt").read_text(encoding="utf-8"))
+        covered = "".join(text[x["start"]:x["end"]] for x in rev["repaired"] if x["fileId"] == fid)
+        self.assertIn("Harriet", covered)
+        self.assertIn("Quill", covered)
+        self.no_repair()
+        ev = self.run_job(self.mid, client, names, approve=False)
+        self.assertTrue(ev[-1]["blocked"], ev)
+        rev = matters.current_review(self.mid)
+        self.assertFalse((rev["_dir"] / "prompt.txt").exists())
+        with self.assertRaises(matters.MatterError) as cm:
+            matters.begin_send(self.mid, "s", rev["review_id"])
+        self.assertEqual((cm.exception.status, str(cm.exception)), (409, "blocked"))
+        self.assertEqual(client.prompts, [])
+
+    def test_a_block_says_where_and_what_to_redact(self):
         self.add("ok.txt", "Nothing here.\n")
-        # an address ending the redactor does not join: only the check knows it
         self.add("mail.txt", "Dear [x] Harriet Quill,\nWrite to kay@Orlanda today.\n")
         names = FakeNames({"Harriet Quill": "PERSON", "Orlanda": "ORGANISATION"})
-        client = FakeSavant(ANSWER)
-        ev = self.run_job(self.mid, client, names)
-        self.assertEqual((ev[-1]["kind"], client.prompts), ("error", []))
-        self.assertNotIn("Orlanda", ev[-1]["text"])
-        item, = matters.to_wire(matters.get(self.mid))["mapProblems"]
-        self.assertEqual((item["file"], item["line"], item["original"], item["term"]),
-                         ("mail.txt", 2, "Write to kay@Orlanda today.", "kay@Orlanda"))
+        ev = self.run_job(self.mid, FakeSavant(ANSWER), names, approve=False)
+        self.assertEqual((ev[-1]["kind"], ev[-1].get("blocked")), ("review_ready", None))
+        rep, = matters.current_review(self.mid)["repaired"]
+        self.assertEqual((rep["file"], rep["line"], rep["end"] - rep["start"]), ("mail.txt", 2, len("kay@Orlanda")))
+        self.no_repair()
+        ev = self.run_job(self.mid, FakeSavant(ANSWER), names, approve=False)
+        self.assertEqual((ev[-1]["kind"], ev[-1]["blocked"], ev[-1]["problems"]), ("review_ready", True, 1))
+        self.assertNotIn("Orlanda", json.dumps(ev))
+        rev = matters.current_review(self.mid)
+        item, = rev["problems"]
+        self.assertEqual((item["file"], item["line"], item["endLine"], item["original"], item["term"], item["lineText"]),
+                         ("mail.txt", 2, 2, "Write to kay@Orlanda today.", "kay@Orlanda", "Write to kay@Orlanda today."))
         self.assertRegex(item["redacted"], r"^Write to kay@\[PARTY_\d\] today\.$")
-        # the suggested fix works, and the old problem is no longer shown
-        matters.update(self.mid, {"entities": [{"name": item["term"], "kind": "OTHER", "aliases": []}]})
-        self.assertEqual(self.run_job(self.mid, client, names, approve=False)[-1]["kind"], "review_ready")
-        self.assertEqual(matters.to_wire(matters.get(self.mid))["mapProblems"], [])
+        matters.reapply_review(self.mid, rev["review_id"], [{"op": "exact", "text": item["term"]}])
+        rev = matters.current_review(self.mid)
+        self.assertEqual(rev["problems"], [])
+        self.assertTrue((rev["_dir"] / "prompt.txt").exists())
 
     def test_name_model_unavailable_fails_closed(self):
         self.add("a.txt", CONTRACT)

@@ -240,6 +240,37 @@ def validate_never_redact(value) -> list[str]:
     return out
 
 
+MAX_EXACT_LEN = 5_000
+MAX_EXACT_ITEMS = 200
+MAX_EXACT_TOTAL = 100_000          # characters; with the byte limit, keeps a PATCH well under the server's body limit
+MAX_EXACT_BYTES = 180_000
+
+
+def _exact_text(value) -> str:
+    """Text to redact exactly as it is written. Only the ends are trimmed: spaces and line breaks inside it count."""
+    if not isinstance(value, str):
+        raise MatterError(400, "an exact redaction must be text")
+    value = value.replace("\r\n", "\n").replace("\r", "\n").replace("\x00", "").strip()
+    if not 2 <= len(value) <= MAX_EXACT_LEN:
+        raise MatterError(400, f"an exact redaction must be 2 to {MAX_EXACT_LEN:,} characters")
+    if not any(c.isalnum() for c in value):
+        raise MatterError(400, "an exact redaction needs at least one letter or number")
+    return value
+
+
+def validate_exact(value) -> list[str]:
+    """The matter's exact redactions: literal text, redacted wherever it appears."""
+    if value is None:
+        return []
+    if not isinstance(value, list):
+        raise MatterError(400, "exactRedactions must be a list")
+    out = list(dict.fromkeys(_exact_text(v) for v in value))
+    if len(out) > MAX_EXACT_ITEMS or sum(map(len, out)) > MAX_EXACT_TOTAL \
+            or sum(len(json.dumps(v, ensure_ascii=False).encode("utf-8")) for v in out) > MAX_EXACT_BYTES:
+        raise MatterError(400, "Too much exact redaction text; remove some entries, or redact a shorter phrase instead")
+    return out
+
+
 def check_kept_terms(entities: list[dict], matter_number: str, never: list[str]) -> None:
     """The kept-as-written list must not hold the matter number or anything on the Redaction list."""
     num = _norm_term(matter_number or "")
@@ -266,6 +297,8 @@ def from_wire(body: dict, partial: bool) -> dict:
         out["entities"] = validate_entities(body.get("entities"))
     if not partial or "neverRedact" in body:
         out["never_redact"] = validate_never_redact(body.get("neverRedact"))
+    if "exactRedactions" in body:
+        out["exact_redactions"] = validate_exact(body.get("exactRedactions"))
     return out
 
 
@@ -280,9 +313,9 @@ def to_wire(m: dict) -> dict:
         "id": m["id"], "name": m["name"], "matterNumber": m.get("matter_number") or None,
         "kind": "client_matter", "description": m.get("description", ""),
         "entities": m.get("entities", []), "neverRedact": m.get("never_redact") or [],
+        "exactRedactions": m.get("exact_redactions") or [],
         "createdAt": m.get("created_at"), "updatedAt": m.get("updated_at"),
         "mapStatus": m.get("map_status", "pending"), "mapError": m.get("map_error"),
-        "mapProblems": _map_problems(m),
         "mappedAt": m.get("mapped_at"), "outboundChars": m.get("outbound_chars"),
         "estimatedTokens": _estimate(m), "inputTokens": m.get("input_tokens"),
         "activeJobId": ACTIVE.get(m["id"]),
@@ -297,12 +330,6 @@ def to_wire(m: dict) -> dict:
                    "textStatus": text_status(f), "textError": f.get("text_error"), "ocr": _ocr_wire(f)}
                   for f in m.get("files", [])],
     }
-
-
-def _map_problems(m: dict) -> list[dict]:
-    """Where the leak check stopped the last redaction, while that is still the matter's error."""
-    p = m.get("map_problems") or {}
-    return p.get("items", []) if m.get("map_status") == "failed" and p.get("error") == m.get("map_error") else []
 
 
 def text_status(f: dict) -> str:
@@ -426,6 +453,7 @@ def create(fields: dict) -> dict:
          "kind": "client_matter",
          "description": fields.get("description") or "Private client matter — redacted locally before Savant mapping.",
          "entities": fields.get("entities", []), "never_redact": fields.get("never_redact", []),
+         "exact_redactions": fields.get("exact_redactions", []),
          "created_at": now, "updated_at": now,
          "map_status": "pending", "map_error": None, "map_hash": None, "mapped_at": None,
          "outbound_chars": None, "estimated_tokens": None, "input_tokens": None, "files": []}
@@ -443,7 +471,8 @@ def update(mid: str, fields: dict) -> dict:
                          fields.get("matter_number", m.get("matter_number", "")),
                          fields.get("never_redact", m.get("never_redact") or []))
         changes_text = (any(k in fields and fields[k] != m.get(k) for k in ("entities", "matter_number"))
-                        or ("never_redact" in fields and fields["never_redact"] != (m.get("never_redact") or [])))
+                        or any(k in fields and fields[k] != (m.get(k) or [])
+                               for k in ("never_redact", "exact_redactions")))
         m.update(fields)
         if changes_text:
             _drop_review(mid, m)
@@ -1336,6 +1365,8 @@ def matter_hash(m: dict, names_model: str) -> str:
     edited = {f["id"]: f["text_sha256"] for f in m["files"] if f.get("text_sha256")}    # corrected OCR text
     if edited:
         body["edited"] = edited
+    if m.get("exact_redactions"):
+        body["exact"] = sorted(m["exact_redactions"])
     canon = json.dumps(body, sort_keys=True)
     return hashlib.sha256(canon.encode("utf-8")).hexdigest()
 
@@ -1363,7 +1394,8 @@ def join_corpus(headers: list[str], bodies: list[str]) -> str:
 
 
 def redact_matter(m: dict, bodies: list[str], model, log: Callable[[str], None] = lambda s: None,
-                  skipped: list[bool] | None = None, found_out: list | None = None):
+                  skipped: list[bool] | None = None, found_out: list | None = None, cache: dict | None = None,
+                  labelled: Callable[[], None] = lambda: None, repaired_out: list | None = None):
     """Two passes over the file bodies (never the headers): find every name in every file, then
     redact every file with the complete set. Returns (redactor, redacted_bodies, labels, spans),
     spans[i] being file i's exact replacements (see Redactor.redact_spans).
@@ -1371,7 +1403,9 @@ def redact_matter(m: dict, bodies: list[str], model, log: Callable[[str], None] 
     A file in `skipped` is sent as it is: the local model never reads it, nothing in it is replaced,
     and names found in other files are not applied to it. Terms on the matter's never-redact list are
     dropped from the model's findings. `found_out`, if given, receives every (phrase, kind) the model
-    found (before the never-redact filter), so a review can be re-applied without the model."""
+    found (before the never-redact filter), so a review can be re-applied without the model.
+    `cache` holds the model's earlier labels; `labelled` is called when it has finished, before anything is
+    redacted. `repaired_out`, if given, receives what self-repair widened (see _redact_bodies)."""
     matter = {"entities": redaction_entities(m)}
     r = redact.Redactor(matter)
     fixed = _template_words()
@@ -1382,7 +1416,7 @@ def redact_matter(m: dict, bodies: list[str], model, log: Callable[[str], None] 
         if skip:
             log(f"Document {n}: sent as is (redaction skipped)")
             continue
-        found, lab = redact.model_identifiers(body, model, matter)
+        found, lab = redact.model_identifiers(body, model, matter, cache)
         labels.update(lab)
         keep = [(p, k) for p, k in found if p.lower() not in fixed]
         dropped = len(found) - len(keep)
@@ -1393,8 +1427,11 @@ def redact_matter(m: dict, bodies: list[str], model, log: Callable[[str], None] 
         log(f"Local name model checked Document {n}: {len(used)} identifiers found"
             + (f" ({dropped} common prompt words ignored)" if dropped else "")
             + (f" ({len(keep) - len(used)} kept as written)" if len(keep) != len(used) else ""))
-    done = [(b, []) if skip else r.redact_spans(b) for b, skip in zip(bodies, skipped)]
-    return r, [d[0] for d in done], labels, [d[1] for d in done]
+    labelled()
+    red_bodies, spans, repaired = _redact_bodies(r, m["files"], bodies, skipped, m.get("exact_redactions") or [])
+    if repaired_out is not None:
+        repaired_out.extend(repaired)
+    return r, red_bodies, labels, spans
 
 
 def _variants(s: str) -> set[str]:
@@ -1422,38 +1459,53 @@ def _as_is_warning(m: dict, name: str, body: str) -> str | None:
     return f"{name} is sent as is but contains {', '.join(parts)}." if parts else None
 
 
-def gate(m: dict, r: redact.Redactor, prompt: str, title: str, headers: list[str],
-         redacted_bodies: list[str], skipped: list[bool] | None = None) -> tuple[list[str], list[str]]:
-    """(blocking problems, warnings) for the outgoing prompt. Files in `skipped` are sent as they are:
-    the leak check does not read their text (a statute is full of amounts and addresses), but the
-    prompt must still be exactly the prepared documents, and the header checks cover every file."""
-    skipped = list(skipped) if skipped else [False] * len(redacted_bodies)
+def gate_frame(m: dict, prompt: str, title: str, headers: list[str], redacted_bodies: list[str]) -> list[str]:
+    """Problems outside the documents: everything around them must be exactly the fixed template."""
     problems = []
     if prompt != bm.build_slice_prompt(title, join_corpus(headers, redacted_bodies), []):
         problems.append("prompt does not match the prepared documents")
-    checked = bm.build_slice_prompt(
-        title, join_corpus([h for h, s in zip(headers, skipped) if not s],
-                           [b for b, s in zip(redacted_bodies, skipped) if not s]), [])
-    problems += r.check(checked)
-    private = set()
-    private |= _variants(m.get("name", ""))
-    private |= _variants(m.get("matter_number", ""))
-    stems = set()
-    for f in m["files"]:
-        stems |= _variants(Path(f["name"]).stem)
-    private |= stems
     if title != TITLE:
         problems.append("title is not the fixed template")
-    found_headers = [ln for ln in prompt.split("\n") if ln.startswith("=== Document ")]
-    for h in found_headers:
+    for h in [ln for ln in prompt.split("\n") if ln.startswith("=== Document ")]:
         if not HEADER.match(h):
             problems.append(f"document header does not match the template: {h[:80]!r}")
+    private = _variants(m.get("name", "")) | _variants(m.get("matter_number", ""))
+    for f in m["files"]:
+        private |= _variants(Path(f["name"]).stem)
     fixed_vocab = (" ".join(CATEGORIES) + " === document " + TITLE).lower()
-    for h in headers + [title]:
+    # A header that is wholly the template holds only a number and a fixed category, whatever a file is called.
+    for h in [h for h in headers if not HEADER.fullmatch(h)] + [title]:
         low = h.lower()
         # A private string that is also fixed wording (a file called "Contract.pdf") is not a leak.
         if any(p.lower() in low and p.lower() not in fixed_vocab for p in private):
             problems.append("a header or the title contains the matter name, number or a file name")
+    return problems
+
+
+def gate(m: dict, r: redact.Redactor, prompt: str, title: str, headers: list[str],
+         redacted_bodies: list[str], skipped: list[bool] | None = None, exact=()) -> tuple[list[str], list[str]]:
+    """(blocking problems, warnings) for the outgoing prompt. Files in `skipped` are sent as they are:
+    the leak check does not read their text (a statute is full of amounts and addresses), but the
+    prompt must still be exactly the prepared documents, and the header checks cover every file.
+    The user's `exact` redactions are looked for in the documents only, never in the fixed text around them."""
+    skipped = list(skipped) if skipped else [False] * len(redacted_bodies)
+    problems = gate_frame(m, prompt, title, headers, redacted_bodies)
+    kept = [h for h, s in zip(headers, skipped) if not s]
+    whole = r.check(bm.build_slice_prompt(
+        title, join_corpus(kept, [b for b, s in zip(redacted_bodies, skipped) if not s]), []))
+    if whole and title == TITLE and all(HEADER.fullmatch(h) for h in kept):
+        # "Client" on the Redaction list also matches our own instructions. That text is fixed and private to
+        # no one; the documents themselves are checked one by one below.
+        fixed = set(r.check(bm.build_slice_prompt(title, join_corpus(kept, [""] * len(kept)), [])))
+        whole = [p for p in whole if p not in fixed]
+    problems += whole
+    for b, s in zip(redacted_bodies, skipped):
+        if not s:
+            problems += [p for p, _ in r.leaks(b, exact)]
+    problems = list(dict.fromkeys(problems))
+    stems = set()
+    for f in m["files"]:
+        stems |= _variants(Path(f["name"]).stem)
     warnings = []
     joined = "\n".join(b for b, s in zip(redacted_bodies, skipped) if not s).lower()
     for v in sorted(_variants(m.get("name", ""))):
@@ -1468,52 +1520,122 @@ def gate(m: dict, r: redact.Redactor, prompt: str, title: str, headers: list[str
     return problems, warnings
 
 
-class LeakBlocked(RuntimeError):
-    """The leak check refused the text. `items` say where, for the user (they hold private text)."""
-
-    def __init__(self, message: str, items: list[dict]):
-        super().__init__(message)
-        self.items = items
-
-
 MAX_LEAK_ITEMS = 50
+TERM_EDGES = ".,;:!?()[]<>{}\"'“”‘’"
 
 
 def _leak_reason(problem: str) -> str:
     if problem.startswith("original value still present"):
         return "This was redacted elsewhere, but is still readable here."
+    if problem.startswith("exact redaction still present"):
+        return "You chose to redact this text, but it is still readable here."
     if problem.startswith("part of an email or web address"):
         return "Only part of an email or web address was redacted; the rest is still readable."
     kind = problem.split(" ")[0].lower()
-    return f"This still looks like {'an' if kind[0] in 'aeiou' else 'a'} {kind} after redaction." \
-        if "pattern still matches" in problem else problem
+    return f"This still looks like {'an' if kind[0] in 'aeiou' else 'a'} {kind} after redaction."
 
 
-def leak_items(r: redact.Redactor, files: list[dict], bodies: list[str], red_bodies: list[str],
-               spans: list[list], skipped: list[bool]) -> list[dict]:
-    """Every place the leak check objects to, file by file: the original line, the same line as it would
-    have been sent, why, and the whole word in the original to add to the Redaction list."""
-    items = []
+def _widen(body: str, start: int, end: int) -> tuple[int, int]:
+    """A range grown at both ends to the whole run of non-space characters it is in."""
+    while start > 0 and not body[start - 1].isspace():
+        start -= 1
+    while end < len(body) and not body[end].isspace():
+        end += 1
+    return start, end
+
+
+def gate_documents(r: redact.Redactor, files: list[dict], bodies: list[str], red_bodies: list[str],
+                   spans: list[list], skipped: list[bool], exact=()) -> tuple[list[dict], int, set[str]]:
+    """What the leak check finds in each document, for the user to fix: (items, how many more there are, every
+    message). An item says where (in the original), why, and what to redact: `term`, the whole word, and
+    `lineText`, the whole line, both exactly as in the original. Items hold private text."""
+    items, messages = [], set()
     for f, body, red, sp, skip in zip(files, bodies, red_bodies, spans, skipped):
         if skip:
             continue
-        for problem, where in r.leaks(red):
-            item = {"fileId": f["id"], "file": f["name"], "reason": _leak_reason(problem)}
+        for problem, where in r.leaks(red, exact):
+            messages.add(problem)
+            item = {"fileId": f["id"], "file": f["name"], "reason": _leak_reason(problem), "problem": problem}
             if where:
                 start, end = _original_range(sp, *where)
-                item["line"] = body.count("\n", 0, start) + 1
-                item["original"] = _line_at(body, start)
-                item["redacted"] = _line_at(red, where[0])
-                while start > 0 and not body[start - 1].isspace():
-                    start -= 1
-                while end < len(body) and not body[end].isspace():
-                    end += 1
-                term = " ".join(body[start:end].split()).strip(".,;:!?()[]<>{}\"'“”‘’")
-                if 2 <= len(term) <= 200:
-                    item["term"] = term
+                first, last = body.rfind("\n", 0, start) + 1, body.find("\n", max(start, end - 1))
+                item.update(start=start, end=end, line=body.count("\n", 0, start) + 1,
+                            endLine=body.count("\n", 0, max(start, end - 1)) + 1,
+                            original=_line_at(body, start), redacted=_line_at(red, where[0]))
+                a, b = _widen(body, start, end)
+                for name, text in (("term", body[a:b].strip(TERM_EDGES)),
+                                   ("lineText", body[first:len(body) if last < 0 else last])):
+                    try:
+                        item[name] = _exact_text(text)
+                    except MatterError:
+                        pass                            # too short or too long to redact as one piece
             if item not in items:
                 items.append(item)
-    return items[:MAX_LEAK_ITEMS]
+    return items[:MAX_LEAK_ITEMS], max(0, len(items) - MAX_LEAK_ITEMS), messages
+
+
+REPAIR_ROUNDS = 5
+
+
+def _redact_bodies(r: redact.Redactor, files: list[dict], bodies: list[str], skipped: list[bool],
+                   exact=()) -> tuple[list[str], list[list], list[dict]]:
+    """Redact every body that is not sent as is: names and patterns, then the user's exact redactions, then
+    whatever the leak check still finds, widened to the whole word. Returns (redacted bodies, spans, repaired):
+    `repaired` lists what was widened. gate() still decides whether the result may be sent."""
+    red_bodies, spans, repaired = [], [], []
+
+    def text_placeholder(value: str) -> str:
+        return r._placeholder(redact.TEXT, value)
+
+    for f, body, skip in zip(files, bodies, skipped):
+        if skip:
+            red_bodies.append(body)
+            spans.append([])
+            continue
+        red, sp = r.redact_spans(body)
+        ranges = [m.span() for value in exact for m in re.finditer(re.escape(value), body)]
+        if ranges:
+            red, sp = redact.overlay(body, sp, ranges, text_placeholder)
+        red_bodies.append(red)
+        spans.append(sp)
+    # After every body is redacted: the check looks for every value found in any of them.
+    for n, (f, body, skip) in enumerate(zip(files, bodies, skipped)):
+        if skip:
+            continue
+        for _ in range(REPAIR_ROUNDS):
+            found = [(p, _original_range(spans[n], *where)) for p, where in r.leaks(red_bodies[n], exact) if where]
+            if not found:
+                break
+            ranges = []
+            for problem, (start, end) in found:
+                a, b = _widen(body, start, end)
+                ranges.append((a, b))
+                entry = {"fileId": f["id"], "file": f["name"], "line": body.count("\n", 0, a) + 1,
+                         "start": a, "end": b, "reason": _leak_reason(problem)}
+                if not any((x["fileId"], x["start"], x["end"]) == (f["id"], a, b) for x in repaired):
+                    repaired.append(entry)
+            red_bodies[n], spans[n] = redact.overlay(body, spans[n], ranges, text_placeholder)
+    return red_bodies, spans, repaired
+
+
+def _exact_warnings(exact: list[str], bodies: list[str], skipped: list[bool]) -> list[str]:
+    """Exact redactions that no longer do anything. By number: warnings are also sent as job events."""
+    return [f"Exact redaction {n} in the list no longer matches any file; check that its text is still redacted"
+            for n, value in enumerate(exact, 1)
+            if not any(value in b for b, s in zip(bodies, skipped) if not s)]
+
+
+def _blocked(rev: dict) -> bool:
+    return bool(rev.get("problems") or rev.get("problemsMore"))
+
+
+INTERNAL_FAULT = ("LocalMemo could not check the redacted text, so nothing was sent. This is a fault in LocalMemo, not "
+                  "in your files: please report “{what}”.")
+
+
+def _fault_kind(problem: str) -> str:
+    """A frame problem without the private text it may quote."""
+    return problem.split(":")[0]
 
 
 def _original_range(spans: list, start: int, end: int) -> tuple[int, int]:
@@ -1618,7 +1740,9 @@ def _review_summary(mid: str) -> dict | None:
     return {"reviewId": rev["review_id"], "createdAt": rev["created_at"],
             "replacements": sum(f["replacements"] for f in rev["files"]), "files": len(rev["files"]),
             "outboundChars": rev["outbound_chars"], "estimatedTokens": rev["estimated_tokens"],
-            "warnings": rev["warnings"],
+            "warnings": rev["warnings"], "blocked": _blocked(rev),
+            "problems": len(rev.get("problems") or []) + (rev.get("problemsMore") or 0),
+            "repaired": len(rev.get("repaired") or []),
             "skippedFiles": len(rev.get("skipped_names") or []), "skippedFileNames": rev.get("skipped_names") or [],
             "kept": rev.get("kept") or []}
 
@@ -1702,8 +1826,10 @@ def _write_preparation(mid: str, files: dict[str, str], review: dict) -> str:
 
 def _assemble_preparation(m: dict, names_model_name: str, h: str, r: redact.Redactor, bodies: list[str],
                           red_bodies: list[str], labels: dict, spans: list, found: list, warnings: list[str],
-                          skipped: list[bool], prompt: str, est: int) -> tuple[dict[str, str], dict]:
-    """The files and review.json of a preparation. Prepare and re-apply both build theirs here."""
+                          skipped: list[bool], prompt: str, est: int, items: list[dict], more: int,
+                          repaired: list[dict]) -> tuple[dict[str, str], dict]:
+    """The files and review.json of a preparation. Prepare and re-apply both build theirs here. With problems
+    left (`items`, and `more` beyond them) it is blocked: it has no prompt.txt, so there is nothing to send."""
     files = {"prompt.txt": prompt,
              "redaction_map.local.json": json.dumps(r.table, indent=1, ensure_ascii=False),
              "name_labels.local.json": json.dumps(labels, indent=1, ensure_ascii=False),
@@ -1722,7 +1848,12 @@ def _assemble_preparation(m: dict, names_model_name: str, h: str, r: redact.Reda
               "outbound_chars": len(prompt), "estimated_tokens": est,
               "values_replaced": len(r.table),
               "kept": list(m.get("never_redact") or []),
-              "skipped_names": [f["name"] for f, skip in zip(m["files"], skipped) if skip]}
+              "skipped_names": [f["name"] for f, skip in zip(m["files"], skipped) if skip],
+              "exact": list(m.get("exact_redactions") or []),
+              "problems": items, "problemsMore": more, "repaired": repaired}
+    if _blocked(review):
+        del files["prompt.txt"]
+        review["prompt_sha256"] = None
     return files, review
 
 
@@ -1768,6 +1899,42 @@ def _fail_message(exc: Exception) -> str:
     return exc.message if isinstance(exc, MatterError) else str(exc) or type(exc).__name__
 
 
+class _LabelCache(dict):
+    """The local model's labels for one matter, {(phrase, sentence): label}, so that preparing it again asks
+    only about new phrases. Kept in matters/<id>/labels.local.json, for one model and one wording of the task."""
+
+    def __init__(self, key: str, entries=()):
+        super().__init__(entries)
+        self.key, self.used = key, set()
+
+    @staticmethod
+    def _path(mid: str) -> Path:
+        return _inside(_folder(mid), "labels.local.json")
+
+    @classmethod
+    def load(cls, mid: str, names_model_name: str) -> "_LabelCache":
+        import name_classify as nc
+        key = hashlib.sha256(f"{names_model_name}\n{nc.PROMPT}".encode("utf-8")).hexdigest()
+        try:
+            data = json.loads(cls._path(mid).read_text(encoding="utf-8"))
+            if data["key"] == key:
+                return cls(key, {(str(p), str(s)): str(label) for p, s, label in data["entries"]})
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+        return cls(key)
+
+    def get(self, item, default=None):
+        self.used.add(item)
+        return super().get(item, default)
+
+    def save(self, mid: str) -> None:
+        """Keep the labels these files used. The matter's folder is never created here."""
+        entries = [[p, s, label] for (p, s), label in self.items() if (p, s) in self.used]
+        with lock(mid):
+            if (_folder(mid) / "matter.json").is_file():
+                _write_json(self._path(mid), {"key": self.key, "entries": entries})
+
+
 def run_prepare(mid: str, emit: Callable[..., None], names_model_factory: Callable[[], Any],
                 names_model_name: str | None = None) -> None:
     """Redact and check on this machine, then stop at 'awaiting_review'. Never calls Savant.
@@ -1794,30 +1961,31 @@ def run_prepare(mid: str, emit: Callable[..., None], names_model_factory: Callab
         emit("stage", stage="redact",
              text=f"Redacting {len(bodies)} document{'s' if len(bodies) != 1 else ''} on this machine")
         found: list = []
-        r, red_bodies, labels, spans = redact_matter(m, bodies, model, log=lambda s: emit("log", text=s),
-                                                     skipped=skipped, found_out=found)
+        repaired: list = []
+        exact = m.get("exact_redactions") or []
+        cache = _LabelCache.load(mid, names_model_name)
+        r, red_bodies, labels, spans = redact_matter(
+            m, bodies, model, log=lambda s: emit("log", text=s), skipped=skipped, found_out=found,
+            cache=cache, labelled=lambda: cache.save(mid), repaired_out=repaired)
         headers = headers_for(m["files"])
         prompt = bm.build_slice_prompt(TITLE, join_corpus(headers, red_bodies), [])
 
-        problems, warnings = gate(m, r, prompt, TITLE, headers, red_bodies, skipped)
+        problems, warnings = gate(m, r, prompt, TITLE, headers, red_bodies, skipped, exact=exact)
+        items, more, messages = gate_documents(r, m["files"], bodies, red_bodies, spans, skipped, exact)
+        frame = [p for p in problems if p not in messages]
+        if frame:
+            raise RuntimeError(INTERNAL_FAULT.format(what=_fault_kind(frame[0])))
+        warnings += _exact_warnings(exact, bodies, skipped)
         for w in warnings:
             emit("warning", text=w)
-        if problems:
-            kinds: dict[str, int] = {}
-            for p in problems:
-                k = p.split(":")[0]
-                kinds[k] = kinds.get(k, 0) + 1
-            summary = "; ".join(f"{v} × {k}" for k, v in kinds.items())
-            raise LeakBlocked(f"Blocked before sending: the leak check found {len(problems)} problem(s) "
-                              f"({summary}). Nothing was sent.",
-                              leak_items(r, m["files"], bodies, red_bodies, spans, skipped))
         est = math.ceil(len(prompt) / CHARS_PER_TOKEN)
         if est > MAX_PROMPT_TOKENS:
             raise RuntimeError(f"The redacted matter is about {est:,} tokens; the limit is "
                                f"{MAX_PROMPT_TOKENS:,}. Nothing was sent.")
 
         files, review = _assemble_preparation(m, names_model_name, h, r, bodies, red_bodies, labels, spans,
-                                              _dedupe_found(found), warnings, skipped, prompt, est)
+                                              _dedupe_found(found), warnings, skipped, prompt, est, items, more,
+                                              repaired)
         rid = _write_preparation(mid, files, review)
         with lock(mid):
             m = _load(mid)
@@ -1827,6 +1995,12 @@ def run_prepare(mid: str, emit: Callable[..., None], names_model_factory: Callab
             m["map_status"] = "awaiting_review"
             m["map_error"] = None
             _save(m)
+        if _blocked(review):
+            count = len(items) + more
+            emit("review_ready", matter=mid, reviewId=rid, blocked=True, problems=count, files=len(m["files"]),
+                 text=f"Redaction ready, but {count} place{'s need' if count != 1 else ' needs'} fixing before it "
+                      "can be sent. Nothing has been sent.")
+            return
         emit("review_ready", matter=mid, reviewId=rid, outboundChars=len(prompt), estimatedTokens=est,
              replacements=sum(len(sp) for sp in spans), files=len(m["files"]), warnings=warnings,
              text=f"Redacted on this machine: {sum(len(sp) for sp in spans)} replacements, "
@@ -1838,7 +2012,6 @@ def run_prepare(mid: str, emit: Callable[..., None], names_model_factory: Callab
                 m = _load(mid)
                 _drop_review(mid, m)
                 m["map_status"], m["map_error"] = "failed", msg
-                m["map_problems"] = {"error": msg, "items": getattr(exc, "items", [])}
                 _save(m)
         except Exception:  # noqa: BLE001 - the matter may have vanished
             pass
@@ -1865,6 +2038,9 @@ def begin_send(mid: str, job_id: str, review_id) -> dict:
             raise MatterError(409, "wrong_status", status=m.get("map_status"))
         if review_id != rev["review_id"] or rev["matter_hash"] != matter_hash(m, rev["names_model"]):
             raise MatterError(409, "stale_review", status=m.get("map_status"))
+        if _blocked(rev):                     # before _prompt_ok: it has no prompt, on purpose
+            raise MatterError(409, "blocked", status=m.get("map_status"),
+                              reason="some places still need fixing before this can be sent")
         if not _prompt_ok(mid, rev):
             _drop_review(mid, m)
             m["map_status"], m["map_error"] = "failed", "The prepared text was changed on disk; prepare again."
@@ -1895,7 +2071,7 @@ def run_send(mid: str, rev: dict, emit: Callable[..., None], client) -> None:
         headers = [f"=== Document {n} ({f['category']}) ===" for n, f in enumerate(rev["files"], 1)]
         red_bodies = [(d / "files" / f"{f['id']}.redacted.txt").read_text(encoding="utf-8") for f in rev["files"]]
         problems, _ = gate(m, r, prompt, TITLE, headers, red_bodies,
-                           [not f.get("redacted", True) for f in rev["files"]])
+                           [not f.get("redacted", True) for f in rev["files"]], exact=rev.get("exact") or [])
         if problems:
             keep_review = False
             raise RuntimeError(f"Blocked at send: the leak check found {len(problems)} problem(s). Nothing was sent.")
@@ -1977,7 +2153,8 @@ def discard_review(mid: str) -> dict:
 # ------------------------------------------------------------------ edit a review without the local model
 
 _OP_KEYS = {"keep": {"op", "term"}, "unkeep": {"op", "term"}, "add": {"op", "name", "kind"},
-            "kind": {"op", "term", "kind"}, "merge": {"op", "term", "into"}}
+            "kind": {"op", "term", "kind"}, "merge": {"op", "term", "into"},
+            "exact": {"op", "text"}, "unexact": {"op", "text"}}
 
 
 def _op_text(op: dict, key: str) -> str:
@@ -2004,6 +2181,8 @@ def validate_ops(ops) -> list[dict]:
                 if kind not in ENTITY_KINDS:
                     raise MatterError(400, f"kind must be one of {', '.join(ENTITY_KINDS)}")
                 clean["kind"] = kind
+            elif key == "text":
+                clean["text"] = _exact_text(op.get("text"))
             else:
                 clean[key] = _op_text(op, key)
         if set(clean) != _OP_KEYS[op["op"]]:
@@ -2153,32 +2332,44 @@ def reapply_review(mid: str, review_id, ops) -> tuple[dict, list[str]]:
                      if (redact.PLACEHOLDER.fullmatch(ph) or [None, ""])[1] in PATTERN_KINDS | {"MATTER_REF"}}
         if len(num) >= 4:
             protected.add(_norm_term(num))
+        exact = list(m.get("exact_redactions") or [])
+        for op in ops:
+            if op["op"] == "exact":
+                exact.append(op["text"])
+            elif op["op"] == "unexact":
+                exact = [t for t in exact if t != op["text"]]
+        exact = validate_exact(exact)
+        ops = [op for op in ops if op["op"] not in ("exact", "unexact")]
         ents, never, found, unkept = apply_ops(ops, m.get("entities", []), m.get("never_redact") or [],
                                                found, names, protected)
         ents = validate_entities(ents)
         never = validate_never_redact(never)
         check_kept_terms(ents, m.get("matter_number", ""), never)
-        m2 = {**m, "entities": ents, "never_redact": never}
+        m2 = {**m, "entities": ents, "never_redact": never, "exact_redactions": exact}
         folder = _folder(mid)
         skipped = [bool(f.get("skip_redaction")) for f in m["files"]]
         bodies = [_inside(folder, f"text/{f['id']}.txt").read_text(encoding="utf-8") for f in m["files"]]
         r = redact.Redactor({"entities": redaction_entities(m2)})
         drop = {_norm_term(t) for t in never}
         r.add_names([(p, k) for p, k in found if _norm_term(p) not in drop])
-        done = [(b, []) if skip else r.redact_spans(b) for b, skip in zip(bodies, skipped)]
-        red_bodies, spans = [x[0] for x in done], [x[1] for x in done]
+        red_bodies, spans, repaired = _redact_bodies(r, m["files"], bodies, skipped, exact)
         headers = headers_for(m["files"])
         prompt = bm.build_slice_prompt(TITLE, join_corpus(headers, red_bodies), [])
-        problems, warnings = gate(m2, r, prompt, TITLE, headers, red_bodies, skipped)
-        if problems:
+        problems, warnings = gate(m2, r, prompt, TITLE, headers, red_bodies, skipped, exact=exact)
+        items, more, messages = gate_documents(r, m["files"], bodies, red_bodies, spans, skipped, exact)
+        # A blocked review may be fixed one place at a time, so what is left is saved with it. A clean review
+        # is never turned into a blocked one, and a problem outside the documents is never saved.
+        if any(p not in messages for p in problems) or ((items or more) and not _blocked(rev)):
             raise MatterError(422, "blocked by the leak check; nothing was changed", problems=problems[:20])
+        warnings += _exact_warnings(exact, bodies, skipped)
         est = math.ceil(len(prompt) / CHARS_PER_TOKEN)
         if est > MAX_PROMPT_TOKENS:
             raise MatterError(422, f"the redacted matter would be about {est:,} tokens; the limit is "
                                    f"{MAX_PROMPT_TOKENS:,}")
         h2 = matter_hash(m2, rev["names_model"])
         files, review = _assemble_preparation(m2, rev["names_model"], h2, r, bodies, red_bodies, {}, spans,
-                                              _dedupe_found(found), warnings, skipped, prompt, est)
+                                              _dedupe_found(found), warnings, skipped, prompt, est, items, more,
+                                              repaired)
         files["name_labels.local.json"] = labels_text            # the model's labels carry forward unchanged
         rid = _stage_preparation(mid, files, review)
         with lock(mid):
@@ -2188,7 +2379,7 @@ def reapply_review(mid: str, review_id, ops) -> tuple[dict, list[str]]:
             if (cur_m.get("updated_at"), matter_hash(cur_m, rev["names_model"])) != snapshot \
                     or cur_rev is None or cur_rev["review_id"] != review_id:
                 raise MatterError(409, "matter_changed")
-            cur_m.update(entities=ents, never_redact=never, updated_at=_now(),
+            cur_m.update(entities=ents, never_redact=never, exact_redactions=exact, updated_at=_now(),
                          map_status="awaiting_review", map_error=None)   # map_hash is not touched
             _save(cur_m)
             _point_current(mid, rid)
@@ -2273,7 +2464,8 @@ def review_file(mid: str, fid: str) -> dict:
     for os_, oe, _rs, _re, ph in spans:
         kind = (redact.PLACEHOLDER.fullmatch(ph) or [None, "OTHER"])[1]
         canon = _norm_term(table.get(ph, ""))
-        source = ("pattern" if kind in PATTERN_KINDS else "matter_number" if num and canon == num
+        source = (("exact" if table.get(ph) in (rev.get("exact") or []) else "repaired") if kind == redact.TEXT
+                  else "pattern" if kind in PATTERN_KINDS else "matter_number" if num and canon == num
                   else "list" if canon in listed else "model")
         mk = marks.setdefault(ph, {"placeholder": ph, "canonical": table.get(ph, ""), "kind": kind,
                                    "source": source, "count": 0, "surfaces": []})
@@ -2295,8 +2487,14 @@ def search_pattern(q) -> re.Pattern:
     return re.compile(r"\s+".join(re.escape(t) for t in q.split()), re.I)
 
 
-def search_review(mid: str, q) -> dict:
-    pat = search_pattern(q)
+def search_review(mid: str, q, exact: bool = False) -> dict:
+    """Count q in the original and redacted text of every file. `exact`: as it is written, for a redaction the
+    user is about to add; otherwise in any case, with any spacing."""
+    if exact:
+        q = _exact_text(q)
+        pat = re.compile(re.escape(q))
+    else:
+        pat = search_pattern(q)
     rev = _review_or_409(mid)
     folder, d = _folder(mid), rev["_dir"]
     files, tot_o, tot_r, as_is, partial = [], 0, 0, 0, False

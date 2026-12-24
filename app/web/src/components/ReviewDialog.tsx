@@ -39,6 +39,7 @@ import { Input } from "@/components/ui/input";
 import { formatNumber } from "@/lib/api";
 import {
   ENTITY_KINDS,
+  countExact,
   fetchReview,
   fetchReviewFile,
   searchReview,
@@ -48,8 +49,11 @@ import {
   type ReviewEditResult,
   type ReviewFile,
   type ReviewMark,
+  type ReviewPlace,
+  type ReviewProblem,
   type ReviewRow,
 } from "@/lib/matters";
+import { cellOffset, selectedText, toUtf16 } from "@/lib/reviewSelection";
 import { cn } from "@/lib/utils";
 
 const ROW_H = 20;
@@ -186,7 +190,26 @@ interface Prepared {
   maxChars: number;
 }
 
-function prepare(data: ReviewFile, hitsO: [number, number][], hitsR: [number, number][], current: { side: "o" | "r"; s: number } | null): Prepared {
+/** A place to show in the comparison. `n` changes on each request, so that asking again scrolls again. */
+interface Jump {
+  place: ReviewPlace;
+  n: number;
+}
+
+/** JavaScript offsets of a place in the original text, or null when it has none. */
+function placeRange(place: ReviewPlace | undefined, original: string): [number, number] | null {
+  if (place?.start == null || place.end == null) return null;
+  const at = toUtf16(original);
+  return [at(place.start), at(place.end)];
+}
+
+function prepare(
+  data: ReviewFile,
+  hitsO: [number, number][],
+  hitsR: [number, number][],
+  current: { side: "o" | "r"; s: number } | null,
+  marked: [number, number] | null
+): Prepared {
   const original = data.original ?? "";
   const redacted = data.redacted ?? "";
   const oStarts = lineStarts(original);
@@ -213,6 +236,8 @@ function prepare(data: ReviewFile, hitsO: [number, number][], hitsR: [number, nu
     left.push({ s, e, cls: cn(hit, current?.side === "o" && current.s === s && currentCls) });
   for (const [s, e] of hitsR)
     right.push({ s, e, cls: cn(hit, current?.side === "r" && current.s === s && currentCls) });
+  if (marked)
+    left.push({ s: marked[0], e: marked[1], cls: "outline outline-2 outline-offset-1 outline-egress", title: "Selected place" });
   const rowOfL = new Map<number, number>();
   const rowOfR = new Map<number, number>();
   (data.rows ?? []).forEach((row, i) => {
@@ -253,7 +278,7 @@ function DiffRow({ row, p, index, wrap }: { row: ReviewRow; p: Prepared; index: 
     <div data-row={index} className={cn("grid grid-cols-2 border-b border-border/30", tint)}>
       <div className={cn(cell, "border-r border-border/50")}>
         <span className={num}>{row.l ?? ""}</span>
-        <span className="min-w-0 flex-1">
+        <span className="min-w-0 flex-1" data-side="o" data-line={row.l ?? undefined}>
           {row.l != null && (
             <LineText
               text={p.oLines[row.l - 1] ?? ""}
@@ -265,7 +290,7 @@ function DiffRow({ row, p, index, wrap }: { row: ReviewRow; p: Prepared; index: 
       </div>
       <div className={cell}>
         <span className={num}>{row.r ?? ""}</span>
-        <span className="min-w-0 flex-1">
+        <span className="min-w-0 flex-1" data-side="r" data-line={row.r ?? undefined}>
           {row.r != null && (
             <LineText
               text={p.rLines[row.r - 1] ?? ""}
@@ -279,16 +304,123 @@ function DiffRow({ row, p, index, wrap }: { row: ReviewRow; p: Prepared; index: 
   );
 }
 
+/** The text to redact for the current selection in the comparison, or null. */
+function readSelection(root: HTMLElement, data: ReviewFile, p: Prepared): string | null {
+  const sel = window.getSelection();
+  if (!sel || sel.isCollapsed || sel.rangeCount === 0) return null;
+  const range = sel.getRangeAt(0);
+  const cellOf = (node: Node) =>
+    (node instanceof Element ? node : node.parentElement)?.closest<HTMLElement>("[data-line]") ?? null;
+  const position = (cell: HTMLElement, node: Node, offset: number) => {
+    const line = Number(cell.dataset.line) - 1;
+    const [lines, starts] = cell.dataset.side === "r" ? [p.rLines, p.rStarts] : [p.oLines, p.oStarts];
+    const at = cellOffset(cell, node, offset, lines[line]?.length ?? 0);
+    return at == null ? null : starts[line] + at;
+  };
+  const from = cellOf(range.startContainer);
+  if (!from || !root.contains(from)) return null;
+  const side = from.dataset.side as "o" | "r";
+  const a = position(from, range.startContainer, range.startOffset);
+  const to = cellOf(range.endContainer);
+  let b = to && root.contains(to) ? position(to, range.endContainer, range.endOffset) : null;
+  if (to?.dataset.side !== side) {
+    // A triple click selects up to the start of the next cell: that is the end of the last line on this side.
+    const atStart = to
+      ? b === (to.dataset.side === "r" ? p.rStarts : p.oStarts)[Number(to.dataset.line) - 1]
+      : root.contains(range.endContainer);
+    if (!atStart) return null;
+    const cells = [...root.querySelectorAll<HTMLElement>(`[data-side="${side}"][data-line]`)];
+    const last = cells.filter((c) => range.intersectsNode(c)).pop();
+    if (!last) return null;
+    b = position(last, last, last.childNodes.length);
+  }
+  if (a == null || b == null) return null;
+  return selectedText(side, a, b, data.original ?? "", data.spans?.left ?? [], data.spans?.right ?? []);
+}
+
+/** Shown while text is selected in the comparison: redact exactly that. */
+function SelectionBar({
+  root,
+  matterId,
+  data,
+  p,
+  disabled,
+  onRedact,
+}: {
+  root: React.RefObject<HTMLDivElement | null>;
+  matterId: string;
+  data: ReviewFile;
+  p: Prepared;
+  disabled: boolean;
+  onRedact: (text: string) => void;
+}) {
+  const [text, setText] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const read = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => setText(root.current ? readSelection(root.current, data, p) : null), 120);
+    };
+    document.addEventListener("selectionchange", read);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("selectionchange", read);
+    };
+  }, [root, data, p]);
+  const count = useQuery({
+    queryKey: ["review-exact", matterId, data.reviewId, text],
+    queryFn: ({ signal }) => countExact(matterId, text as string, signal),
+    enabled: Boolean(text),
+  });
+  if (!text) return null;
+  const n = count.data;
+  return (
+    <div className="absolute inset-x-0 bottom-3 z-10 mx-auto flex w-fit max-w-[90%] items-center gap-3 rounded-lg border border-border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-md">
+      <span className="min-w-0 truncate">
+        “{text.length > 80 ? `${text.slice(0, 80)}…` : text}”
+        {n != null && (
+          <span className="ml-1.5 text-muted-foreground">
+            {n === 1 ? "in 1 place" : `in ${n} places`} in this matter
+          </span>
+        )}
+      </span>
+      <Button
+        type="button"
+        size="xs"
+        disabled={disabled || count.isLoading}
+        onMouseDown={(e) => e.preventDefault()} // keeps the selection
+        onClick={() => {
+          onRedact(text);
+          window.getSelection()?.removeAllRanges();
+        }}
+      >
+        <ShieldIcon data-icon="inline-start" />
+        {n != null && n > 1 ? "Redact all of them" : "Redact this text"}
+      </Button>
+    </div>
+  );
+}
+
 function DiffView({
+  matterId,
   data,
   rx,
   hitIndex,
   focus,
+  jump,
+  disabled,
+  onRedact,
 }: {
+  matterId: string;
   data: ReviewFile;
   rx: RegExp | null;
   hitIndex: number;
   focus: "o" | "r";
+  /** A place in this file to scroll to and outline. */
+  jump: Jump | null;
+  disabled: boolean;
+  /** Redact this text exactly as it is written. */
+  onRedact: (text: string) => void;
 }) {
   const rows = data.rows ?? [];
   const canWrap = rows.length <= WRAP_MAX_ROWS;
@@ -300,21 +432,30 @@ function DiffView({
   const hitsR = React.useMemo(() => findAll(data.redacted ?? "", rx), [data.redacted, rx]);
   const hits = focus === "r" ? hitsR : hitsO;
   const current = hits.length ? { side: focus, s: hits[((hitIndex % hits.length) + hits.length) % hits.length][0] } : null;
-  const p = React.useMemo(() => prepare(data, hitsO, hitsR, current), [data, hitsO, hitsR, current?.side, current?.s]); // eslint-disable-line react-hooks/exhaustive-deps
+  const marked = React.useMemo(() => placeRange(jump?.place, data.original ?? ""), [jump, data.original]);
+  const p = React.useMemo(() => prepare(data, hitsO, hitsR, current, marked), [data, hitsO, hitsR, current?.side, current?.s, marked]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const showRow = (row: number | undefined) => {
+    if (row == null || !scroller.current) return;
+    if (wrap) {
+      scroller.current.querySelector(`[data-row="${row}"]`)?.scrollIntoView({ block: "center" });
+    } else {
+      scroller.current.scrollTop = Math.max(0, row * ROW_H - scroller.current.clientHeight / 2);
+    }
+  };
 
   // scroll the current hit into view
   React.useEffect(() => {
     if (!current || !scroller.current) return;
     const starts = current.side === "r" ? p.rStarts : p.oStarts;
     const line = lineOf(starts, current.s) + 1;
-    const row = (current.side === "r" ? p.rowOfR : p.rowOfL).get(line);
-    if (row == null) return;
-    if (wrap) {
-      scroller.current.querySelector(`[data-row="${row}"]`)?.scrollIntoView({ block: "center" });
-    } else {
-      scroller.current.scrollTop = Math.max(0, row * ROW_H - scroller.current.clientHeight / 2);
-    }
+    showRow((current.side === "r" ? p.rowOfR : p.rowOfL).get(line));
   }, [current?.side, current?.s, wrap]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // scroll the place asked for into view
+  React.useEffect(() => {
+    if (jump?.place.line != null) showRow(p.rowOfL.get(jump.place.line));
+  }, [jump, data, wrap]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const onScroll = () => {
     const el = scroller.current;
@@ -326,7 +467,7 @@ function DiffView({
   const last = Math.min(rows.length, Math.ceil((view.top + view.height) / ROW_H) + OVERSCAN);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
       <div className="flex items-center justify-between gap-2 border-b border-border/60 px-2 py-1 text-[11px] text-muted-foreground">
         <div className="grid flex-1 grid-cols-2">
           <span className="pl-12">Original — stays on this machine</span>
@@ -345,7 +486,16 @@ function DiffView({
           Wrap lines
         </label>
       </div>
-      <div ref={scroller} onScroll={wrap ? undefined : onScroll} className="min-h-0 flex-1 overflow-auto">
+      <div
+        ref={scroller}
+        onScroll={wrap ? undefined : onScroll}
+        onMouseDown={(e) => {
+          // A selection stays on the side it starts on.
+          const x = e.clientX - e.currentTarget.getBoundingClientRect().left + e.currentTarget.scrollLeft;
+          e.currentTarget.dataset.selecting = x < e.currentTarget.scrollWidth / 2 ? "o" : "r";
+        }}
+        className="min-h-0 flex-1 overflow-auto data-[selecting=o]:[&_[data-side=r]]:select-none data-[selecting=r]:[&_[data-side=o]]:select-none"
+      >
         {wrap ? (
           rows.map((row, i) => <DiffRow key={i} row={row} p={p} index={i} wrap />)
         ) : (
@@ -364,6 +514,120 @@ function DiffView({
           </div>
         )}
       </div>
+      {data.file.redacted !== false && (
+        <SelectionBar root={scroller} matterId={matterId} data={data} p={p} disabled={disabled} onRedact={onRedact} />
+      )}
+    </div>
+  );
+}
+
+/** What the final check still finds, with the ways to fix each place; and what it already fixed by itself. */
+function ProblemStrip({
+  problems,
+  more,
+  repaired,
+  cleared,
+  disabled,
+  current,
+  onShow,
+  onRedact,
+}: {
+  problems: ReviewProblem[];
+  more: number;
+  repaired: ReviewPlace[];
+  /** There were problems, and all are fixed. */
+  cleared: boolean;
+  disabled: boolean;
+  current: ReviewPlace | null;
+  onShow: (place: ReviewPlace) => void;
+  onRedact: (text: string) => void;
+}) {
+  if (problems.length + more + repaired.length === 0 && !cleared) return null;
+  const short = (t: string) => (t.length > 60 ? `${t.slice(0, 60)}…` : t);
+  return (
+    <div className="flex flex-col gap-1.5 text-xs">
+      {problems.length + more > 0 && (
+        <section
+          aria-label="Needs fixing"
+          className="rounded-lg border border-egress-border bg-egress-subtle/40"
+        >
+          <p className="px-3 py-1.5 text-egress">
+            <strong>Needs fixing ({problems.length + more}).</strong> This text may still identify someone, so nothing
+            can be sent yet. Redact each place here, or select text in the document below.
+          </p>
+          <ul className="max-h-44 divide-y divide-border/60 overflow-y-auto border-t border-border/60">
+            {problems.map((x, i) => {
+              const whole = x.lineText ?? x.term;
+              return (
+                <li key={i} className={cn("flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5", current === x && "bg-muted/60")}>
+                  <button
+                    type="button"
+                    onClick={() => onShow(x)}
+                    className="flex min-w-60 flex-1 cursor-pointer flex-col text-left hover:underline"
+                  >
+                    <span className="font-medium">
+                      {x.file}
+                      {x.line != null && <span className="font-normal text-muted-foreground"> · line {x.line}</span>}
+                    </span>
+                    <span className="text-[11px] text-muted-foreground">{x.reason}</span>
+                  </button>
+                  <span className="flex flex-wrap gap-1.5">
+                    {x.term && (
+                      <Button
+                        type="button"
+                        size="xs"
+                        className="h-auto min-h-6 max-w-96 whitespace-normal break-all"
+                        disabled={disabled}
+                        onClick={() => onRedact(x.term as string)}
+                      >
+                        Redact “{short(x.term)}”
+                      </Button>
+                    )}
+                    {whole && whole !== x.term && (
+                      <Button type="button" variant="outline" size="xs" disabled={disabled} onClick={() => onRedact(whole)}>
+                        Redact the whole line
+                      </Button>
+                    )}
+                    {!whole && (
+                      <span className="text-[11px] text-muted-foreground">Select text in the document to redact it</span>
+                    )}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          {more > 0 && (
+            <p className="border-t border-border/60 px-3 py-1 text-[11px] text-muted-foreground">
+              and {more} more, shown after these are fixed
+            </p>
+          )}
+        </section>
+      )}
+      {cleared && problems.length + more === 0 && (
+        <p role="status" className="flex items-center gap-1.5 font-medium text-local">
+          <CheckCircle2Icon className="size-3.5" /> All clear. Check the redaction, then approve.
+        </p>
+      )}
+      {repaired.length > 0 && (
+        <details>
+          <summary className="cursor-pointer text-muted-foreground">
+            Widened automatically ({repaired.length}): the final check redacted a little more around these places
+          </summary>
+          <ul className="mt-1 flex max-h-32 flex-col overflow-y-auto">
+            {repaired.map((x, i) => (
+              <li key={i}>
+                <button
+                  type="button"
+                  onClick={() => onShow(x)}
+                  className={cn("cursor-pointer px-3 py-0.5 text-left hover:underline", current === x && "font-medium")}
+                >
+                  {x.file} · line {x.line} <span className="text-muted-foreground">{x.reason}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </div>
   );
 }
@@ -371,11 +635,14 @@ function DiffView({
 /** Every value replaced in this file, with the placeholder that stands for it. */
 function IdentifierPanel({
   marks,
+  exact,
   onCheck,
   onEdit,
   disabled,
 }: {
   marks: ReviewMark[];
+  /** The matter's exact redactions. */
+  exact: string[];
   onCheck: (term: string) => void;
   onEdit: (ops: ReviewEditOp[]) => void;
   disabled: boolean;
@@ -390,7 +657,15 @@ function IdentifierPanel({
       m.canonical.toLowerCase().includes(f) ||
       m.surfaces.some((x) => x.toLowerCase().includes(f))
   );
-  const editable = (m: ReviewMark) => m.source !== "pattern" && m.source !== "matter_number";
+  const editable = (m: ReviewMark) =>
+    m.source !== "pattern" && m.source !== "matter_number" && m.source !== "exact" && m.source !== "repaired";
+  const lockReason = (m: ReviewMark) => {
+    if (m.source === "matter_number") return "The matter number is always redacted";
+    if (m.source !== "repaired") return "Always redacted";
+    return exact.some((t) => m.canonical.includes(t))
+      ? "Part of a wider redaction; remove it from the matter's Exact redactions list"
+      : "Widened by the final check";
+  };
   return (
     <aside
       aria-label="Redacted identifiers"
@@ -493,10 +768,23 @@ function IdentifierPanel({
                     </DropdownMenuGroup>
                   </DropdownMenuContent>
                 </DropdownMenu>
+              ) : m.source === "exact" ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  className="my-auto w-7 shrink-0 text-muted-foreground"
+                  aria-label="Stop redacting this exact text"
+                  title="Stop redacting this exact text"
+                  disabled={disabled}
+                  onClick={() => onEdit([{ op: "unexact", text: m.canonical }])}
+                >
+                  <Undo2Icon />
+                </Button>
               ) : (
                 <span
                   className="flex w-7 shrink-0 items-center justify-center text-muted-foreground"
-                  title={m.source === "matter_number" ? "The matter number is always redacted" : "Always redacted"}
+                  title={lockReason(m)}
                 >
                   <LockIcon className="size-3.5" />
                 </span>
@@ -548,14 +836,27 @@ export function ReviewDialog({ matter, open, onOpenChange, onApprove, onAddTerm,
   const [savingTerm, setSavingTerm] = React.useState(false);
   const [editing, setEditing] = React.useState(false);
   const [editNote, setEditNote] = React.useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  const [jump, setJump] = React.useState<Jump | null>(null);
+  const [hadProblems, setHadProblems] = React.useState(false);
   const searchRef = React.useRef<HTMLInputElement | null>(null);
+  const problems = summary.data?.problems ?? [];
+  const problemsMore = summary.data?.problemsMore ?? 0;
+  const blocked = problems.length + problemsMore > 0 || (matter.review?.problems ?? 0) > 0;
+
+  const show = (place: ReviewPlace) => {
+    setSelected(place.fileId);
+    setJump((j) => ({ place, n: (j?.n ?? 0) + 1 }));
+  };
 
   React.useEffect(() => {
     if (open) {
       setQ("");
       setDebounced("");
       setAdding(null);
+      setEditNote(null);
     }
+    setJump(null);
+    setHadProblems(false);
   }, [open]);
   React.useEffect(() => {
     // one file: straight into the comparison; several: the file list first. After an edit the same
@@ -563,7 +864,12 @@ export function ReviewDialog({ matter, open, onOpenChange, onApprove, onAddTerm,
     // The summary is empty while the new review loads; leave the selection alone until it arrives.
     if (!summary.data) return;
     setSelected((prev) => (prev && files.some((f) => f.id === prev) ? prev : files.length === 1 ? files[0].id : null));
-  }, [summary.data?.reviewId]); // eslint-disable-line react-hooks/exhaustive-deps
+    setJump(null);
+    if (open && problems.length > 0) {
+      setHadProblems(true);
+      show(problems[0]); // straight to what needs fixing; after an edit, to the next one
+    }
+  }, [summary.data?.reviewId, open]); // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => {
     const t = setTimeout(() => setDebounced(q.trim()), 250);
     return () => clearTimeout(t);
@@ -614,7 +920,9 @@ export function ReviewDialog({ matter, open, onOpenChange, onApprove, onAddTerm,
       const note =
         out.unkeptUnredacted.length > 0
           ? `No longer kept: ${out.unkeptUnredacted.join(", ")}. The local model never reported it, so add it to the Redaction list to redact it.`
-          : "Updated on this machine. This is a new version of the review: approve it to send.";
+          : out.review?.blocked
+            ? "Updated on this machine."
+            : "Updated on this machine. This is a new version of the review: approve it to send.";
       setEditNote({ tone: "ok", text: note });
       return out;
     } catch (err) {
@@ -802,6 +1110,16 @@ export function ReviewDialog({ matter, open, onOpenChange, onApprove, onAddTerm,
               </div>
             </div>
           )}
+          <ProblemStrip
+            problems={problems}
+            more={problemsMore}
+            repaired={summary.data?.repaired ?? []}
+            cleared={hadProblems && Boolean(summary.data)}
+            disabled={editing || approving || Boolean(stale)}
+            current={jump?.place ?? null}
+            onShow={show}
+            onRedact={(text) => void runEdit([{ op: "exact", text }])}
+          />
           {stale && (
             <div className="text-xs text-destructive">
               The redaction changed since this window opened. Close it and review again.
@@ -922,6 +1240,7 @@ export function ReviewDialog({ matter, open, onOpenChange, onApprove, onAddTerm,
                   <div className="p-4 text-xs text-muted-foreground">
                     This file is too large to show side by side. Use the search above: its counts cover
                     the whole file.
+                    {problems.some((x) => x.fileId === selected) && " Use the buttons above to redact what needs fixing."}
                   </div>
                 )}
                 {fileQuery.data && !fileQuery.data.tooLarge && (
@@ -933,10 +1252,21 @@ export function ReviewDialog({ matter, open, onOpenChange, onApprove, onAddTerm,
                       </div>
                     )}
                     <div className="flex min-h-0 flex-1">
-                      <DiffView data={fileQuery.data} rx={rx} hitIndex={hitIndex} focus={focus} />
+                      <DiffView
+                        key={selected}
+                        matterId={matter.id}
+                        data={fileQuery.data}
+                        rx={rx}
+                        hitIndex={hitIndex}
+                        focus={focus}
+                        jump={jump?.place.fileId === selected ? jump : null}
+                        disabled={editing || approving || Boolean(stale)}
+                        onRedact={(text) => void runEdit([{ op: "exact", text }])}
+                      />
                       <IdentifierPanel
                         marks={fileQuery.data.marks ?? []}
-                        onCheck={setQ}
+                        exact={summary.data?.exact ?? []}
+                        onCheck={(term) => setQ(term.slice(0, 200))}
                         onEdit={(ops) => void runEdit(ops)}
                         disabled={editing || approving || Boolean(stale)}
                       />
@@ -991,6 +1321,11 @@ export function ReviewDialog({ matter, open, onOpenChange, onApprove, onAddTerm,
           )}
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] text-muted-foreground">
+              {blocked ? (
+                <strong className="text-egress">Fix the places listed above before you approve. </strong>
+              ) : (
+                "Select text in either column to redact it. "
+              )}
               Approving sends exactly the text shown here.
               {(summary.data?.skippedFiles ?? 0) > 0 && " Files sent without redaction go to Savant exactly as shown."}{" "}
               Changing a file or the redaction list discards this review.
@@ -999,7 +1334,7 @@ export function ReviewDialog({ matter, open, onOpenChange, onApprove, onAddTerm,
               <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={approving}>
                 Close
               </Button>
-              <Button type="button" onClick={approve} disabled={approving || editing || !reviewId || Boolean(stale)}>
+              <Button type="button" onClick={approve} disabled={approving || editing || !reviewId || !summary.data || blocked || Boolean(stale)}>
                 {approving ? <Loader2Icon className="animate-spin" data-icon="inline-start" /> : <SendIcon data-icon="inline-start" />}
                 Approve and send
               </Button>
