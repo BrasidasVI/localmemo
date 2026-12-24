@@ -13,6 +13,7 @@ import time
 import unittest
 import zipfile
 from pathlib import Path
+from unittest import mock
 from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -51,13 +52,15 @@ class FakeSavant:
     """client.responses.create(..., stream=True) -> events; records every prompt it was sent."""
 
     def __init__(self, answer=None, raw=None, delay=0.0):
-        self.prompts = []
+        self.prompts, self.inputs = [], []
         self.raw = raw if raw is not None else json.dumps(answer or {"entries": []})
         self.delay = delay
         self.responses = SimpleNamespace(create=self._create)
 
-    def _create(self, model, input, reasoning, stream):
-        self.prompts.append(input)
+    def _create(self, model, input, reasoning, stream, store, prompt_cache_key=None):
+        assert store is False                   # nothing of a matter may be stored at the service
+        self.inputs.append(input)
+        self.prompts.append(input if isinstance(input, str) else input[-1]["content"])
         if self.delay:
             time.sleep(self.delay)
         done = SimpleNamespace(type="response.completed",
@@ -71,6 +74,10 @@ class Base(unittest.TestCase):
         self._old = matters.MATTERS_DIR
         matters.MATTERS_DIR = self.tmp / "matters"
         matters.ACTIVE.clear()
+        # The opening questions have their own tests (test_intake.py).
+        p = mock.patch.object(matters.intake, "open_questions", lambda saved: [])
+        p.start()
+        self.addCleanup(p.stop)
 
     def tearDown(self):
         matters.MATTERS_DIR = self._old
@@ -302,7 +309,7 @@ class PipelineTest(Base):
             self.assertNotIn(private.lower(), sent.lower(), private)
         self.assertIn("=== Document 1 (Contract / Agreement) ===\n", sent)
         self.assertIn("=== Document 2 (Research & Authorities) ===\n", sent)
-        self.assertIn("Document title: Client matter", sent)
+        self.assertIn("Matter title: Client matter", sent)
         m = matters.get(self.mid)
         self.assertEqual((m["map_status"], m["input_tokens"], m["outbound_chars"]), ("mapped", 1234, len(sent)))
         self.assertNotIn(self.mid, matters.ACTIVE)

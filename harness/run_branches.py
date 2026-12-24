@@ -177,6 +177,8 @@ class Doc:
         self.global_lines = [f"- {r.get('ref', '')}: {r.get('rule', '')}"
                              for r in v1.get("global_rules") or [] if isinstance(r, dict)]
         self.located = bi.locate_entries(self.resolver, v1.get("entries")) if ruleset == "contract" else []
+        self.map_chains = bi.locate_chains(self.resolver, v1.get("chains")) if ruleset == "contract" else []
+        self.open_facts = [f for f in v1.get("open_facts") or [] if isinstance(f, dict) and f.get("question")]
         self.title = title
         self.group_titles = group_titles(self.text)
         self.definitions = find_definitions(self.text, self.starts, [n.get("label", "") for n in self.nodes])

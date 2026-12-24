@@ -116,8 +116,8 @@ class SkipRedactionTest(Control):
         m = matters.get(self.mid)
         r = redact.Redactor({"entities": [{"name": "Alpha Corp", "kind": "PARTY", "aliases": []}]})
         headers = matters.headers_for(m["files"])
-        build = lambda bodies: matters.bm.build_slice_prompt(  # noqa: E731
-            matters.TITLE, matters.join_corpus(headers, bodies), [])
+        build = lambda bodies: matters.bm.build_matter_prompt(  # noqa: E731
+            matters.TITLE, matters.join_corpus(headers, bodies))
         clean = ["Nothing private here.\n", "Pay $9,000 to a@b.example, see https://x.gov/a.\n"]
         problems, _ = matters.gate(m, r, build(clean), matters.TITLE, headers, clean, [False, True])
         self.assertEqual(problems, [])
@@ -132,7 +132,7 @@ class SkipRedactionTest(Control):
         r = redact.Redactor({})
         headers = matters.headers_for(m["files"])
         bodies = ["one\n", "two\n"]
-        prompt = matters.bm.build_slice_prompt(matters.TITLE, matters.join_corpus(headers, bodies), [])
+        prompt = matters.bm.build_matter_prompt(matters.TITLE, matters.join_corpus(headers, bodies))
         problems, _ = matters.gate(m, r, prompt + "extra", matters.TITLE, headers, bodies, [False, False])
         self.assertIn("prompt does not match the prepared documents", problems)
 

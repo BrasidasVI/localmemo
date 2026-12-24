@@ -13,18 +13,21 @@ import {
 } from "@/components/InspectorPanel";
 import { DemoBanner, LaunchScreen } from "@/components/LaunchScreen";
 import { MatterDetailView } from "@/components/MatterDetailView";
+import { DeleteMatterDialog, RenameMatterDialog } from "@/components/MatterActionDialogs";
+import type { MatterActions } from "@/components/MatterRow";
 import { MatterDialog } from "@/components/MatterDialog";
 import { SettingsView } from "@/components/SettingsView";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { fetchDemoAnswers, fetchEnv, fetchItem, fetchRuns } from "@/lib/api";
 import {
+  buildHash,
   parseHash,
   replaceHash,
   type HashState,
   type Scope,
 } from "@/lib/hash-route";
-import { reportUploads, useMattersStore, type Matter } from "@/lib/matters";
+import { pinnedFirst, reportUploads, useMattersStore, type Matter } from "@/lib/matters";
 import { matterHandle } from "@/lib/askTarget";
 import { useLocalSettings } from "@/lib/settings";
 import type { ReaderId, RunItemSummary } from "@/lib/types";
@@ -92,6 +95,8 @@ export function App() {
     setFileRedaction,
     editReview,
     updateMatter,
+    saveIntake,
+    answerQuestions,
     deleteMatter,
     remapMatter,
     approveMatter,
@@ -343,6 +348,19 @@ export function App() {
     [updateRoute]
   );
 
+  // The Override Explorer opens as a new step in the browser's history, so Back returns to the memo.
+  const handleOverrides = React.useCallback((id: string, open: boolean) => {
+    window.location.hash = buildHash({
+      scope: "workspace",
+      mode: "replay",
+      item: null,
+      tab: null,
+      src: null,
+      matter: id,
+      overrides: open,
+    });
+  }, []);
+
   const handleSelectMatter = React.useCallback(
     (matter: Matter) => {
       openMatterRoute(matter.id);
@@ -467,6 +485,27 @@ export function App() {
     [runsQuery.data]
   );
 
+  const [renaming, setRenaming] = React.useState<Matter | null>(null);
+  const [deleting, setDeleting] = React.useState<Matter | null>(null);
+  const matterActions: MatterActions = {
+    onResearch: handleStartResearchInMatter,
+    onRename: setRenaming,
+    onDelete: setDeleting,
+    onOverrides: (m) => handleOverrides(m.id, true),
+    onPin: (m, pinned) => {
+      updateMatter(m.id, { pinned }).catch((e: Error) => toast.error(e.message));
+    },
+    onArchive: (m, archived) => {
+      updateMatter(m.id, { archived }).then(
+        () => {
+          if (archived) setComposerMatterId((cur) => (cur === m.id ? null : cur));
+          toast.success(archived ? `Archived "${m.name}". Nothing was deleted.` : `Restored "${m.name}".`);
+        },
+        (e: Error) => toast.error(e.message)
+      );
+    },
+  };
+
   const sampleItems = React.useMemo(() => allItems.slice(0, 3), [allItems]);
 
   const viewingMatter = React.useMemo(
@@ -495,6 +534,10 @@ export function App() {
     item?.doc_chars && item.doc_chars > 0
       ? ((item.memo.length / item.doc_chars) * 100).toFixed(2)
       : null;
+
+  // The matter or public law a chat was asked over, when its overrides can be listed.
+  const overridesMatter =
+    item?.kind === "chat" ? allMatters.find((m) => m.hasMap && matterHandle(m) === item.doc) : undefined;
 
   const activeView: "ask" | "replay" | "matter" | "settings" | "demo" =
     viewingMatter
@@ -557,6 +600,7 @@ export function App() {
             onNewResearch={handleNewResearch}
             onOpenNewMatter={() => handleOpenNewMatter()}
             onSelectMatter={handleSelectMatter}
+            matterActions={matterActions}
             onSelectItem={handleSelectItem}
             onCollapse={() => setSidebarOpen(false)}
           />
@@ -608,6 +652,10 @@ export function App() {
             <MatterDetailView
               key={viewingMatter.id}
               matter={viewingMatter}
+              explorer={Boolean(route.overrides)}
+              onExplorer={(open) => handleOverrides(viewingMatter.id, open)}
+              onSaveIntake={saveIntake}
+              onAnswerQuestions={answerQuestions}
               relatedItems={relatedMatterItems}
               progress={mapProgress[viewingMatter.id]}
               onAddFiles={addFiles}
@@ -643,6 +691,7 @@ export function App() {
               onOpenEgress={() => handleInspectorViewChange("egress")}
               onNewResearch={handleNewResearch}
               newResearchLabel={scope === "demo" ? "Demo examples" : "New research"}
+              onOpenOverrides={overridesMatter ? () => handleOverrides(overridesMatter.id, true) : undefined}
               canFollowUp={scope === "workspace" && item?.kind === "chat"}
               onRefresh={() => void itemQuery.refetch()}
             />
@@ -650,7 +699,7 @@ export function App() {
             <AskChatView
               env={envQuery.data}
               localModel={settings.localModel}
-              clientMatters={clientMatters}
+              clientMatters={pinnedFirst(clientMatters.filter((m) => !m.archived))}
               publicAuthorities={publicAuthorities}
               selectedMatterId={composerMatterId}
               onSelectMatterId={setComposerMatterId}
@@ -679,6 +728,13 @@ export function App() {
             scope={scope}
           />
         )}
+
+        <RenameMatterDialog
+          matter={renaming}
+          onClose={() => setRenaming(null)}
+          onRename={(id, name) => updateMatter(id, { name })}
+        />
+        <DeleteMatterDialog matter={deleting} onClose={() => setDeleting(null)} onDelete={handleDeleteMatter} />
 
         {scope === "workspace" && (
           <MatterDialog

@@ -1,0 +1,155 @@
+{
+ "_about": "The words a reader needs to answer each of the 18 test questions, chosen from the answer keys and the documents before any routed memo was read. Each occurs in a required section of research_gold.json.",
+ "questions": {
+  "cross:X-opus-override": [
+   "the financial year commences during the second transitional period",
+   "commences on or after 1 July 2027",
+   "is $200 million or more",
+   "is $500 million or more",
+   "have 250 or more employees"
+  ],
+  "cross:X-opus-completeness": [
+   "one business day",
+   "Within 3 business days from the date of such identification or notification: The contract number",
+   "Within one business day from the date",
+   "Within 3 business days from the date of such identification or notification:",
+   "within five business days",
+   "Within 10 business days of submitting the report",
+   "Within 10 business days of submitting the information in paragraph (d)(2)(i)",
+   "Within 10 business days of submitting the information in paragraph (c)(4)(i)"
+  ],
+  "cross:X-opus-general": [
+   "was in business during the third and fourth quarter of 2019",
+   "during the third or fourth quarter of 2019",
+   "only with respect to an application submitted on or after January 1, 2021"
+  ],
+  "cross:X-gemini-override": [
+   "shall not assign this contract, any interest therein, or any claim under the contract to any party",
+   "in solicitations and contracts under which the Government will provide advance payments"
+  ],
+  "cross:X-gemini-completeness": [
+   "Section 364 of title 11",
+   "Section 503(b) of title 11",
+   "Section 1191 of title 11",
+   "Section 1225 of title 11",
+   "Section 1325 of title 11",
+   "Section 541(b) of title 11",
+   "Section 1328 of title 11",
+   "Section 525 of title 11",
+   "Section 501 of title 11",
+   "Section 502(b)(9) of title 11",
+   "Section 1329 of title 11",
+   "Section 365(d) of title 11",
+   "Section 547 of title 11",
+   "Section 366 of title 11",
+   "Section 507(d) of title 11",
+   "a written determination that"
+  ],
+  "cross:X-gemini-general": [
+   "is $200 million or more",
+   "contains a declaration, in accordance with subsection (2), that the directors intend that this section apply to the document",
+   "section 296E (ASIC directions)",
+   "section 301A (audit of annual sustainability report)",
+   "section 1707D (limited immunity"
+  ],
+  "cross:X-savant-override": [
+   "are less than 80 percent of the gross receipts",
+   "inserting ''70 percent''",
+   "for any calendar quarter shall not exceed $10,000",
+   "and inserting ''500''"
+  ],
+  "cross:X-savant-completeness": [
+   "becomes disqualified from managing corporations if the person",
+   "a declaration is made under: (i) section 1317E",
+   "officer of 2 or more corporations when they have failed",
+   "has at least twice been an officer",
+   "the person is disqualified under the law of a foreign jurisdiction",
+   "the Court may disqualify a person from managing corporations for a period that the Court considers appropriate if: (a) subsection (2) applies",
+   "under: (a) section 86E of the Competition and Consumer Act 2010",
+   "is in force under section 12GLD of the ASIC Act",
+   "ASIC may disqualify a person from managing corporations for up to 5 years if: (a) within 7 years",
+   "ASIC may disqualify a person from managing corporations for up to 3 years"
+  ],
+  "cross:X-savant-general": [
+   "regardless of whether that use is in performance of work under a Federal contract"
+  ],
+  "fresh:F-savant-caa2021-completeness": [
+   "for direct loans and grants in section 730",
+   "for Public Works grants authorized by",
+   "Economic Mobility Corps, not less than 10 percent",
+   "at least 10 percent shall be allocated for assistance in persistent poverty counties"
+  ],
+  "fresh:F-savant-caa2021-general": [
+   "not in excess of $300",
+   "$600 in the case of a joint return",
+   "donor advised fund"
+  ],
+  "fresh:F-savant-caa2021-override": [
+   "pathology, radiology, and neonatology"
+  ],
+  "fresh:F-savant-corporations_act-completeness": [
+   "A right cannot be enforced against a body for",
+   "Sections 415D to 415F also apply",
+   "A right cannot be enforced against a corporation for",
+   "Sections 434J to 434L also apply",
+   "has come or is under administration",
+   "Sections 451E to 451G also apply",
+   "has come or is under restructuring",
+   "Sections 454N to 454Q also apply",
+   "A right cannot be enforced against a body corporate for",
+   "Sections 843A to 843C apply"
+  ],
+  "fresh:F-savant-corporations_act-general": [
+   "the person is an individual",
+   "a home contents insurance product",
+   "the general insurance product is:"
+  ],
+  "fresh:F-savant-corporations_act-override": [
+   "does not prevent an MCI mutual entity",
+   "fair and reasonable to the entity's members as a whole",
+   "does not materially prejudice the company's ability to pay its creditors"
+  ],
+  "fresh:F-savant-far-completeness": [
+   "$2,000",
+   "$2,500",
+   "$20,000",
+   "$35,000",
+   "institutions of higher education"
+  ],
+  "fresh:F-savant-far-general": [
+   "85 percent"
+  ],
+  "fresh:F-savant-far-override": [
+   "Orders placed against task order and delivery order contracts",
+   "a fair opportunity to be considered"
+  ]
+ },
+ "_importance": "3 decides the answer, 2 is needed for a full answer, 1 is background. Only questions whose required sections differ in importance are listed; elsewhere every required section counts 3. Set from the answer keys before any routed memo was read.",
+ "importance": {
+  "cross:X-opus-override": {
+   "s 1707B": 3,
+   "s 296B": 2,
+   "s 292A": 1
+  },
+  "cross:X-gemini-override": {
+   "52.232-12": 3,
+   "32.412": 2,
+   "52.232-23": 1
+  },
+  "cross:X-gemini-general": {
+   "s 1707DA": 3,
+   "s 1707B": 3,
+   "s 296B": 2,
+   "s 292A": 1
+  },
+  "fresh:F-savant-corporations_act-override": {
+   "s 254WA": 3,
+   "s 254T": 2,
+   "s 254SA": 1
+  },
+  "fresh:F-savant-far-override": {
+   "16.505": 3,
+   "6.001": 2
+  }
+ }
+}

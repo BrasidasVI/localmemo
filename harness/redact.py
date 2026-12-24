@@ -234,6 +234,7 @@ class Redactor:
         self.table: dict[str, str] = {}                     # placeholder -> original (canonical) value
         self._by_value: dict[tuple[str, str], str] = {}     # (kind, key(value)) -> placeholder, once emitted
         self._counts: dict[str, int] = {}
+        self._reserved: dict[tuple[str, str], str] = {}     # placeholders an earlier request used (see reserve)
         self._listed_entries = [(alias, e["kind"], e["name"]) for e in (matter or {}).get("entities", [])
                                 for alias in [e["name"]] + list(e.get("aliases", []))]
         self._listed: set[str] = {key(e["name"]) for e in (matter or {}).get("entities", [])}
@@ -367,11 +368,27 @@ class Redactor:
         """The placeholder for a value, allocated when it is first used in redacted text."""
         k = _value_key(kind, value)
         if k not in self._by_value:
-            self._counts[kind] = self._counts.get(kind, 0) + 1
-            ph = f"[{kind}_{self._counts[kind]}]"
+            ph = self._reserved.get(k)
+            if ph is None:
+                self._counts[kind] = self._counts.get(kind, 0) + 1
+                ph = f"[{kind}_{self._counts[kind]}]"
             self._by_value[k] = ph
             self.table[ph] = value
         return self._by_value[k]
+
+    def reserve(self, table: dict, names: list) -> None:
+        """Give every value of an earlier table the placeholder it had there, and never that placeholder to
+        another value: a model that has read the earlier text must not see one name mean two things. `names`
+        (that redactor's) keeps each name with the entity it was redacted as, unless the matter list has it."""
+        listed = {key(alias) for alias, _, _ in self._listed_entries}
+        used = {_value_key(m.group(1), v) for ph, v in table.items() if (m := PLACEHOLDER.fullmatch(ph))}
+        for n in names:
+            if key(n[0]) not in listed and _value_key(n[1], n[2]) in used:
+                self._pinned.setdefault(key(n[0]), (n[1], n[2]))
+        for ph, value in table.items():
+            if m := PLACEHOLDER.fullmatch(ph):
+                self._reserved[_value_key(m.group(1), value)] = ph
+                self._counts[m.group(1)] = max(self._counts.get(m.group(1), 0), int(m.group(2)))
 
     def redact(self, text: str) -> str:
         return self.redact_spans(text)[0]

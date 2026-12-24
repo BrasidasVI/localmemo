@@ -428,7 +428,7 @@ def start_job(doc_id: str, question: str, model_name: str, doc: rb.Doc | None = 
             folder.mkdir(parents=True, exist_ok=True)
             model = _local_model(model_name)
             model.trace_path = folder / "trace.jsonl"
-            emit("stage", stage="build", text=f"Local model {model_name} is reading {d.title}")
+            emit("stage", stage="build", text=f"Local model {model_name} is sorting your question, then researching {d.title}")
             memo = chat.start(model, d, doc_id, question, folder, qid, model_name,
                               log=lambda t: emit("log", text=t), extra=extra)
             emit("stage", stage="memo", text=f"Memo ready: {len(memo):,} characters, {model.calls} local model "
@@ -497,7 +497,7 @@ def start_followup(run: str, model_folder: str, qid: str, message: str) -> str:
             emit("stage", stage="followup", route=kind,
                  text=("Fetching the provisions you named" if kind == "fetch"
                        else "Checking the matter's documents" if kind == "documents"
-                       else f"Local model {model_name} is researching your follow-up"))
+                       else f"Local model {model_name} is sorting your follow-up, then researching it"))
             entry = chat.followup(model, d, folder, message, log=lambda t: emit("log", text=t))
             emit("followup", entry=entry)
             emit("done", run=run, model=model_folder, id=qid)
@@ -827,6 +827,8 @@ class Handler(BaseHTTPRequestHandler):
                                    "client": [matters.to_wire(m) for m in matters.list_matters()]})
             if parts[1] == "matters" and len(parts) == 3:
                 return self._json(matters.to_wire(matters.get(parts[2])))
+            if parts[1] == "matters" and len(parts) == 4 and parts[3] == "answers":
+                return self._text_file(*matters.answers_text(parts[2]))
             if parts[1] == "matters" and len(parts) >= 4 and parts[3] == "review":
                 return self._get_review(parts)
             if parts[1] == "matters" and len(parts) == 6 and parts[3] == "files" and parts[5] == "ocr":
@@ -875,6 +877,20 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _text_file(self, name: str, text: str):
+        """A text file to save, to this computer only."""
+        body = text.encode("utf-8")
+        ascii_name = re.sub(r"[^A-Za-z0-9._ -]", "_", name)
+        self.send_response(HTTPStatus.OK)
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Disposition",
+                         f'attachment; filename="{ascii_name}"; filename*=UTF-8\'\'{quote(name, safe="")}')
         self.end_headers()
         self.wfile.write(body)
 
@@ -977,6 +993,9 @@ class Handler(BaseHTTPRequestHandler):
             route = lambda: self._post_followup(*parts[2:5])  # noqa: E731
         if route is None and len(parts) == 4 and parts[:2] == ["api", "matters"]:
             route = {"files": lambda: self._post_files(parts[2]), "map": lambda: self._post_map(parts[2]),
+                     "questions": lambda: self._json(
+                         matters.to_wire(matters.answer_map_questions(parts[2], self._read_json_body()))),
+                     "intake": lambda: self._json(matters.to_wire(matters.set_intake(parts[2], self._read_json_body()))),
                      "approve": lambda: self._post_approve(parts[2])}.get(parts[3])
         if route is None and parts[:2] == ["api", "matters"] and parts[3:] == ["review", "discard"]:
             route = lambda: self._post_discard(parts[2])  # noqa: E731

@@ -604,6 +604,24 @@ def locate_entries(resolver: Resolver, entries) -> list[dict]:
     return out
 
 
+def locate_chains(resolver: Resolver, chains) -> list[dict]:
+    """The map's whole chains with each step's place: [{chain, steps: [(step, node or None)]}]."""
+    out = []
+    for c in chains or []:
+        steps = [s for s in (c.get("steps") or [] if isinstance(c, dict) else []) if isinstance(s, dict)]
+        placed = []
+        for s in steps:
+            d = re.search(r"\d+", str(s.get("document") or ""))
+            here = d.group() if d else None
+            node = resolver.section(str(s.get("ref", "")), doc=here, quote=s.get("quote"))
+            if node is None and here:                       # known document, unknown clause
+                node = resolver.by_key.get(f"D{here}")
+            placed.append((s, node))
+        if steps:
+            out.append({"chain": c, "steps": placed})
+    return out
+
+
 # ------------------------------------------------------------------ main
 
 def build(doc: str, kinds: tuple[str, ...] = ("terms", "situations")) -> dict:

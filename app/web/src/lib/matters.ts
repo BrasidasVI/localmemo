@@ -23,6 +23,7 @@ export const CATEGORIES = [
   "Pleadings & Motions",
   "Discovery / Exhibits",
   "Research & Authorities",
+  "Client's Statement of Facts",
 ] as const;
 export type FileCategory = (typeof CATEGORIES)[number];
 
@@ -66,6 +67,8 @@ export interface CaseFileItem {
   addedAt: string;
   /** True when the file is sent to Savant exactly as it is, with no redaction. */
   skipRedaction?: boolean;
+  /** Made from the answers to the opening questions: always redacted, changed only through them. */
+  intake?: boolean;
   /** "reading": OCR is running or queued. Missing for public authorities (always ready). */
   textStatus?: TextStatus;
   textError?: string | null;
@@ -91,6 +94,8 @@ export interface ReviewSummary {
   problems?: number;
   /** How many places the final check redacted by itself. */
   repaired?: number;
+  /** Set when Savant goes on from where it stopped: how much of the text it has not read yet. */
+  newChars?: number | null;
 }
 
 export interface ReviewFileMeta {
@@ -177,6 +182,32 @@ export type ReviewDetail = Omit<ReviewSummary, "files" | "problems" | "repaired"
   exact: string[];
 };
 
+/** The opening questions of a client matter. Each is answered or skipped before it can be mapped. */
+export interface Intake {
+  questions: { id: string; question: string; hint: string }[];
+  answers: Record<string, string>;
+  skipped: string[];
+  /** Ids neither answered nor skipped. */
+  open: string[];
+  canExport: boolean;
+}
+
+/** A fact the last map needs and the documents do not settle. */
+export interface MapQuestion {
+  id: string;
+  question: string;
+  why: string;
+  options: string[];
+}
+
+/** Downloads the matter's answers as "<matter name>.txt". */
+export const exportAnswersUrl = (matterId: string) => `/api/matters/${encodeURIComponent(matterId)}/answers`;
+
+/** Pinned first; the order is otherwise the server's (newest first). */
+export function pinnedFirst(matters: Matter[]): Matter[] {
+  return [...matters].sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)));
+}
+
 export interface Matter {
   id: string;
   name: string;
@@ -206,6 +237,12 @@ export interface Matter {
   neverRedact?: string[];
   /** Text redacted exactly as it is written, wherever it occurs. */
   exactRedactions?: string[];
+  intake?: Intake;
+  questions?: MapQuestion[];
+  /** Savant stopped to ask before writing the map; it goes on once every question is answered or skipped. */
+  paused?: boolean;
+  pinned?: boolean;
+  archived?: boolean;
   files: CaseFileItem[];
   createdAt?: string;
   updatedAt: string;
@@ -421,7 +458,7 @@ export function useMattersStore(enabled = true) {
         void queryClient.invalidateQueries({ queryKey: ["env"] });       // is the server out of date?
       };
       es.onmessage = (msg) => {
-        let ev: { kind: string; text?: string; chars?: number; skipped?: boolean; canRetry?: boolean; blocked?: boolean; problems?: number };
+        let ev: { kind: string; text?: string; chars?: number; skipped?: boolean; canRetry?: boolean; blocked?: boolean; problems?: number; questions?: number };
         try {
           ev = JSON.parse(msg.data);
         } catch {
@@ -449,7 +486,8 @@ export function useMattersStore(enabled = true) {
           return { ...p, [matterId]: next };
         });
         if (ev.kind === "done") {
-          toast.success(ev.text ?? "Matter mapped.");
+          if (ev.questions) toast.info(ev.text ?? "Savant has questions for you.");
+          else toast.success(ev.text ?? "Matter mapped.");
           finish();
         } else if (ev.kind === "error") {
           toast.error(ev.text ?? "Mapping failed.");
@@ -548,7 +586,7 @@ export function useMattersStore(enabled = true) {
   const updateMatter = React.useCallback(
     async (
       matterId: string,
-      patch: Partial<Pick<Matter, "name" | "matterNumber" | "description" | "entities" | "neverRedact" | "exactRedactions">>
+      patch: Partial<Pick<Matter, "name" | "matterNumber" | "description" | "entities" | "neverRedact" | "exactRedactions" | "pinned" | "archived">>
     ) => {
       const out = await api<Matter>(
         `/api/matters/${encodeURIComponent(matterId)}`,
@@ -556,6 +594,25 @@ export function useMattersStore(enabled = true) {
       );
       await refresh();
       return out;
+    },
+    [refresh]
+  );
+
+  const saveIntake = React.useCallback(
+    async (matterId: string, answers: Record<string, string>, skipped: string[]) => {
+      await api<Matter>(`${mpath(matterId)}/intake`, jsonInit("POST", { answers, skipped }));
+      await refresh();
+    },
+    [refresh]
+  );
+
+  const answerQuestions = React.useCallback(
+    async (matterId: string, answers: Record<string, string>, skipped: string[]) => {
+      try {
+        return await api<Matter>(`${mpath(matterId)}/questions`, jsonInit("POST", { answers, skipped }));
+      } finally {
+        await refresh();
+      }
     },
     [refresh]
   );
@@ -658,6 +715,8 @@ export function useMattersStore(enabled = true) {
     setFileRedaction,
     editReview,
     updateMatter,
+    saveIntake,
+    answerQuestions,
     deleteMatter,
     remapMatter,
     approveMatter,

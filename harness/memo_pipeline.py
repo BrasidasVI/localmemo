@@ -32,6 +32,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import build_map as bm  # noqa: E402
+import chains  # noqa: E402
+import intake  # noqa: E402
 import run_branches as rb  # noqa: E402
 
 UNIT_CHARS = 9000            # law per form call (about 2,800 tokens): small enough to read every word
@@ -288,6 +290,13 @@ def in_statute(doc: rb.Doc, i: int) -> bool:
     return "§" in doc.nodes[i]["key"]
 
 
+def is_account(doc: rb.Doc, i: int) -> bool:
+    """Is this section part of the user's own answers (intake.py), not a document or a law?"""
+    d = (doc.nodes[i].get("ctx") or {}).get("doc")
+    root = doc.resolver.by_key.get(f"D{d}") if d else None
+    return root is not None and doc.text.startswith(f"=== Document {d} ({intake.CATEGORY}) ===", doc.nodes[root]["chars"][0])
+
+
 PAIRED_TERMS = 6
 PAIRED_MAX_HITS = 40         # a word used more often than this is too common to pair from
 
@@ -316,7 +325,11 @@ def paired_terms(doc: rb.Doc, words: str) -> list[str]:
 
 
 def chain_seeds(doc: rb.Doc, question: str, sel: dict) -> list[dict]:
-    """The map entries to start from. Two votes: the question's own words, and the search terms and
+    return [x for _, x in scored_seeds(doc, question, sel)]
+
+
+def scored_seeds(doc: rb.Doc, question: str, sel: dict) -> list[tuple[float, dict]]:
+    """The map entries to start from, with their scores. Two votes: the question's own words, and the search terms and
     topics the local model proposed for it. Rare words count for more; the names of the matter's laws
     ("Labor Code") say nothing about which rule is meant, so they are left out."""
     located = [x for x in getattr(doc, "located", None) or [] if x["node"] is not None]
@@ -348,7 +361,7 @@ def chain_seeds(doc: rb.Doc, question: str, sel: dict) -> list[dict]:
         if score > 0:
             scored.append((-score, k, x))
     scored.sort(key=lambda s: s[:2])
-    return [x for _, _, x in scored[:CHAIN_SEEDS]]
+    return [(-s, x) for s, _, x in scored[:CHAIN_SEEDS]]
 
 
 def map_chain(doc: rb.Doc, question: str, sel: dict | None = None) -> dict:
@@ -478,10 +491,14 @@ def read_units(model, doc, question, nodes, listing, log, started, max_seconds, 
 
 
 def build(model: rb.Model, doc: rb.Doc, question: str, max_read_chars: int = 150_000,
-          max_seconds: int = 3600, log=lambda s: None) -> dict:
+          max_seconds: int = 3600, log=lambda s: None, background: str = "", search: str = "") -> dict:
+    """`background` is the whole message a question was split out of: the local model sees it wherever it
+    sees the question. `search` replaces the question where Python looks for its words."""
     started = time.monotonic()
     listing = bool(rb.LISTING.search(question))
-    sel = rb.select(model, doc, question)
+    asked = f"{question}\n\nThe person's whole message, for background:\n{background}" if background else question
+    question = search or question
+    sel = rb.select(model, doc, asked)
     sel["keywords"] = rb.question_keywords(doc, question)
     if getattr(doc, "ruleset", doc.id) == "contract" and doc.resolver.laws:
         sel["keywords"] += paired_terms(doc, " ".join([question] + sel["search"]))
@@ -493,6 +510,8 @@ def build(model: rb.Model, doc: rb.Doc, question: str, max_read_chars: int = 150
     order = [i for i, _, _ in conc] + [i for i, _, _ in queue]   # literal question wording first
     nodes = list(dict.fromkeys(doc.canonical(i) for i in order))
     chain = map_chain(doc, question, sel)
+    chain["chains"] = chains.find(doc, question, sel)
+    chain["facts"] = chains.open_facts(doc, question)
     first = [x["node"] for x in chain["laws"] + chain["wide"] + chain["documents"]] + chain["nearby"]
     nodes = list(dict.fromkeys([doc.canonical(i) for i in first] + nodes))
     if getattr(doc, "ruleset", doc.id) == "contract" and len(doc.text) <= max_read_chars:
@@ -512,7 +531,7 @@ def build(model: rb.Model, doc: rb.Doc, question: str, max_read_chars: int = 150
     log(f"{len(nodes)} sections to read ({len(conc)} from the question's own wording), "
         f"{sum(len(units_of(doc, i)) for i in nodes)} units")
     done: set[int] = set()
-    forms, timed_out = read_units(model, doc, question, nodes, listing, log, started, max_seconds, done,
+    forms, timed_out = read_units(model, doc, asked, nodes, listing, log, started, max_seconds, done,
                                   chain_contexts(doc, chain))
     log(f"read: {sum(f['relevant'] for f in forms)} of {len(forms)} units relevant, "
         f"{sum(len(f['items']) for f in forms)} items")
@@ -540,7 +559,7 @@ def build(model: rb.Model, doc: rb.Doc, question: str, max_read_chars: int = 150
         new = list(dict.fromkeys(new))[:POINTERS_PER_ROUND]
         if not new:
             break
-        more, timed_out = read_units(model, doc, question, new, listing, log, started, max_seconds, done)
+        more, timed_out = read_units(model, doc, asked, new, listing, log, started, max_seconds, done)
         forms.extend(more)
         log(f"pointer round {rnd + 1}: {len(new)} sections, {sum(f['relevant'] for f in more)} relevant units")
     seen = set()
@@ -616,11 +635,15 @@ def render_chain(doc: rb.Doc, chain: dict, forms: list[dict]) -> list[str]:
     def title(i: int) -> str:
         return topics.get(i) or doc.nodes[i].get("label", "")
 
-    if chain.get("laws"):
+    linked = chain.get("chains") or []
+    out += chains.render(doc, linked)
+    told = chains.laws_in(linked)
+    laws = [x for x in chain.get("laws") or [] if x["node"] not in told]
+    if laws:
         out += ["## Law that may override these terms (from the matter map)", "",
                 "Savant linked these sections to the clauses below when it mapped the matter. "
                 "Check that each one applies.", ""]
-        for x in sorted(chain["laws"], key=lambda x: (x["node"] not in yes, x["via"] is None)):
+        for x in sorted(laws, key=lambda x: (x["node"] not in yes, x["via"] is None)):
             i = x["node"]
             out += [f"### {title(i)}", "", section_line(doc, i), ""]
             if x["note"]:
@@ -655,15 +678,24 @@ def render_chain(doc: rb.Doc, chain: dict, forms: list[dict]) -> list[str]:
     return out
 
 
-def render(doc: rb.Doc, question: str, state: dict, title_note: str = "") -> str:
-    forms = state["forms"]
-    rel = [f for f in forms if f["relevant"]]
+def memo_head(doc: rb.Doc, question: str, title_note: str = "") -> list[str]:
     out = [f"# Research memo — {doc.title}{title_note}", "", "## Question", "", question, ""]
     if doc.global_lines:
         heading = ("## Rules that apply across the matter's documents (from the matter map)"
                    if getattr(doc, "ruleset", doc.id) == "contract"
                    else "## Rules that govern the whole document (from the document map)")
         out += [heading, ""] + doc.global_lines[:12] + [""]
+    return out
+
+
+def render(doc: rb.Doc, question: str, state: dict, title_note: str = "") -> str:
+    return "\n".join(memo_head(doc, question, title_note) + render_body(doc, state))
+
+
+def render_body(doc: rb.Doc, state: dict) -> list[str]:
+    forms = state["forms"]
+    rel = [f for f in forms if f["relevant"]]
+    out: list[str] = []
     if state["listing"]:
         # Only the reference and the verified words: the local model's own descriptions (what, who,
         # deadline) are not trusted to be accurate, so they never reach the reader.
@@ -722,13 +754,14 @@ def render(doc: rb.Doc, question: str, state: dict, title_note: str = "") -> str
     if more:
         out += ["## Other sections marked relevant", "",
                 "The local model also marked these. Name one in a follow-up to get its text.", ""] + more + [""]
+    out += chains.render_facts(chain.get("facts") or [])
     if state.get("open_pointers"):
         out += ["## Open pointers (referred to but not retrieved)", ""]
         out += [f"- {p['pointer']} (from {p['from'].split('~')[0]})" for p in state["open_pointers"][:30]]
         out.append("")
     checked = sorted({f["ref"].split("~")[0] for f in forms} - {f["ref"].split("~")[0] for f in rel})
     out += ["## Sections read and judged not relevant", "", ", ".join(checked) or "(none)", ""]
-    return "\n".join(out)
+    return out
 
 
 # ------------------------------------------------------------------ follow-up requests

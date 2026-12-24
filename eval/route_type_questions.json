@@ -1,0 +1,291 @@
+{
+ "_about": "Labelled before the type router saw them. Rule: a question that could have one answer or several counts as a list (model). Written 24 Dec 2026; run once, not tuned on.",
+ "single": [
+  {
+   "type": "yes_no",
+   "question": "Can the school expel my son without a hearing?"
+  },
+  {
+   "type": "yes_no",
+   "question": "Is the oral agreement about parking enforceable?"
+  },
+  {
+   "type": "yes_no",
+   "question": "Does the policy require every visitor to sign in?"
+  },
+  {
+   "type": "yes_no",
+   "question": "Are there any limits on how the donated money can be used?"
+  },
+  {
+   "type": "yes_no",
+   "question": "Was the renewal letter sent in time?"
+  },
+  {
+   "type": "yes_no",
+   "question": "If all the partners retire, does the firm have to close?"
+  },
+  {
+   "type": "yes_no",
+   "question": "Is there any law that stops the clinic from billing me after a year?"
+  },
+  {
+   "type": "yes_no",
+   "question": "I paid the roofer half up front in April. He came twice, left the job unfinished and now says all deposits are non-refundable under his terms. Am I entitled to get the money back?"
+  },
+  {
+   "type": "yes_no",
+   "question": "Must each co-owner sign for the sale to be valid?"
+  },
+  {
+   "type": "yes_no",
+   "question": "Could the bank treat the missed call as a default?"
+  },
+  {
+   "type": "one_thing",
+   "question": "How long do I have to file an appeal?"
+  },
+  {
+   "type": "one_thing",
+   "question": "What is the hourly rate for the consultant?"
+  },
+  {
+   "type": "one_thing",
+   "question": "What does \"gross negligence\" mean in the waiver?"
+  },
+  {
+   "type": "one_thing",
+   "question": "When does the lease end?"
+  },
+  {
+   "type": "one_thing",
+   "question": "How is the severance amount worked out?"
+  },
+  {
+   "type": "one_thing",
+   "question": "What percentage of the company does the founder keep?"
+  },
+  {
+   "type": "one_thing",
+   "question": "What is the deadline for exercising the stock option?"
+  },
+  {
+   "type": "explanation",
+   "question": "What happens to my deposit if the building is sold?"
+  },
+  {
+   "type": "explanation",
+   "question": "Why does the supplier say the contract is void?"
+  },
+  {
+   "type": "explanation",
+   "question": "What happens if one side ignores the mediation step?"
+  },
+  {
+   "type": "explanation",
+   "question": "How would a bankruptcy filing affect the license?"
+  },
+  {
+   "type": "explanation",
+   "question": "What would happen if I stopped paying rent because of the mold?"
+  },
+  {
+   "type": "which_wins",
+   "question": "Does the purchase order or the master agreement control the payment terms?"
+  },
+  {
+   "type": "which_wins",
+   "question": "Which address counts for notices, the one on page 1 or the one in the amendment?"
+  },
+  {
+   "type": "possibly_several",
+   "question": "Who can approve expenses over $10,000?"
+  },
+  {
+   "type": "possibly_several",
+   "question": "What do I need to bring to the closing?"
+  },
+  {
+   "type": "possibly_several",
+   "question": "Who is responsible for safety on the site?"
+  },
+  {
+   "type": "possibly_several",
+   "question": "What could cause me to lose my visa sponsorship?"
+  },
+  {
+   "type": "possibly_several",
+   "question": "Which court orders apply to the house?"
+  },
+  {
+   "type": "possibly_several",
+   "question": "When can the landlord enter my apartment?"
+  },
+  {
+   "type": "possibly_several",
+   "question": "What proof does the insurer want for a theft claim?"
+  },
+  {
+   "type": "possibly_several",
+   "question": "What is the tenant not allowed to do?"
+  },
+  {
+   "type": "possibly_several",
+   "question": "Where are the rules about overtime?"
+  },
+  {
+   "type": "possibly_several",
+   "question": "Who else was copied on the termination emails?"
+  },
+  {
+   "type": "possibly_several",
+   "question": "What did we promise the investors?"
+  },
+  {
+   "type": "possibly_several",
+   "question": "Which licenses does the food truck need?"
+  },
+  {
+   "type": "possibly_several",
+   "question": "What has to be in the notice for it to count?"
+  },
+  {
+   "type": "complete_list",
+   "question": "List all the dates the nurse recorded a fall."
+  },
+  {
+   "type": "complete_list",
+   "question": "I want every clause that mentions arbitration."
+  },
+  {
+   "type": "complete_list",
+   "question": "How many times was the rent late in 2025?"
+  },
+  {
+   "type": "complete_list",
+   "question": "What are all of the fees in the loan agreement?"
+  },
+  {
+   "type": "complete_list",
+   "question": "Find each sentence where the witness changes his story."
+  },
+  {
+   "type": "complete_list",
+   "question": "Give me the names of everyone who signed the petition."
+  },
+  {
+   "type": "complete_list",
+   "question": "Are there any other exceptions besides the one for emergencies?"
+  },
+  {
+   "type": "complete_list",
+   "question": "We need a full rundown of the reporting duties in the grant, with nothing left out."
+  },
+  {
+   "type": "summary",
+   "question": "Summarize what the inspection report says about the wiring."
+  },
+  {
+   "type": "summary",
+   "question": "What are the differences between the 2023 and 2024 handbooks?"
+  },
+  {
+   "type": "summary",
+   "question": "Give me an overview of the custody agreement."
+  },
+  {
+   "type": "summary",
+   "question": "Compare the two settlement offers."
+  },
+  {
+   "type": "summary",
+   "question": "Sum up the dispute so far from the emails."
+  }
+ ],
+ "compound": [
+  {
+   "message": "Do I have to give a reason for quitting, and how much notice is needed?",
+   "routes": [
+    "code",
+    "code"
+   ]
+  },
+  {
+   "message": "List every inspection date and tell me whether the second one was passed.",
+   "routes": [
+    "model",
+    "code"
+   ]
+  },
+  {
+   "message": "What does \"force majeure\" mean here, and who has to be told if it happens?",
+   "routes": [
+    "code",
+    "model"
+   ]
+  },
+  {
+   "message": "Can the co-op refuse my buyer? If so, what reasons are allowed?",
+   "routes": [
+    "code",
+    "model"
+   ]
+  },
+  {
+   "message": "The mover broke a mirror and a lamp and offered me $50. Is that all I can get, and how long do I have to complain?",
+   "routes": [
+    "code",
+    "code"
+   ]
+  },
+  {
+   "message": "Which documents did the lender ask for, and when is the closing?",
+   "routes": [
+    "model",
+    "code"
+   ]
+  },
+  {
+   "message": "Does the warranty cover the battery, how long does it last, and what would cancel it?",
+   "routes": [
+    "code",
+    "code",
+    "model"
+   ]
+  },
+  {
+   "message": "Summarize the partnership agreement and tell me if I can sell my share.",
+   "routes": [
+    "model",
+    "code"
+   ]
+  },
+  {
+   "message": "Who drafted the will, and is it valid without a second witness?",
+   "routes": [
+    "model",
+    "code"
+   ]
+  },
+  {
+   "message": "My tenant says the heater is my job because the last owner always fixed it. Is that right?",
+   "routes": [
+    "code"
+   ]
+  },
+  {
+   "message": "What are all the penalties in the contract, and what happens if we refuse to pay one?",
+   "routes": [
+    "model",
+    "code"
+   ]
+  },
+  {
+   "message": "When was the claim denied and why?",
+   "routes": [
+    "code",
+    "code"
+   ]
+  }
+ ]
+}

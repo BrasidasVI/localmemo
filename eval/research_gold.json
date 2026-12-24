@@ -1,0 +1,42 @@
+{
+  "_about": "The sections a memo must show for each question, written from the answer keys before any system was scored. 'a|b' means either will do. A key with a ~part needs that part of a long section; any other key accepts every part. dev questions may be used for tuning; test questions may not.",
+  "dev": {
+    "baseline:Q1": ["0:3", "E:628"],
+    "baseline:Q2": ["0:8", "M:L39652"],
+    "baseline:Q3": ["0:6", "M:L39652"],
+    "baseline:A1": ["s 738ZK", "s 208"],
+    "baseline:A2": ["s 601BR", "s 250N"],
+    "baseline:Q4": ["1.108", "19.702"],
+    "baseline:Q5": ["2.101|2.101~5", "1.108", "12.102"],
+    "baseline:Q6": ["12.102", "52.212-4", "43.103"],
+    "scenario:S1": ["s 738ZK", "s 208"],
+    "scenario:S2": ["s 601BR", "s 250N"],
+    "scenario:S3": ["0:6", "M:L39652"],
+    "scenario:S4": ["0:3", "E:628"],
+    "scenario:S5": ["2.101|2.101~5", "1.108", "12.102"],
+    "scenario:S6": ["52.212-4"],
+    "scenario:S7": ["52.212-4", "12.102"],
+    "completeness:C1": ["A:713", "B:527", "C:8116", "D:504", "E:625", "F:521", "G:418", "H:520", "I:209", "J:508", "K:7010", "L:416"],
+    "completeness:C2": ["A:710", "B:522", "E:628", "F:517", "J:509", "K:7010", "L:412"]
+  },
+  "test": {
+    "cross:X-opus-override": ["s 292A", "s 1707B", "s 296B"],
+    "cross:X-opus-completeness": ["52.204-13", "52.204-23", "52.204-25", "52.204-30", "52.209-10"],
+    "cross:X-opus-general": ["N:311"],
+    "cross:X-gemini-override": ["52.232-12", "32.412", "52.232-23"],
+    "cross:X-gemini-completeness": ["N:320", "FF:1001"],
+    "cross:X-gemini-general": ["s 292A", "s 1707B", "s 296B", "s 1707DA"],
+    "cross:X-savant-override": ["EE:207"],
+    "cross:X-savant-completeness": ["s 206B", "s 206C", "s 206D", "s 206E", "s 206EAA", "s 206EAB", "s 206EA", "s 206EB", "s 206F", "s 206FA", "s 206GAA"],
+    "cross:X-savant-general": ["4.2102|52.204-25"],
+    "fresh:F-savant-caa2021-completeness": ["A:736", "B:534", "E:L10930", "G:L17722"],
+    "fresh:F-savant-caa2021-general": ["EE:212"],
+    "fresh:F-savant-caa2021-override": ["BB:L92268"],
+    "fresh:F-savant-corporations_act-completeness": ["s 415D", "s 415FA", "s 434J", "s 434LA", "s 451E", "s 451GA", "s 454N", "s 454R", "s 843A", "s 843D"],
+    "fresh:F-savant-corporations_act-general": ["s 761G"],
+    "fresh:F-savant-corporations_act-override": ["s 254SA", "s 254WA", "s 254T"],
+    "fresh:F-savant-far-completeness": ["2.101~7"],
+    "fresh:F-savant-far-general": ["19.505|52.219-14"],
+    "fresh:F-savant-far-override": ["6.001", "16.505"]
+  }
+}

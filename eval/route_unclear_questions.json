@@ -1,0 +1,331 @@
+{
+ "_about": "Labelled before the router saw them. ask: nobody could tell what is meant. vague_dev may be tuned on; the rest may not. compound: one label per question, in order.",
+ "vague_dev": [
+  "Is this legal?",
+  "What about the second one?",
+  "Can he do that?",
+  "Is it too late?",
+  "Help me with this.",
+  "Does that count?"
+ ],
+ "vague": [
+  "Can they do this to me?",
+  "What should I do?",
+  "Is that allowed?",
+  "What happens now?",
+  "Does it apply to us?",
+  "Is he right?",
+  "Why did they say no?",
+  "And the other document?",
+  "How much would it be?",
+  "Who is responsible?",
+  "Is it valid?",
+  "What are my options?",
+  "Are we covered?",
+  "Can I get it back?",
+  "What does that mean?",
+  "Which one is better?",
+  "Do I have a case?",
+  "Is there anything else?",
+  "When do they have to do it?",
+  "Tell me more about it."
+ ],
+ "clear": [
+  {
+   "route": "code",
+   "question": "Is the deposit refundable?"
+  },
+  {
+   "route": "code",
+   "question": "Can I break the lease?"
+  },
+  {
+   "route": "code",
+   "question": "Is the will valid?"
+  },
+  {
+   "route": "code",
+   "question": "When is rent due?"
+  },
+  {
+   "route": "code",
+   "question": "Can they fire me for being pregnant?"
+  },
+  {
+   "route": "code",
+   "question": "Do I have to sign the NDA?"
+  },
+  {
+   "route": "code",
+   "question": "What is the notice period?"
+  },
+  {
+   "route": "code",
+   "question": "Is overtime mandatory?"
+  },
+  {
+   "route": "code",
+   "question": "Does the insurance cover hail?"
+  },
+  {
+   "route": "code",
+   "question": "Can the seller back out after signing?"
+  },
+  {
+   "route": "code",
+   "question": "How much is the settlement?"
+  },
+  {
+   "route": "code",
+   "question": "Is the contract still in force?"
+  },
+  {
+   "route": "model",
+   "question": "Who inherits the house?"
+  },
+  {
+   "route": "model",
+   "question": "What are my duties as executor?"
+  },
+  {
+   "route": "model",
+   "question": "What fees can they charge?"
+  },
+  {
+   "route": "model",
+   "question": "Who are the witnesses?"
+  },
+  {
+   "route": "model",
+   "question": "List the defects."
+  },
+  {
+   "route": "model",
+   "question": "What did the doctor say about my back?"
+  },
+  {
+   "route": "model",
+   "question": "Which repairs is the landlord responsible for?"
+  },
+  {
+   "route": "model",
+   "question": "What evidence do we have of the late deliveries?"
+  }
+ ],
+ "compound": [
+  {
+   "message": "The bank says that I agreed to the overdraft fee when I opened the account. Is that true? Can I get it refunded?",
+   "routes": [
+    "code",
+    "code"
+   ]
+  },
+  {
+   "message": "My sister was left out of the will because it was signed before she was born. Is that allowed, and what can she claim?",
+   "routes": [
+    "code",
+    "model"
+   ]
+  },
+  {
+   "message": "The employer wants the laptop back and is holding my last check until then. Can they do that? How long do they have to pay me?",
+   "routes": [
+    "code",
+    "code"
+   ]
+  },
+  {
+   "message": "There's a clause about \"key personnel\" in the consulting contract. What does it mean, and who does it cover?",
+   "routes": [
+    "code",
+    "model"
+   ]
+  },
+  {
+   "message": "The city denied our permit in May. Why did they do it, and is it too late to appeal?",
+   "routes": [
+    "code",
+    "code"
+   ]
+  },
+  {
+   "message": "Our tenant painted the walls black. Is she allowed to, and how much of the deposit can we keep for it?",
+   "routes": [
+    "code",
+    "code"
+   ]
+  },
+  {
+   "message": "The agreement has a side letter dated June 3. Is it binding, and which of the two controls the price?",
+   "routes": [
+    "code",
+    "code"
+   ]
+  },
+  {
+   "message": "The insurer asked for more paperwork. What do they want exactly, and when is it due?",
+   "routes": [
+    "model",
+    "code"
+   ]
+  },
+  {
+   "message": "My co-founder left and says he keeps all his shares. Is he right? What are all the conditions on them?",
+   "routes": [
+    "code",
+    "model"
+   ]
+  },
+  {
+   "message": "The contractor sent a change order for $12,000. Do we have to accept it? List everything it changes.",
+   "routes": [
+    "code",
+    "model"
+   ]
+  },
+  {
+   "message": "Grandpa's trust names my uncle as trustee. Can we remove him? If so, who has to agree?",
+   "routes": [
+    "code",
+    "model"
+   ]
+  },
+  {
+   "message": "Is the non-solicit in my offer letter enforceable? Also, what about the other thing?",
+   "routes": [
+    "code",
+    "ask"
+   ]
+  },
+  {
+   "message": "What does the lease say about pets? And can he do that?",
+   "routes": [
+    "model",
+    "ask"
+   ]
+  },
+  {
+   "message": "The gym raised its price in January without notice. Was that legal, and does it let me cancel?",
+   "routes": [
+    "code",
+    "code"
+   ]
+  },
+  {
+   "message": "They sent two invoices for the same job. Which one is right, and do I owe a late fee on it?",
+   "routes": [
+    "code",
+    "code"
+   ]
+  }
+ ],
+ "original_parts": {
+  "X-opus-override": [
+   "code",
+   "code"
+  ],
+  "X-opus-general": [
+   "code",
+   "code",
+   "model"
+  ],
+  "X-gemini-general": [
+   "code",
+   "model"
+  ],
+  "F-savant-corporations_act-general": [
+   "code",
+   "model"
+  ],
+  "F-savant-far-override": [
+   "code",
+   "model"
+  ]
+ },
+ "combined_2": [
+  {
+   "message": "The airline lost my bag and says the limit is $1,500. Is that correct, and how do I appeal it?",
+   "routes": [
+    "code",
+    "code"
+   ]
+  },
+  {
+   "message": "My landlord wants to install cameras in the hallway. Is he allowed to? Who has to approve it?",
+   "routes": [
+    "code",
+    "model"
+   ]
+  },
+  {
+   "message": "The buyer asked for a two-week delay. Can we refuse, and what happens if we do?",
+   "routes": [
+    "code",
+    "code"
+   ]
+  },
+  {
+   "message": "Our bylaws mention a \"supermajority\". What is it, and which decisions need it?",
+   "routes": [
+    "code",
+    "model"
+   ]
+  },
+  {
+   "message": "The hospital billed me twice in March. Why did they do that, and can I dispute it?",
+   "routes": [
+    "code",
+    "code"
+   ]
+  },
+  {
+   "message": "I found a non-disparagement clause in my severance papers. Is it enforceable? How long does it last?",
+   "routes": [
+    "code",
+    "code"
+   ]
+  },
+  {
+   "message": "The vendor's quote was $4,000 but the invoice says $6,500. Which one counts, and do we have to pay it by Friday?",
+   "routes": [
+    "code",
+    "code"
+   ]
+  },
+  {
+   "message": "My brother is the executor and he hasn't told us anything. Does he have to? List everything he should have sent us.",
+   "routes": [
+    "code",
+    "model"
+   ]
+  },
+  {
+   "message": "The school changed the refund policy after we paid. Does it apply to us, and what are the exceptions to it?",
+   "routes": [
+    "code",
+    "model"
+   ]
+  },
+  {
+   "message": "The franchise agreement lets them inspect the store. How often can they do it, and what can they look at?",
+   "routes": [
+    "code",
+    "model"
+   ]
+  },
+  {
+   "message": "They denied the claim because of a missed deadline. When was it, and was it in the policy?",
+   "routes": [
+    "code",
+    "code"
+   ]
+  },
+  {
+   "message": "The union contract has a grievance procedure. Is it mandatory, and what are the steps?",
+   "routes": [
+    "code",
+    "model"
+   ]
+  }
+ ]
+}

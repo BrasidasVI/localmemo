@@ -1,7 +1,7 @@
 import * as React from "react";
 import {
   BookOpenIcon,
-  FolderIcon,
+  ChevronRightIcon,
   FolderPlusIcon,
   LockIcon,
   MoonIcon,
@@ -13,6 +13,7 @@ import {
   XIcon,
 } from "lucide-react";
 import { LocalMemoLogo } from "@/components/LocalMemoLogo";
+import { MatterRow, type MatterActions } from "@/components/MatterRow";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -22,7 +23,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import type { Scope, SelectedItemRef } from "@/lib/hash-route";
-import type { Matter } from "@/lib/matters";
+import { pinnedFirst, type Matter } from "@/lib/matters";
 import type {
   EnvironmentInfo,
   RunGroup,
@@ -51,6 +52,7 @@ interface ChatSidebarProps {
   onNewResearch: () => void;
   onOpenNewMatter: () => void;
   onSelectMatter: (matter: Matter) => void;
+  matterActions: MatterActions;
   onSelectItem: (item: RunItemSummary) => void;
   onCollapse: () => void;
 }
@@ -82,10 +84,13 @@ export function ChatSidebar({
   onNewResearch,
   onOpenNewMatter,
   onSelectMatter,
+  matterActions,
   onSelectItem,
   onCollapse,
 }: ChatSidebarProps) {
   const [query, setQuery] = React.useState("");
+  const [showArchived, setShowArchived] = React.useState(false);
+  const archived = clientMatters.filter((m) => m.archived);
 
   const recentItems = React.useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -209,56 +214,15 @@ export function ChatSidebar({
               </Tooltip>
             </div>
 
-            {clientMatters.map((matter) => {
-              const isActive =
-                activeView === "matter" && activeMatterId === matter.id;
-              return (
-                <button
-                  key={matter.id}
-                  type="button"
-                  onClick={() => onSelectMatter(matter)}
-                  className={cn(
-                    "group flex h-8 w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 text-left text-[13px] transition-colors",
-                    isActive
-                      ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
-                      : "text-sidebar-foreground/85 hover:bg-sidebar-accent/55 hover:text-sidebar-accent-foreground"
-                  )}
-                >
-                  <FolderIcon className="size-3.5 shrink-0 text-local" />
-                  <span className="min-w-0 flex-1 truncate">{matter.name}</span>
-                  {matter.mapStatus === "needs_remap" && (
-                    <span
-                      title="Changed — ready to re-map with Savant"
-                      className="size-1.5 shrink-0 rounded-full bg-egress"
-                    />
-                  )}
-                  {matter.mapStatus === "mapping" && (
-                    <span
-                      title="Redacting on this machine…"
-                      className="size-1.5 shrink-0 animate-pulse rounded-full bg-egress"
-                    />
-                  )}
-                  {matter.mapStatus === "awaiting_review" && (
-                    <span
-                      title="Waiting for your approval"
-                      className="size-2 shrink-0 rounded-full border-2 border-egress bg-egress-subtle"
-                    />
-                  )}
-                  {matter.mapStatus === "sending" && (
-                    <span
-                      title="Mapping with Savant…"
-                      className="size-1.5 shrink-0 animate-pulse rounded-full bg-egress"
-                    />
-                  )}
-                  {matter.mapStatus === "failed" && (
-                    <span
-                      title="Mapping failed — open the matter to retry"
-                      className="size-1.5 shrink-0 rounded-full bg-destructive"
-                    />
-                  )}
-                </button>
-              );
-            })}
+            {pinnedFirst(clientMatters.filter((m) => !m.archived)).map((matter) => (
+              <MatterRow
+                key={matter.id}
+                matter={matter}
+                active={activeView === "matter" && activeMatterId === matter.id}
+                onSelect={onSelectMatter}
+                actions={matterActions}
+              />
+            ))}
 
             {publicAuthorities.map((auth) => {
               const isActive =
@@ -280,6 +244,30 @@ export function ChatSidebar({
                 </button>
               );
             })}
+
+            {archived.length > 0 && (
+              <>
+                <button
+                  type="button"
+                  aria-expanded={showArchived}
+                  onClick={() => setShowArchived((v) => !v)}
+                  className="flex h-7 w-full cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-left text-[11px] font-medium text-sidebar-foreground/60 hover:text-sidebar-foreground"
+                >
+                  <ChevronRightIcon className={cn("size-3 transition-transform", showArchived && "rotate-90")} />
+                  Archived ({archived.length})
+                </button>
+                {showArchived &&
+                  archived.map((matter) => (
+                    <MatterRow
+                      key={matter.id}
+                      matter={matter}
+                      active={activeView === "matter" && activeMatterId === matter.id}
+                      onSelect={onSelectMatter}
+                      actions={matterActions}
+                    />
+                  ))}
+              </>
+            )}
           </div>
           )}
 

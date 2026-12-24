@@ -1,0 +1,204 @@
+{
+ "_about": "Labelled before either router saw them. kind: the sample answer that fits; list goes to the model, the others to code. compound: messages with the kinds of the questions they contain, in order.",
+ "single": [
+  {
+   "kind": "yes_no",
+   "question": "Can the gym keep charging me after I cancelled by email?"
+  },
+  {
+   "kind": "yes_no",
+   "question": "Is a verbal promise to extend the lease binding?"
+  },
+  {
+   "kind": "yes_no",
+   "question": "Are there any penalties for paying the loan off early?"
+  },
+  {
+   "kind": "yes_no",
+   "question": "Does the seller have to disclose every past flood?"
+  },
+  {
+   "kind": "yes_no",
+   "question": "Would hiring my brother's firm break the conflict of interest policy?"
+  },
+  {
+   "kind": "yes_no",
+   "question": "The contractor walked off the job in June after we withheld the second payment. He says the delay was our fault because permits came late. Are we allowed to hire someone else and bill him for the difference?"
+  },
+  {
+   "kind": "yes_no",
+   "question": "Is there a clause that lets them raise the rent mid-term?"
+  },
+  {
+   "kind": "yes_no",
+   "question": "Did the tenant give proper notice?"
+  },
+  {
+   "kind": "fact",
+   "question": "What is the cap on liability?"
+  },
+  {
+   "kind": "fact",
+   "question": "Who owns the software once the project is finished?"
+  },
+  {
+   "kind": "fact",
+   "question": "How long does the non-solicitation last?"
+  },
+  {
+   "kind": "fact",
+   "question": "What does \"material adverse change\" mean here?"
+  },
+  {
+   "kind": "fact",
+   "question": "What happens to unvested stock if I am laid off?"
+  },
+  {
+   "kind": "fact",
+   "question": "Why was the first claim rejected?"
+  },
+  {
+   "kind": "fact",
+   "question": "Which of the two invoices is the disputed one?"
+  },
+  {
+   "kind": "fact",
+   "question": "How does the profit split work after year two?"
+  },
+  {
+   "kind": "list",
+   "question": "What are we required to keep insured, and for how much?"
+  },
+  {
+   "kind": "list",
+   "question": "Which obligations continue after the lease ends?"
+  },
+  {
+   "kind": "list",
+   "question": "What did the inspector find wrong with the house?"
+  },
+  {
+   "kind": "list",
+   "question": "In what situations can the hospital share my records without asking me?"
+  },
+  {
+   "kind": "list",
+   "question": "Pull together everything the emails say about overtime."
+  },
+  {
+   "kind": "list",
+   "question": "Who has to be notified of a data breach?"
+  },
+  {
+   "kind": "list",
+   "question": "What conditions must be met before the sale can close?"
+  },
+  {
+   "kind": "list",
+   "question": "Where does the policy use the word \"reasonable\"?"
+  },
+  {
+   "kind": "list",
+   "question": "What information is missing from the application?"
+  },
+  {
+   "kind": "list",
+   "question": "Which parts of the handbook conflict with the union agreement?"
+  },
+  {
+   "kind": "list",
+   "question": "Are there any other fees apart from the monthly service charge? I need them all."
+  },
+  {
+   "kind": "list",
+   "question": "What can I deduct from the security deposit?"
+  }
+ ],
+ "compound": [
+  {
+   "message": "How much is the late fee and when does it start?",
+   "kinds": [
+    "fact",
+    "fact"
+   ]
+  },
+  {
+   "message": "Can I sublet my apartment, and what do I need to give the landlord first?",
+   "kinds": [
+    "yes_no",
+    "list"
+   ]
+  },
+  {
+   "message": "Is the non-compete valid in Texas? Also list every restriction that applies after I leave.",
+   "kinds": [
+    "yes_no",
+    "list"
+   ]
+  },
+  {
+   "message": "Who can sign for the company, and is an electronic signature enough?",
+   "kinds": [
+    "list",
+    "yes_no"
+   ]
+  },
+  {
+   "message": "We want to end the service agreement early because the vendor missed two deadlines. Are we allowed to, how much notice must we give, and which fees would we still owe?",
+   "kinds": [
+    "yes_no",
+    "fact",
+    "list"
+   ]
+  },
+  {
+   "message": "What does \"confidential information\" include, and does it cover customer names?",
+   "kinds": [
+    "list",
+    "yes_no"
+   ]
+  },
+  {
+   "message": "My landlord sold the building last month and the new owner wants me out by Friday. Does my lease still count? Who has my deposit now?",
+   "kinds": [
+    "yes_no",
+    "fact"
+   ]
+  },
+  {
+   "message": "Tell me every deadline in the grant agreement and what happens if we miss one.",
+   "kinds": [
+    "list",
+    "fact"
+   ]
+  },
+  {
+   "message": "Is the arbitration clause enforceable, and if it is, where would the hearing take place?",
+   "kinds": [
+    "yes_no",
+    "fact"
+   ]
+  },
+  {
+   "message": "What warranties did the seller give, which ones have expired, and can we still claim for the boiler?",
+   "kinds": [
+    "list",
+    "list",
+    "yes_no"
+   ]
+  },
+  {
+   "message": "When did they first raise the complaint and who did they send it to?",
+   "kinds": [
+    "fact",
+    "fact"
+   ]
+  },
+  {
+   "message": "My boss says that I have to repay my training costs because I left within a year, and that the handbook allows it. Is that right?",
+   "kinds": [
+    "yes_no"
+   ]
+  }
+ ]
+}

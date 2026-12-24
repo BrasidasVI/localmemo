@@ -36,11 +36,12 @@ sys.path.insert(0, str(HERE))
 
 import build_index as bi  # noqa: E402
 import build_map as bm  # noqa: E402
+import intake  # noqa: E402
 import ocr  # noqa: E402  (standard library only at import; the OCR packages load when OCR runs)
 import redact  # noqa: E402
 
 MATTERS_DIR = ROOT / "matters"
-PIPELINE_VERSION = 3                         # bump when redaction changes: forces a re-map
+PIPELINE_VERSION = 5                         # bump when redaction or the map instructions change: forces a re-map
 TITLE = "Client matter"                      # the only title Savant ever sees
 CHARS_PER_TOKEN = 3.2                        # legal text, as in run_branches.py
 MAX_PROMPT_TOKENS = 3_200_000                # leaves >= 0.8M of the 4M window for output
@@ -56,6 +57,7 @@ def names_model_name_default() -> str:
 
 CATEGORIES = ("Statute / Regulation", "Contract / Agreement", "Pleadings & Motions",
               "Discovery / Exhibits", "Research & Authorities")
+HEADER_CATEGORIES = CATEGORIES + (intake.CATEGORY,)        # the last is only ever given to the user's own answers
 TEXT_EXTENSIONS = (".txt", ".md", ".pdf", ".docx", ".html", ".htm", ".xml")
 EXTENSIONS = TEXT_EXTENSIONS + ocr.IMAGE_EXTENSIONS       # images are read with OCR
 ENTITY_KINDS = ("PERSON", "PARTY", "PLACE", "MATTER_REF", "OTHER")
@@ -65,7 +67,7 @@ MAX_COMPARE_CHARS = 5 * 1024 * 1024
 
 MATTER_ID = re.compile(r"^m-[0-9a-f]{12}$")
 FILE_ID = re.compile(r"^f-[0-9a-f]{16}$")
-HEADER = re.compile(r"^=== Document \d+ \((?:" + "|".join(re.escape(c) for c in CATEGORIES) + r")\) ===$")
+HEADER = re.compile(r"^=== Document \d+ \((?:" + "|".join(re.escape(c) for c in HEADER_CATEGORIES) + r")\) ===$")
 
 # The three public authorities mapped once ahead of time (static: no document files needed).
 PUBLIC_AUTHORITIES = [
@@ -294,6 +296,11 @@ def from_wire(body: dict, partial: bool) -> dict:
         out["entities"] = validate_entities(body.get("entities"))
     if not partial or "neverRedact" in body:
         out["never_redact"] = validate_never_redact(body.get("neverRedact"))
+    for k in ("pinned", "archived"):
+        if k in body:
+            if not isinstance(body[k], bool):
+                raise MatterError(400, f"{k} must be true or false")
+            out[k] = body[k]
     if "exactRedactions" in body:
         out["exact_redactions"] = validate_exact(body.get("exactRedactions"))
     return out
@@ -320,10 +327,12 @@ def to_wire(m: dict) -> dict:
         "review": _review_summary(m["id"]),
         "hasMap": (_folder(m["id"]) / "map.json").is_file(),
         **dict(zip(("askable", "askableReason"), askable(m)[:2])),
+        "pinned": bool(m.get("pinned")), "archived": bool(m.get("archived")),
+        "intake": intake.to_wire(m.get("intake")), "questions": m.get("map_questions") or [],
+        "paused": bool(m.get("map_paused")),
         "files": [{"id": f["id"], "name": f["name"], "sizeBytes": f["size_bytes"], "category": f["category"],
                    "ext": f["ext"], "chars": f["chars"], "addedAt": f["added_at"],
-                   "skipRedaction": bool(f.get("skip_redaction")),
-
+                   "skipRedaction": bool(f.get("skip_redaction")), "intake": bool(f.get("intake")),
                    "textStatus": text_status(f), "textError": f.get("text_error"), "ocr": _ocr_wire(f)}
                   for f in m.get("files", [])],
     }
@@ -484,11 +493,27 @@ def update(mid: str, fields: dict) -> dict:
                         or any(k in fields and fields[k] != (m.get(k) or [])
                                for k in ("never_redact", "exact_redactions")))
         m.update(fields)
+        if "name" in fields:
+            _rename_intake(mid, m)
         if changes_text:
             _drop_review(mid, m)
         m["updated_at"] = _now()
         _save(m)
         return m
+
+
+def _rename_intake(mid: str, m: dict) -> None:
+    """The file of answers is named after the matter, also in the record of what was mapped."""
+    f = next((f for f in m["files"] if f.get("intake")), None)
+    if f is None:
+        return
+    f["name"] = intake.file_name(m["name"])
+    folder = _folder(mid)
+    man = corpus_manifest(folder)
+    for x in (man or {}).get("files") or []:
+        if x.get("id") == f["id"] and x.get("name") != f["name"]:
+            x["name"] = f["name"]
+            _write_json(folder / "corpus.json", man)
 
 
 def delete(mid: str) -> None:
@@ -799,6 +824,85 @@ def add_file(mid: str, filename: str, data: bytes, category: str | None) -> tupl
         return f, m, False
 
 
+def set_intake(mid: str, body) -> dict:
+    """Save the answers to the opening questions and rebuild the document made from them. Part-answered
+    is fine to save; begin_map refuses until every question is answered or skipped."""
+    with lock(mid):
+        _refuse_if_active(mid)
+        m = _load(mid)
+        old = m.get("intake") or {}
+        try:
+            saved = intake.validate(body, old.get("followups"))
+        except ValueError as exc:
+            raise MatterError(400, str(exc)) from None
+        if all(saved[k] == old.get(k) for k in saved):
+            return m
+        return _write_intake(mid, m, {**old, **saved})
+
+
+def answer_map_questions(mid: str, body) -> dict:
+    """The user's replies to the questions the last map raised. Answers are added to the document of answers,
+    so Savant must go on with them; skipping them all changes nothing that was already mapped."""
+    with lock(mid):
+        _refuse_if_active(mid)
+        m = _load(mid)
+        if not m.get("map_questions"):
+            raise MatterError(409, "there are no questions to answer")
+        try:
+            replies = intake.reply(m["map_questions"], body)
+        except ValueError as exc:
+            raise MatterError(400, str(exc)) from None
+        old = m.get("intake") or {}
+        saved = {**old, "followups": (old.get("followups") or []) + replies}
+        paused = m.pop("map_paused", False)                     # Savant has not written the map yet
+        m["map_questions"] = []
+        if paused or any(q["answer"] for q in replies):
+            return _write_intake(mid, m, saved)
+        m["intake"], m["updated_at"] = saved, _now()
+        _save(m)
+        return m
+
+
+def answers_text(mid: str) -> tuple[str, str]:
+    """(file name, text) of the user's answers, to export."""
+    m = _load(mid)
+    text = intake.document(m.get("intake") or {})
+    if not text:
+        raise MatterError(404, "no question has been answered yet")
+    return intake.file_name(m["name"]), text
+
+
+def _write_intake(mid: str, m: dict, saved: dict) -> dict:
+    """Store the answers and make the matter's file of them match. Caller holds the lock."""
+    folder = _folder(mid)
+    at = next((k for k, f in enumerate(m["files"]) if f.get("intake")), len(m["files"]))
+    old = m["files"][at] if at < len(m["files"]) else None
+    text = intake.document(saved)
+    data = text.encode("utf-8")
+    # Named from the matter too: a user's own upload with the same words must not share its files on disk.
+    sha = hashlib.sha256(b"intake\0" + data).hexdigest()
+    fid = f"f-{sha[:16]}"
+    m["intake"] = saved
+    m["updated_at"] = _now()
+    if (old or {}).get("sha256") != (sha if text else None):
+        if text:
+            for rel in (f"files/{fid}.txt", f"text/{fid}.txt"):
+                path = _inside(folder, rel)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                _write_text(path, text)
+            m["files"][at:at + 1] = [{"id": fid, "name": intake.file_name(m["name"]), "size_bytes": len(data),
+                                      "sha256": sha, "category": intake.CATEGORY, "ext": ".txt", "chars": len(text),
+                                      "added_at": m["updated_at"], "intake": True}]
+        else:
+            del m["files"][at]
+        _drop_review(mid, m)
+    _save(m)
+    if old and old["id"] not in {f["id"] for f in m["files"]}:
+        _inside(folder, f"files/{old['id']}.txt").unlink(missing_ok=True)
+        _inside(folder, f"text/{old['id']}.txt").unlink(missing_ok=True)
+    return m
+
+
 def remove_file(mid: str, fid: str) -> dict:
     if not isinstance(fid, str) or not FILE_ID.match(fid):
         raise MatterError(404, "not found")
@@ -808,6 +912,8 @@ def remove_file(mid: str, fid: str) -> dict:
         hit = next((f for f in m["files"] if f["id"] == fid), None)
         if hit is None:
             raise MatterError(404, "not found")
+        if hit.get("intake"):
+            raise MatterError(409, "this file is made from your answers; change or skip them instead")
         folder = _folder(mid)
         m["files"] = [f for f in m["files"] if f["id"] != fid]
         _drop_review(mid, m)
@@ -831,6 +937,8 @@ def set_file_redaction(mid: str, fid: str, skip) -> dict:
         hit = next((f for f in m["files"] if f["id"] == fid), None)
         if hit is None:
             raise MatterError(404, "not found")
+        if skip and hit.get("intake"):
+            raise MatterError(409, "your answers are always redacted")
         if bool(hit.get("skip_redaction")) == skip:
             return m                                    # no change: keep the review
         hit["skip_redaction"] = skip
@@ -1392,8 +1500,13 @@ def redaction_entities(m: dict) -> list[dict]:
 
 def _template_words() -> set[str]:
     """Words of the fixed, public parts of the prompt: never private, so never names."""
-    fixed = bm.build_slice_prompt(TITLE, "", []) + " " + " ".join(CATEGORIES) + " Document"
+    fixed = bm.build_matter_prompt(TITLE, "") + " " + " ".join(HEADER_CATEGORIES) + " Document"
     return {w.lower() for w in re.findall(r"[A-Za-z][A-Za-z'’-]+", fixed)}
+
+
+def _asks(m: dict) -> bool:
+    """Whether Savant may stop to ask before it maps: once for a matter. Later questions come with the map."""
+    return not (m.get("intake") or {}).get("followups")
 
 
 def headers_for(files: list[dict]) -> list[str]:
@@ -1419,6 +1532,7 @@ def redact_matter(m: dict, bodies: list[str], model, log: Callable[[str], None] 
     redacted. `repaired_out`, if given, receives what self-repair widened (see _redact_bodies)."""
     matter = {"entities": redaction_entities(m), "keep": m.get("never_redact") or []}
     r = redact.Redactor(matter)
+    r.reserve(*(_turn_names(m["id"]) if m.get("id") else ({}, [])))
     fixed = _template_words()
     never = {_norm_term(t) for t in (m.get("never_redact") or [])}
     skipped = list(skipped) if skipped else [False] * len(bodies)
@@ -1473,7 +1587,7 @@ def _as_is_warning(m: dict, name: str, body: str) -> str | None:
 def gate_frame(m: dict, prompt: str, title: str, headers: list[str], redacted_bodies: list[str]) -> list[str]:
     """Problems outside the documents: everything around them must be exactly the fixed template."""
     problems = []
-    if prompt != bm.build_slice_prompt(title, join_corpus(headers, redacted_bodies), []):
+    if prompt != bm.build_matter_prompt(title, join_corpus(headers, redacted_bodies), _asks(m)):
         problems.append("prompt does not match the prepared documents")
     if title != TITLE:
         problems.append("title is not the fixed template")
@@ -1483,7 +1597,7 @@ def gate_frame(m: dict, prompt: str, title: str, headers: list[str], redacted_bo
     private = _variants(m.get("name", "")) | _variants(m.get("matter_number", ""))
     for f in m["files"]:
         private |= _variants(Path(f["name"]).stem)
-    fixed_vocab = (" ".join(CATEGORIES) + " === document " + TITLE).lower()
+    fixed_vocab = (" ".join(HEADER_CATEGORIES) + " === document " + TITLE).lower()
     # A header that is wholly the template holds only a number and a fixed category, whatever a file is called.
     for h in [h for h in headers if not HEADER.fullmatch(h)] + [title]:
         low = h.lower()
@@ -1502,12 +1616,12 @@ def gate(m: dict, r: redact.Redactor, prompt: str, title: str, headers: list[str
     skipped = list(skipped) if skipped else [False] * len(redacted_bodies)
     problems = gate_frame(m, prompt, title, headers, redacted_bodies)
     kept = [h for h, s in zip(headers, skipped) if not s]
-    whole = r.check(bm.build_slice_prompt(
-        title, join_corpus(kept, [b for b, s in zip(redacted_bodies, skipped) if not s]), []))
+    whole = r.check(bm.build_matter_prompt(
+        title, join_corpus(kept, [b for b, s in zip(redacted_bodies, skipped) if not s]), _asks(m)))
     if whole and title == TITLE and all(HEADER.fullmatch(h) for h in kept):
         # "Client" on the Redaction list also matches our own instructions. That text is fixed and private to
         # no one; the documents themselves are checked one by one below.
-        fixed = set(r.check(bm.build_slice_prompt(title, join_corpus(kept, [""] * len(kept)), [])))
+        fixed = set(r.check(bm.build_matter_prompt(title, join_corpus(kept, [""] * len(kept)), _asks(m))))
         whole = [p for p in whole if p not in fixed]
     problems += whole
     for b, s in zip(redacted_bodies, skipped):
@@ -1762,7 +1876,8 @@ def _review_summary(mid: str) -> dict | None:
             "problems": len(rev.get("problems") or []) + (rev.get("problemsMore") or 0),
             "repaired": len(rev.get("repaired") or []),
             "skippedFiles": len(rev.get("skipped_names") or []), "skippedFileNames": rev.get("skipped_names") or [],
-            "kept": rev.get("kept") or []}
+            "kept": rev.get("kept") or [],
+            "newChars": rev.get("continue_chars")}
 
 
 def _drop_review(mid: str, m: dict) -> None:
@@ -1842,6 +1957,57 @@ def _write_preparation(mid: str, files: dict[str, str], review: dict) -> str:
     return rid
 
 
+# ------------------------------------------------------------------ going on from an earlier request
+#
+# matters/<id>/turn.json   the conversation of the last request that worked, all of it redacted text: what was
+# sent, Savant's sealed reasoning and its reply. Nothing is stored at Savant, so this is sent again to go on.
+
+def _load_turn(mid: str) -> dict | None:
+    try:
+        turn = json.loads((_folder(mid) / "turn.json").read_text(encoding="utf-8"))
+        return turn if isinstance(turn["items"], list) and isinstance(turn["table"], dict) and turn["key"] else None
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def _turn_names(mid: str) -> tuple[dict, list]:
+    """The placeholder table and names of the last request, for Redactor.reserve."""
+    turn = _load_turn(mid) or {}
+    return turn.get("table") or {}, turn.get("names") or []
+
+
+def _sent_documents(files: list[dict], red_bodies: list[str]) -> list[list]:
+    """Every document but the user's answers, as sent: [number, category, digest of the redacted text]."""
+    return [[n, f["category"], hashlib.sha256(b.encode("utf-8")).hexdigest()]
+            for n, (f, b) in enumerate(zip(files, red_bodies), 1) if not f.get("intake")]
+
+
+def _facts_message(m: dict, headers: list[str], red_bodies: list[str]) -> str:
+    """The message that goes on from the last request: the user's answers and Savant's questions, as redacted."""
+    for f, h, b in zip(m["files"], headers, red_bodies):
+        if f.get("intake"):
+            return bm.build_continue_prompt(h, b)
+    return bm.build_continue_prompt(None, "")
+
+
+def _continuation(m: dict, r: redact.Redactor, red_bodies: list[str]) -> str | None:
+    """The next message, when Savant can go on from what it has read; None when it must read the matter again:
+    another document, or any redaction in one, has changed, or its own reply holds something now redacted."""
+    turn = _load_turn(m["id"])
+    if turn is None or turn.get("documents") != _sent_documents(m["files"], red_bodies):
+        return None
+    said = "\n".join(json.dumps(x, ensure_ascii=False) for x in turn["items"][1:])
+    known = {redact.key(n[0]) for n in turn.get("names") or []}
+    if any(redact.key(n[0]) not in known and any(True for _ in redact.name_matches(said, n[0], redact._mode(n)))
+           for n in r.names):
+        return None
+    if any(t not in (turn.get("exact") or []) and t in said for t in m.get("exact_redactions") or []):
+        return None
+    text = _facts_message(m, headers_for(m["files"]), red_bodies)
+    size = len(text) + sum(len(json.dumps(x, ensure_ascii=False)) for x in turn["items"])
+    return text if size / CHARS_PER_TOKEN <= MAX_PROMPT_TOKENS else None
+
+
 def _assemble_preparation(m: dict, names_model_name: str, h: str, r: redact.Redactor, bodies: list[str],
                           red_bodies: list[str], labels: dict, spans: list, found: list, warnings: list[str],
                           skipped: list[bool], prompt: str, est: int, items: list[dict], more: int,
@@ -1869,6 +2035,12 @@ def _assemble_preparation(m: dict, names_model_name: str, h: str, r: redact.Reda
               "skipped_names": [f["name"] for f, skip in zip(m["files"], skipped) if skip],
               "exact": list(m.get("exact_redactions") or []),
               "problems": items, "problemsMore": more, "repaired": repaired}
+    more_facts = None if _blocked(review) else _continuation(m, r, red_bodies)
+    if more_facts is not None:
+        files["continue.txt"] = more_facts
+        review["continue_sha256"] = hashlib.sha256(more_facts.encode("utf-8")).hexdigest()
+        review["continue_chars"] = len(more_facts)
+        review["turn_key"] = _load_turn(m["id"])["key"]
     if _blocked(review):
         del files["prompt.txt"]
         review["prompt_sha256"] = None
@@ -1893,6 +2065,12 @@ def begin_map(mid: str, job_id: str) -> dict:
         _refuse_if_active(mid)
         if not m["files"]:
             raise MatterError(400, "add at least one case file before mapping")
+        left = intake.open_questions(m.get("intake"))
+        if left:
+            raise MatterError(409, f"answer or skip the questions about this matter first ({len(left)} left)",
+                              code="intake_open")
+        if m.get("map_paused") and m.get("map_questions"):
+            raise MatterError(409, "answer or skip Savant's questions first", code="questions_open")
         if any(text_status(f) == "reading" for f in m["files"]):
             raise MatterError(409, "a file is still being read (OCR); wait for it to finish")
         if any(text_status(f) == "failed" for f in m["files"]):
@@ -1986,7 +2164,7 @@ def run_prepare(mid: str, emit: Callable[..., None], names_model_factory: Callab
             m, bodies, model, log=lambda s: emit("log", text=s), skipped=skipped, found_out=found,
             cache=cache, labelled=lambda: cache.save(mid), repaired_out=repaired)
         headers = headers_for(m["files"])
-        prompt = bm.build_slice_prompt(TITLE, join_corpus(headers, red_bodies), [])
+        prompt = bm.build_matter_prompt(TITLE, join_corpus(headers, red_bodies), _asks(m))
 
         problems, warnings = gate(m, r, prompt, TITLE, headers, red_bodies, skipped, exact=exact)
         items, more, messages = gate_documents(r, m["files"], bodies, red_bodies, spans, skipped, exact)
@@ -2094,16 +2272,62 @@ def run_send(mid: str, rev: dict, emit: Callable[..., None], client) -> None:
             keep_review = False
             raise RuntimeError(f"Blocked at send: the leak check found {len(problems)} problem(s). Nothing was sent.")
 
-        emit("egress", reader="savant", chars=len(prompt), tokens=rev["estimated_tokens"],
-             text=f"Sending the approved text to Savant: {len(prompt):,} characters "
-                  f"(about {rev['estimated_tokens']:,} tokens)")
-        emit("stage", stage="savant", text="Savant is mapping the matter")
-        raw, status, usage = bm.call_savant(client, prompt, "high", label=f"MATTER {mid}")
+        turn, go_on = _load_turn(mid), None
+        if rev.get("continue_sha256") and turn and turn["key"] == rev.get("turn_key"):
+            go_on = (d / "continue.txt").read_text(encoding="utf-8")
+            if hashlib.sha256(go_on.encode("utf-8")).hexdigest() != rev["continue_sha256"] \
+                    or go_on != _facts_message(m, headers, red_bodies):
+                keep_review = False
+                raise RuntimeError("The prepared text was changed on disk; nothing was sent. Prepare again.")
+
+        def ask(items: list[dict]) -> tuple:
+            size = sum(len(x["content"]) if isinstance(x.get("content"), str) else len(json.dumps(x)) for x in items)
+            emit("egress", reader="savant", chars=size, tokens=math.ceil(size / CHARS_PER_TOKEN),
+                 text=f"Sending the approved text to Savant: {size:,} characters"
+                      + (f", {len(go_on):,} of them new" if len(items) > 1 else ""))
+            emit("stage", stage="savant", text="Savant is going on from where it stopped" if len(items) > 1
+                 else "Savant is mapping the matter")
+            said: list[dict] = []
+            return items, said, *bm.call_savant(client, items, "high", label=f"MATTER {mid}", reply=said,
+                                                cache_key=key)
+
+        key = turn["key"] if go_on else secrets.token_hex(12)              # random: says nothing about the matter
+        whole = [{"role": "user", "content": prompt}]
+        try:
+            items, said, raw, status, usage = ask([*turn["items"], {"role": "user", "content": go_on}]
+                                                  if go_on else whole)
+        except Exception as exc:
+            if not go_on or bm._status_code(exc) not in (400, 404, 413, 422):
+                raise
+            emit("log", text="Savant could not go on from where it stopped, so it reads the whole matter again.")
+            go_on = None
+            items, said, raw, status, usage = ask(whole)
+        if go_on:                                 # its reply may still name what only the earlier text held
+            r.table = {**turn["table"], **r.table}
+        turn = {"key": key, "items": [*items, *said], "table": r.table, "names": r.names,
+                "exact": rev.get("exact") or [], "documents": _sent_documents(m["files"], red_bodies)}
+
+        asked = bm.parse_questions(raw)
+        if asked is not None:
+            questions = intake.from_map(restore_tree(asked, r), m.get("intake"))
+            if not questions:
+                raise RuntimeError("Savant asked only questions that were already answered. Send it again.")
+            _write_json(folder / "turn.json", turn)
+            with lock(mid):
+                m = _load(mid)
+                _drop_review(mid, m)
+                m.update(map_error=None, map_questions=questions, map_paused=True)
+                _save(m)
+            n = len(questions)
+            emit("done", matter=mid, questions=n, text=f"Savant has {n} question{'s' if n != 1 else ''} for you "
+                                                       "before it writes the map.")
+            return
         try:
             parsed = bm.parse_slice_response(raw)
         except ValueError as exc:
             _write_text(folder / "map.raw.txt", raw)
             raise RuntimeError(f"Savant's answer could not be read ({exc}); saved as map.raw.txt") from None
+        _write_json(folder / "turn.json", turn)
         sent = folder / "redacted"
         _write_text(sent / "prompt.txt", prompt)
         for name in ("redaction_map.local.json", "name_labels.local.json", "names.local.json"):
@@ -2136,7 +2360,8 @@ def run_send(mid: str, rev: dict, emit: Callable[..., None], client) -> None:
             _drop_review(mid, m)
             m.update(map_status="mapped", map_hash=rev["matter_hash"], mapped_at=_now(),
                      outbound_chars=len(prompt), estimated_tokens=rev["estimated_tokens"],
-                     input_tokens=_usage_input_tokens(usage), map_error=None)
+                     input_tokens=_usage_input_tokens(usage), map_error=None, map_paused=False,
+                     map_questions=intake.from_map(restored.get("open_facts"), m.get("intake")))
             _save(m)
         emit("done", matter=mid, entries=entries, status=status, salvaged=bool(parsed.get("salvaged")),
              text=f"Mapped: {entries} entries, {index['stats']['link_edges']} cross-references indexed")
@@ -2375,6 +2600,7 @@ def reapply_review(mid: str, review_id, ops) -> tuple[dict, list[str]]:
         skipped = [bool(f.get("skip_redaction")) for f in m["files"]]
         bodies = [_inside(folder, f"text/{f['id']}.txt").read_text(encoding="utf-8") for f in m["files"]]
         r = redact.Redactor({"entities": redaction_entities(m2), "keep": never})
+        r.reserve(*_turn_names(mid))
         drop = {_norm_term(t) for t in never}
         r.add_names([(p, k) for p, k in found if _norm_term(p) not in drop])
         red_bodies, spans, repaired = _redact_bodies(r, m["files"], bodies, skipped, exact)
@@ -2382,7 +2608,7 @@ def reapply_review(mid: str, review_id, ops) -> tuple[dict, list[str]]:
         unkept = [t for t in unkept
                   if any(redact.kept_regex(t).search(b) for b, s in zip(red_bodies, skipped) if not s)]
         headers = headers_for(m["files"])
-        prompt = bm.build_slice_prompt(TITLE, join_corpus(headers, red_bodies), [])
+        prompt = bm.build_matter_prompt(TITLE, join_corpus(headers, red_bodies), _asks(m))
         problems, warnings = gate(m2, r, prompt, TITLE, headers, red_bodies, skipped, exact=exact)
         items, more, messages = gate_documents(r, m["files"], bodies, red_bodies, spans, skipped, exact)
         # A blocked review may be fixed one place at a time, so what is left is saved with it. A clean review

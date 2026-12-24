@@ -325,8 +325,9 @@ function SourceDialog({
 export function OverrideExplorer({ matter, onBack }: { matter: Matter; onBack: () => void }) {
   const isPublic = matter.kind === "public_authority";
   const q = useExplorer(matter, true);
-  const [silentOnly, setSilentOnly] = React.useState(true);
-  const [foundOnly, setFoundOnly] = React.useState(true);
+  // Nothing is hidden until the reader asks for it.
+  const [silentOnly, setSilentOnly] = React.useState(false);
+  const [foundOnly, setFoundOnly] = React.useState(false);
   const [group, setGroup] = React.useState<OverrideGroup | null>(null);
   const [search, setSearch] = React.useState("");
   const [sort, setSort] = React.useState<"order" | "kind">("order");

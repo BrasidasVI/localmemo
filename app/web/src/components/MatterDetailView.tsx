@@ -32,6 +32,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { MapQuestions } from "@/components/MapQuestions";
+import { DeleteMatterDialog } from "@/components/MatterActionDialogs";
+import { IntakeForm } from "@/components/IntakeForm";
 import { OcrFileStatus, OcrLinesDialog } from "@/components/OcrFileStatus";
 import { OverrideExplorer } from "@/components/OverrideExplorer";
 import { ReviewDialog } from "@/components/ReviewDialog";
@@ -39,6 +42,7 @@ import { formatNumber } from "@/lib/api";
 import {
   ACCEPTED_FILES,
   ENTITY_KINDS,
+  exportAnswersUrl,
   formatBytes,
   formatWhen,
   reportUploads,
@@ -58,6 +62,11 @@ import type { RunItemSummary } from "@/lib/types";
 interface MatterDetailViewProps {
   matter: Matter;
   relatedItems: RunItemSummary[];
+  /** The Override Explorer has its own address, so a memo can link to it. */
+  explorer: boolean;
+  onExplorer: (open: boolean) => void;
+  onSaveIntake: (matterId: string, answers: Record<string, string>, skipped: string[]) => Promise<void>;
+  onAnswerQuestions: (matterId: string, answers: Record<string, string>, skipped: string[]) => Promise<Matter>;
   progress?: MapProgress;
   onAddFiles: (matterId: string, files: File[]) => Promise<UploadResult[]>;
   onRemoveFile: (matterId: string, fileId: string) => Promise<void>;
@@ -82,6 +91,10 @@ function errorText(e: unknown, fallback: string): string {
 export function MatterDetailView({
   matter,
   relatedItems,
+  explorer,
+  onExplorer: setExplorer,
+  onSaveIntake,
+  onAnswerQuestions,
   progress,
   onAddFiles,
   onRemoveFile,
@@ -99,7 +112,6 @@ export function MatterDetailView({
   const isPrivate = matter.kind === "client_matter";
   const [uploading, setUploading] = React.useState(false);
   const [confirmDelete, setConfirmDelete] = React.useState(false);
-  const [explorer, setExplorer] = React.useState(false);
   const [reviewOpen, setReviewOpen] = React.useState(false);
   const [approving, setApproving] = React.useState(false);
   const [confirmSkip, setConfirmSkip] = React.useState<CaseFileItem | null>(null);
@@ -113,7 +125,9 @@ export function MatterDetailView({
     ? "A file is still being read with OCR; mapping can start when it finishes."
     : matter.files.some((f) => f.textStatus === "failed")
       ? "Remove the file that could not be read first."
-      : null;
+      : (matter.intake?.open.length ?? 0) > 0
+        ? "Answer or skip the questions in About this matter first."
+        : null;
   const review = matter.mapStatus === "awaiting_review" || matter.mapStatus === "failed" ? matter.review : null;
   React.useEffect(() => {
     if (!review) setReviewOpen(false);
@@ -160,6 +174,21 @@ export function MatterDetailView({
     }
   };
 
+  const handleAnswers = async (answers: Record<string, string>, skipped: string[]) => {
+    await onAnswerQuestions(matter.id, answers, skipped);
+    const none = Object.keys(answers).length === 0;
+    if (none && !matter.paused) {
+      toast.success("Questions skipped. The current map is unchanged.");
+    } else if (mapBlocked) {
+      toast.info(`${none ? "Questions skipped" : "Answers added"}. ${mapBlocked}`);
+    } else {
+      toast.success(
+        none ? "Questions skipped. Preparing to continue…" : "Answers added. Redacting them on this computer for your review…"
+      );
+      await handleRemap();
+    }
+  };
+
   const handleApprove = async (reviewId: string) => {
     if (approving) return;
     setApproving(true);
@@ -191,16 +220,6 @@ export function MatterDetailView({
     } catch (err) {
       toast.error(errorText(err, "Could not add the term."));
       throw err;
-    }
-  };
-
-  const handleDelete = async () => {
-    try {
-      await onDeleteMatter(matter.id);
-      setConfirmDelete(false);
-      toast.success(`Deleted "${matter.name}" and its local files.`);
-    } catch (err) {
-      toast.error(errorText(err, "Could not delete the matter."));
     }
   };
 
@@ -252,7 +271,11 @@ export function MatterDetailView({
                   className="gap-1 border-egress-border bg-egress-subtle text-[11px] text-egress"
                 >
                   <RefreshCwIcon className="size-3" />
-                  Changed — needs re-map
+                  {matter.paused
+                    ? (matter.questions?.length ?? 0) > 0
+                      ? "Savant is waiting for your answers"
+                      : "Ready to continue mapping"
+                    : "Changed — needs re-map"}
                 </Badge>
               )}
 
@@ -340,6 +363,25 @@ export function MatterDetailView({
           </div>
         </div>
 
+        {isPrivate && !mapping && (matter.questions?.length ?? 0) > 0 && (
+          <MapQuestions
+            key={matter.questions!.map((q) => q.id).join()}
+            questions={matter.questions!}
+            paused={Boolean(matter.paused)}
+            disabled={busy}
+            onSubmit={handleAnswers}
+          />
+        )}
+
+        {isPrivate && (
+          <IntakeForm
+            key={`${matter.id}:${matter.intake?.questions.length ?? 0}`}
+            matter={matter}
+            disabled={busy}
+            onSave={(answers, skipped) => onSaveIntake(matter.id, answers, skipped)}
+          />
+        )}
+
         {/* Case Files / Authorities Binder */}
         <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -424,7 +466,15 @@ export function MatterDetailView({
                       )}
                     </div>
                   </div>
-                  {isPrivate && (
+                  {isPrivate && f.intake && (
+                    <span className="flex shrink-0 items-center gap-2 text-[11px] text-muted-foreground">
+                      Always redacted
+                      <a href={exportAnswersUrl(matter.id)} className="text-foreground underline underline-offset-2">
+                        Export
+                      </a>
+                    </span>
+                  )}
+                  {isPrivate && !f.intake && (
                     <div className="flex shrink-0 items-center gap-1.5">
                       <select
                         value={f.skipRedaction ? "as_is" : "redact"}
@@ -594,26 +644,11 @@ export function MatterDetailView({
         />
       )}
 
-      <Dialog open={confirmDelete} onOpenChange={setConfirmDelete}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Delete this matter?</DialogTitle>
-            <DialogDescription>
-              &ldquo;{matter.name}&rdquo;, its {matter.files.length} case file
-              {matter.files.length === 1 ? "" : "s"}, redaction table and map
-              will be removed from this machine. This cannot be undone.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button type="button" variant="ghost" onClick={() => setConfirmDelete(false)}>
-              Cancel
-            </Button>
-            <Button type="button" variant="destructive" onClick={handleDelete}>
-              Delete matter
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <DeleteMatterDialog
+        matter={confirmDelete ? matter : null}
+        onClose={() => setConfirmDelete(false)}
+        onDelete={onDeleteMatter}
+      />
     </div>
   );
 }
@@ -675,6 +710,12 @@ function MapPanel({
       <>
         Redaction ready: {formatNumber(review.replacements)} replacements across {review.files} file
         {review.files === 1 ? "" : "s"}, {formatNumber(review.outboundChars)} characters would be sent.{" "}
+        {review.newChars != null && (
+          <>
+            Savant goes on from where it stopped: it has read all but your answers (
+            {formatNumber(review.newChars)} characters).{" "}
+          </>
+        )}
         <strong>Nothing has been sent yet.</strong> Review it, then approve.
       </>
     );
@@ -689,6 +730,8 @@ function MapPanel({
         . Re-mapping an unchanged matter is skipped.
       </>
     );
+  } else if (matter.paused && (matter.questions?.length ?? 0) > 0) {
+    message = "Savant has read the matter and is waiting. Answer or skip its questions above to continue.";
   } else {
     message =
       "Case files or the redaction list changed. The matter is redacted on this machine first, and you review and approve the redacted text before anything is sent.";
@@ -745,7 +788,7 @@ function MapPanel({
               variant="outline"
               size="xs"
               onClick={onRemap}
-              disabled={disabled || Boolean(blocked)}
+              disabled={disabled || Boolean(blocked) || (matter.paused && (matter.questions?.length ?? 0) > 0)}
               title={blocked ?? undefined}
             >
               <RefreshCwIcon data-icon="inline-start" />
@@ -754,6 +797,9 @@ function MapPanel({
           </div>
         )}
       </div>
+      {blocked && !mapping && !awaiting && !failedWithReview && (
+        <p className="border-t border-border/60 pt-2 text-[11px] text-egress">{blocked}</p>
+      )}
       {(awaiting || failedWithReview) && (review?.skippedFileNames?.length ?? 0) > 0 && (
         <p className="border-t border-border/60 pt-2 text-[11px] text-egress">
           <strong>Sent without redaction:</strong> {review?.skippedFileNames?.join(", ")}

@@ -11,8 +11,9 @@ A follow-up is either:
   fetch     the message names provisions or quotes words: Python fetches exactly that text
             (memo_pipeline.supplement) and the local model fills its form for it;
   documents "do you have access to ...?": Python lists the matter's documents, with no model call;
-  research  anything else: a fresh memo_pipeline.build() for the follow-up question on the same document.
-Nothing here calls a cloud model, and the local model never decides what text the user gets.
+  research  anything else: researched afresh on the same document (research.answer), like the first message.
+research.answer splits a message into its questions and sends each to code or to the local model by its type.
+Nothing here calls a cloud model.
 
 `doc` is any loaded document (run_branches.Doc); `doc_handle` is the id stored with the chat, so a later
 client-matter document can use the same code.
@@ -26,6 +27,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import memo_pipeline as mp
+import research
 
 STATE_VERSION = 1
 MAX_REQUEST_LINES = 10
@@ -101,7 +103,7 @@ def _clean_form(f: dict) -> dict:
 
 
 def _build_stats(state: dict) -> dict:
-    return {k: state.get(k) for k in ("listing", "seconds", "calls", "sections_read", "timed_out")
+    return {k: state.get(k) for k in ("listing", "seconds", "calls", "sections_read", "timed_out", "routes")
             if k in state}
 
 
@@ -165,12 +167,11 @@ def start(model, doc, doc_handle: str, question: str, folder: Path, qid: str, mo
     (folder / "question.json").write_text(json.dumps(
         {**(extra or {}), "id": qid, "doc": doc_handle, "question": question, "model": model_name,
          "created": _now(), "set": "live"}), encoding="utf-8")
-    state = mp.build(model, doc, question, log=log)
-    memo = mp.render(doc, question, state)
+    memo, state = research.answer(model, doc, question, log=log)
     (folder / "memo.md").write_text(memo, encoding="utf-8")
     nodes = sorted({f["node"] for f in state["forms"]})
     save_state(folder, {"version": STATE_VERSION, "index_version": _index_version(doc), "doc": doc_handle, "question": question,
-                        "memo_chars": len(memo), "listing": state["listing"], "forms": state["forms"],
+                        "memo_chars": len(memo), "listing": state["listing"], "forms": _merge_forms([], state["forms"]),
                         "open_pointers": state.get("open_pointers", []),
                         "sections": [{"n": 0, "kind": "memo", "question": question,
                                       "build": _build_stats(state), "nodes": nodes}]})
@@ -208,8 +209,8 @@ def followup(model, doc, folder: Path, message: str, log=lambda s: None) -> dict
         build = {"seconds": round(time.monotonic() - started, 1),
                  "calls": getattr(model, "calls", 0) - calls_before, "requests": record}
     else:
-        sub = mp.build(model, doc, message, log=log)
-        body = _demote(mp.render(doc, message, sub))
+        memo, sub = research.answer(model, doc, message, log=log)
+        body = _demote(memo)
         new_forms = sub["forms"]
         build = _build_stats(sub)
     title = message.splitlines()[0][:120]
