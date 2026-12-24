@@ -123,5 +123,33 @@
    "Orders placed against task order and delivery order contracts",
    "a fair opportunity to be considered"
   ]
+ },
+ "_importance": "3 decides the answer, 2 is needed for a full answer, 1 is background. Only questions whose required sections differ in importance are listed; elsewhere every required section counts 3. Set from the answer keys before any routed memo was read.",
+ "importance": {
+  "cross:X-opus-override": {
+   "s 1707B": 3,
+   "s 296B": 2,
+   "s 292A": 1
+  },
+  "cross:X-gemini-override": {
+   "52.232-12": 3,
+   "32.412": 2,
+   "52.232-23": 1
+  },
+  "cross:X-gemini-general": {
+   "s 1707DA": 3,
+   "s 1707B": 3,
+   "s 296B": 2,
+   "s 292A": 1
+  },
+  "fresh:F-savant-corporations_act-override": {
+   "s 254WA": 3,
+   "s 254T": 2,
+   "s 254SA": 1
+  },
+  "fresh:F-savant-far-override": {
+   "16.505": 3,
+   "6.001": 2
+  }
  }
 }
