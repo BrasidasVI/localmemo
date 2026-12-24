@@ -28,8 +28,8 @@ def main() -> None:
     else:
         d = json.loads((ROOT / "eval/route_answer_questions.json").read_text())
         single, compound = d["single"], d["compound"]
-    first = second = joint = split_ok = 0
-    rules = {"list and not yes_no": lambda f: f["list"] and not f["yes_no"], "list only": lambda f: f["list"] and not f["yes_no"] and not f["fact"],
+    first = second = joint = split_ok = both = agree = agree_ok = 0
+    rules = {"list is best": lambda f: f["best"] == "list", "list and not yes_no": lambda f: f["list"] and not f["yes_no"], "list only": lambda f: f["list"] and not f["yes_no"] and not f["fact"],
              "any list": lambda f: f["list"]}
     score = dict.fromkeys(rules, 0)
     t0 = time.monotonic()
@@ -42,15 +42,18 @@ def main() -> None:
         first += a == w
         second += b == w
         split_ok += len(parts) == 1
+        both += {rq.ROUTES[rq.classify(model, p['question'])['type']] for p in parts} == {w}
+        agree += a == b
+        agree_ok += a == b == w
         joint += len(parts) == 1 and parts[0]["route"] == w
         for n, r in rules.items():
             score[n] += ("model" if r(f) else "code") == w
         if a != w or b != w or len(parts) != 1:
             print(f"{x['kind']:8} first {'ok' if a == w else 'WRONG':5} second {'ok' if b == w else 'WRONG':5} "
-                  f"{[k for k, v in f.items() if v]} parts {len(parts)} | {x['question'][:90]}")
+                  f"{[k for k, v in f.items() if v is True]} best {f['best']} parts {len(parts)} | {x['question'][:90]}")
     n = len(single)
     print(f"single questions: first router {first}/{n}, sample answers {second}/{n}, kept whole {split_ok}/{n}, "
-          f"split then routed right {joint}/{n}\nrules: {score}\nseconds per question (both): {(time.monotonic() - t0) / n:.1f}")
+          f"split then routed right {joint}/{n}, split then first router {both}/{n}, routers agree {agree}/{n} (right {agree_ok})\nrules: {score}\nseconds per question (both): {(time.monotonic() - t0) / n:.1f}")
     counted = routed = wrong_v1 = 0
     for x in compound:
         t = time.monotonic()
@@ -63,7 +66,7 @@ def main() -> None:
         wrong_v1 += v1 == w
         print(f"\n{x['message'][:110]} [{s:.1f}s] want {w}")
         for p, v in zip(parts, v1):
-            print(f"   {p['route']:5} (first router: {v}) {[k for k, ok in p['fits'].items() if ok]} {p['question'][:120]}")
+            print(f"   {p['route']:5} (first router: {v}) {[k for k, ok in p['fits'].items() if ok is True]} {p['question'][:120]}")
     if compound:
         print(f"\ncompound: right number of questions {counted}/{len(compound)}, all routes right {routed}/{len(compound)}, "
               f"same split with the first router {wrong_v1}/{len(compound)}")
