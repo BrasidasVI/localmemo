@@ -241,5 +241,91 @@
    "code",
    "model"
   ]
- }
+ },
+ "combined_2": [
+  {
+   "message": "The airline lost my bag and says the limit is $1,500. Is that correct, and how do I appeal it?",
+   "routes": [
+    "code",
+    "code"
+   ]
+  },
+  {
+   "message": "My landlord wants to install cameras in the hallway. Is he allowed to? Who has to approve it?",
+   "routes": [
+    "code",
+    "model"
+   ]
+  },
+  {
+   "message": "The buyer asked for a two-week delay. Can we refuse, and what happens if we do?",
+   "routes": [
+    "code",
+    "code"
+   ]
+  },
+  {
+   "message": "Our bylaws mention a \"supermajority\". What is it, and which decisions need it?",
+   "routes": [
+    "code",
+    "model"
+   ]
+  },
+  {
+   "message": "The hospital billed me twice in March. Why did they do that, and can I dispute it?",
+   "routes": [
+    "code",
+    "code"
+   ]
+  },
+  {
+   "message": "I found a non-disparagement clause in my severance papers. Is it enforceable? How long does it last?",
+   "routes": [
+    "code",
+    "code"
+   ]
+  },
+  {
+   "message": "The vendor's quote was $4,000 but the invoice says $6,500. Which one counts, and do we have to pay it by Friday?",
+   "routes": [
+    "code",
+    "code"
+   ]
+  },
+  {
+   "message": "My brother is the executor and he hasn't told us anything. Does he have to? List everything he should have sent us.",
+   "routes": [
+    "code",
+    "model"
+   ]
+  },
+  {
+   "message": "The school changed the refund policy after we paid. Does it apply to us, and what are the exceptions to it?",
+   "routes": [
+    "code",
+    "model"
+   ]
+  },
+  {
+   "message": "The franchise agreement lets them inspect the store. How often can they do it, and what can they look at?",
+   "routes": [
+    "code",
+    "model"
+   ]
+  },
+  {
+   "message": "They denied the claim because of a missed deadline. When was it, and was it in the policy?",
+   "routes": [
+    "code",
+    "code"
+   ]
+  },
+  {
+   "message": "The union contract has a grievance procedure. Is it mandatory, and what are the steps?",
+   "routes": [
+    "code",
+    "model"
+   ]
+  }
+ ]
 }

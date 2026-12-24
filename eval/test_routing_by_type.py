@@ -63,20 +63,22 @@ def unclear(model: "rb.Model", which: str) -> None:
     print(f"short clear: routed right {ok}/{len(d['clear'])}, wrongly flagged {flagged}/{len(d['clear'])}")
     orig = {q["id"]: q["question"] for f in ("cross", "fresh") for q in read(f"{f}_questions")["questions"]}
     sets = {"new combined": [(x["message"], x["routes"]) for x in d["compound"]],
+            "second combined": [(x["message"], x["routes"]) for x in d["combined_2"]],
             "original combined": [(orig[k], v) for k, v in d["original_parts"].items()]}
     for name, rows in sets.items():
-        counts = right = bare = total = 0
+        counts = right = bare = total = lost = 0
         for m, w in rows:
             r = rt.route(model, m)
             total += len(w)
             counts += len(r) == len(w)
             if len(r) == len(w):
+                lost += sum(p["route"] == "code" and x == "model" for p, x in zip(r, w))
                 right += sum(p["route"] == x for p, x in zip(r, w))
                 bare += sum(rt.ROUTES[rt.classify(model, p["question"])["type"]] == x for p, x in zip(r, w))
             if [p["route"] for p in r] != w:
                 print(f"{name}, want {w}: {m[-130:]}\n{parts_line(r)}")
         print(f"{name}: right number of questions {counts}/{len(rows)}; questions routed right with the message attached "
-              f"{right}/{total}, without it {bare}/{total}")
+              f"{right}/{total}, without it {bare}/{total}; lists sent to code {lost}")
 
 
 def main() -> None:

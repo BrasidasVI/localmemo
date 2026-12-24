@@ -4,7 +4,7 @@
 A message is split into its questions first. The model only picks a type from TYPES; ROUTES maps each type to
 "code" (harness/rank_sections.py), "model" (harness/memo_pipeline.py) or "ask" (the user is asked to be more
 specific; the message's other questions still go ahead). A question with hardly any words of its own, such as
-"Is that right?", is typed with the whole message as background, and only then may it be called unclear. A question that may have one answer
+"Is that right?", is typed with the whole message as background; only a message that is nothing but such a question can be unclear. A question that may have one answer
 or several counts as a list, and so does an unreadable reply: a slow answer beats a missing item."""
 from __future__ import annotations
 
@@ -60,17 +60,18 @@ Question:
 {question}
 
 Return JSON only: {{"type": "one of: {names}"}}"""
-# Only for a question with almost no words of its own: the "unclear" type and the whole message are added.
-# Offering "unclear" for every question made the model worse at spotting lists.
+# Extra text only for a question with almost no words of its own: the whole message if it was split out of
+# one, else the "unclear" type. Offering "unclear" every time made the model worse at spotting lists.
 THIN_WORDS = 2
-THIN = """{background}
+NO_SUBJECT = """
 Choose unclear only if nothing here says what the question is about. Not knowing the answer, or not having seen the document, does not make it unclear.
 
 Return JSON only"""
 BACKGROUND = """
 The person's whole message, for background. Words like "it", "that" and "they" in the question refer to things in it:
 {message}
-"""
+
+Return JSON only"""
 ASK = ("I couldn't tell what \"{question}\" refers to. Try naming the person, document or event, for example: "
        "\"Can the landlord keep my deposit if I leave early?\"")
 
@@ -90,10 +91,10 @@ def thin(question: str) -> bool:
 def classify(model: "rb.Model", question: str, message: str = "") -> dict:
     """{"type", "ok"}. `message` is the whole message when the question was split out of one."""
     offer, prompt = {k: v for k, v in TYPES.items() if k != "unclear"}, TYPE
-    if thin(question):
-        offer = TYPES
-        background = BACKGROUND.format(message=message.strip().replace("{", "(").replace("}", ")")) if message else ""
-        prompt = TYPE.replace("\nReturn JSON only", THIN.format(background=background), 1)
+    if thin(question) and message:              # its meaning is in the message, so it is never called unclear
+        prompt = TYPE.replace("\nReturn JSON only", BACKGROUND.format(message=re.sub(r"[{}]", "", message.strip())), 1)
+    elif thin(question):
+        offer, prompt = TYPES, TYPE.replace("\nReturn JSON only", NO_SUBJECT, 1)
     types = "\n".join(f"- {name}: {d}. Examples: {' / '.join(ex)}" for name, (_, d, ex) in offer.items())
     obj = rb.strip_json(model.chat(TYPE_SYSTEM, prompt.format(types=types, question=question.strip(), names=", ".join(offer)),
                                    json_mode=True, max_tokens=40))
