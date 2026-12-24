@@ -126,7 +126,7 @@ def demo_available() -> bool:
 
 
 # Port of normalizeRefKey in app/web/src/lib/citations.tsx: keep the two in step.
-_REF_KEY = re.compile(r"^(D\d+:(?:Schedule|Annexure|Appendix) [A-Z0-9]+|D\d+(?::\d+(?:\.\d+)*)?(?=$|[\s(,;\]])|[A-Z]{1,3}:L?\d+[A-Za-z0-9.\-]*?|s{1,2} \d+[A-Z]{0,4}|\d{1,2}\.\d{3,4}(?:-\d+)?)(?=$|[\s(,;])")
+_REF_KEY = re.compile(r"^(D\d+:(?:Schedule|Annexure|Appendix) [A-Z0-9]+|D\d+(?::§?\d+(?:\.\d+)*[A-Za-z]?)?(?=$|[\s(,;\]])|[A-Z]{1,3}:L?\d+[A-Za-z0-9.\-]*?|s{1,2} \d+[A-Z]{0,4}|\d{1,2}\.\d{3,4}(?:-\d+)?)(?=$|[\s(,;])")
 
 
 def normalize_ref_key(inner: str) -> str:
@@ -163,6 +163,7 @@ def _matter_doc(handle: str) -> rb.Doc:
             return hit[1]
     try:
         with matters.lock(mid):
+            matters.refresh_index(matters.MATTERS_DIR / mid, mid)
             doc = rb.Doc.from_matter(matters.MATTERS_DIR / mid, m.get("name") or "Client matter", map_hash=h)
     except rb.MatterCorrupt:
         raise ChatError(HTTPStatus.UNPROCESSABLE_ENTITY, "Matter files are damaged: map again.") from None
@@ -492,9 +493,10 @@ def start_followup(run: str, model_folder: str, qid: str, message: str) -> str:
             model = _local_model(model_name)
             model.trace_path = folder / "trace.jsonl"
             d = doc or get_doc(doc_id)
-            kind, _ = chat.classify(d, message)
+            kind = "documents" if chat.documents_asked(d, message) is not None else chat.classify(d, message)[0]
             emit("stage", stage="followup", route=kind,
                  text=("Fetching the provisions you named" if kind == "fetch"
+                       else "Checking the matter's documents" if kind == "documents"
                        else f"Local model {model_name} is researching your follow-up"))
             entry = chat.followup(model, d, folder, message, log=lambda t: emit("log", text=t))
             emit("followup", entry=entry)

@@ -77,7 +77,74 @@ FAR_SEC = re.compile(r"^(\d{1,2}\.\d{3,4}(?:-\d+)*) ([A-Z].*)")
 # Private contracts (client matters): documents joined by "=== Document N (category) ===" headers.
 CON_DOC = re.compile(r"^=== Document (\d+) \(([^)]*)\) ===$")
 CON_SCHED = re.compile(r"^(Schedule|Annexure|Appendix)\s+([A-Z0-9]+)\b", re.I)
-CON_CLAUSE = re.compile(r"^(\d{1,2}(?:\.\d{1,2}){0,3})\.?\s+\S")
+CON_CLAUSE = re.compile(r"^(\d{1,2}(?:\.\d{1,2}){0,3})\.?\s+(?!messages?$)\S")   # "17 messages": a printed email thread
+# Laws added to a matter. A law is split at its own section headings, in whichever of these styles it uses:
+#   named    "Labor Code Section 206.5" alone on a line      (any document)
+#   worded   "Section 12", "Sec. 12. Title", "§ 12 Title", "Article 6"   (documents filed as a statute)
+#   numbered "206.5. An employer shall..." / "21 Recovery of possession" (documents filed as a statute)
+STATUTE_NUM = r"\d+(?:\.\d+)*[A-Za-z]{0,2}(?![\w])"
+CON_STATUTE = re.compile(rf"^([A-Z][\w&'’., ]{{0,60}}?\b(?:Code|Act|Law|Laws|Statutes?|Regulations?)(?: \d{{4}})?),?\s+"
+                         rf"(?:Section|Sec\.|§|Article)\s*({STATUTE_NUM})\.?$")
+_WORDED = re.compile(rf"^(Section|SECTION|Sec\.|SEC\.|§|Article|ARTICLE)\s*({STATUTE_NUM})(?:[.:—–-]?\s*$|[.:—–-]\s+\S|\s+[A-Z(])")
+_NUMBERED = re.compile(rf"^()({STATUTE_NUM})\.?\s+[A-Z(“\"]")
+STATUTE_STYLES = {"named": CON_STATUTE, "worded": _WORDED, "numbered": _NUMBERED}
+STATUTE_MIN_HEADINGS = 3
+_LAW_NAME = re.compile(r"\b((?:[A-Z][\w'’&]*\s+(?:(?:of|and|the|for)\s+)*){1,7}(?:Code|Act|Law|Regulations?|Directive)(?:\s+\d{4})?)\b")
+INDEX_VERSION = 2            # contract indexes: 2 adds statute sections and quote-located references
+
+
+def statute_docs(lines: list[str]) -> dict[str, str]:
+    """The matter's documents that are laws, and the heading style each is split by."""
+    counts: dict[str, dict[str, int]] = defaultdict(lambda: defaultdict(int))
+    filed: dict[str, bool] = {}
+    last: dict[str, float] = {}
+    here = "1"
+    for line in lines:
+        s = line.strip()
+        m = CON_DOC.match(s)
+        if m:
+            here = m.group(1)
+            filed[here] = bool(re.search(r"statut|regulation|legislation", m.group(2), re.I))
+            continue
+        for style, pat in STATUTE_STYLES.items():
+            if style != "named" and not filed.get(here):
+                continue
+            h = pat.match(s)
+            if h and style == "numbered":      # real section numbers climb; numbered prose does not
+                n = float(re.match(r"\d+(?:\.\d+)?", h.group(2)).group(0))
+                if not last.get(here, 0) <= n <= last.get(here, 0) + 100:
+                    continue
+                last[here] = n
+            if h:
+                counts[here][style] += 1
+    out = {}
+    for d, by in counts.items():
+        style = next((k for k in STATUTE_STYLES if by[k] >= STATUTE_MIN_HEADINGS), None)
+        if style:
+            out[d] = style
+    return out
+
+
+_STATUTE_LIST = (rf"{STATUTE_NUM}(?:\([A-Za-z0-9]{{1,4}}\))*"
+                 rf"(?:(?:\s*,\s*(?:and\s+|or\s+)?|\s+(?:and|or|to)\s+){STATUTE_NUM}(?:\([A-Za-z0-9]{{1,4}}\))*)*")
+STATUTE_CITE = re.compile(
+    rf"(?:(?P<pre>\b[A-Za-z][A-Za-z&'’ ]{{0,60}}\b(?:code|act)(?:\s+\d{{4}})?)\s*,?\s*(?:sections?|secs?\.?|§+)?|\b(?:sections?|secs?\.|articles?)|§+)\s*"
+    rf"(?P<nums>{_STATUTE_LIST})(?:\s+of\s+(?P<post>[A-Za-z][^.;,()\n]{{2,80}}))?", re.I)
+_OTHER_LAW = re.compile(r"\b(code|act|title|regulations?|constitution|statutes)\b", re.I)
+
+
+def statute_refs(text: str) -> list[tuple[str, str]]:
+    """(law named with the citation or "", section number) for every section a text cites."""
+    out = []
+    for m in STATUTE_CITE.finditer(text):
+        law = m.group("pre") or ""
+        post = m.group("post") or ""
+        if not law and _OTHER_LAW.search(post) and not re.match(r"this (code|act)\b", post, re.I):
+            law = post
+        law = " ".join(law.lower().replace("labour", "labor").split())
+        nums = re.sub(r"\([A-Za-z0-9]{1,4}\)", " ", m.group("nums"))
+        out += [(law, n) for n in re.findall(STATUTE_NUM, nums)]
+    return out
 
 
 def detect_heading(doc: str, line: str, state: dict):
@@ -134,6 +201,18 @@ def detect_heading(doc: str, line: str, state: dict):
         if m:
             state["doc"], state["scope"] = m.group(1), ""
             return (f"D{m.group(1)}", s)
+        if state.get("doc", "1") in state.get("statutes", ()):
+            style = state["statutes"][state.get("doc", "1")]
+            m = STATUTE_STYLES[style].match(s)          # nothing else in a law starts a section
+            if m and style == "numbered":
+                n, was = float(re.match(r"\d+(?:\.\d+)?", m.group(2)).group(0)), state.get("last", 0)
+                if state.get("last_doc") != state.get("doc"):
+                    was, state["last_doc"] = 0, state.get("doc")
+                if not was <= n <= was + 100:
+                    m = None
+                else:
+                    state["last"] = n
+            return (f"D{state.get('doc', '1')}:§{m.group(2)}", s) if m else None
         m = CON_SCHED.match(s)
         if m:
             key = f"D{state.get('doc', '1')}:{m.group(1).capitalize()} {m.group(2).upper()}"
@@ -161,7 +240,7 @@ def segment(doc: str, text: str) -> list[dict]:
     offsets = [0]
     for line in lines:
         offsets.append(offsets[-1] + len(line) + 1)
-    state: dict = {}
+    state: dict = {"statutes": statute_docs(lines)} if doc == "contract" else {}
     nodes: list[Node] = []
     current = Node("front", "Front matter", {}, 1)
     previous_heading_line = -10
@@ -177,6 +256,8 @@ def segment(doc: str, text: str) -> list[dict]:
         if hit is None:
             continue
         key, label = hit
+        if "§" in key and key == current.key:
+            continue                         # two versions of one section printed together stay together
         # consecutive heading lines (agency name, then account name) join one block
         if key.endswith(":L") and i - previous_heading_line <= 2:
             current.label = _clip(current.label + " / " + line.strip())
@@ -217,6 +298,17 @@ def segment(doc: str, text: str) -> list[dict]:
 
 # ------------------------------------------------------------------ references
 
+_DATE_TIME = re.compile(r"\b\d{1,2}/\d{1,2}(?:/\d{2,4})?\b|\b\d{1,2}:\d{2}(?:\s*[AP]M)?\b", re.I)
+_CLAUSE_WORD = re.compile(r"\b(?:clauses?|cl|sections?|secs?|paragraphs?|para|schedule|annexure|appendix|item)\b"
+                          r"|^\s*\d+(?:\.\d+)*\s*$|\d+\.\d+", re.I)
+
+def _same_law(mine: str, cited: str) -> bool:
+    """"housing act 1988" is cited as "Housing Act 1988" or "the Housing Act"; "penal code" is neither."""
+    if mine in cited:
+        return True
+    return not re.search(r"\d{4}", cited) and re.sub(r"\s+\d{4}$", "", mine) in cited
+
+
 class Resolver:
     """Turn a provision reference into node indexes. Duplicate keys resolve to the largest node
     (so a contents-list line loses to the section body)."""
@@ -234,6 +326,16 @@ class Resolver:
             if old is None or (n["chars"][1] - n["chars"][0]) > (nodes[old]["chars"][1] - nodes[old]["chars"][0]):
                 if n.get("part") in (None, 1):
                     self.by_key[base] = i
+        self.clause_docs: dict[str, list[str]] = defaultdict(list)   # contract: clause -> documents
+        self.laws: dict[str, str] = {}                               # contract: statute document -> its name
+        if doc == "contract":
+            for k, i in self.by_key.items():
+                if ":" not in k:
+                    continue
+                d, clause = k[1:].split(":", 1)
+                self.clause_docs[clause].append(d)
+                if clause.startswith("§") and d not in self.laws:
+                    self.laws[d] = self._law_name(d, nodes[i])
         self.groups: dict[str, list[int]] = defaultdict(list)   # chapter/part/subpart -> nodes
         for i, n in enumerate(nodes):
             for k, v in (n.get("ctx") or {}).items():
@@ -258,6 +360,36 @@ class Resolver:
         m = re.search(r"\b(\d{1,2}\.\d{3,4}(?:-\d+)*)", ref)
         return self.by_key.get(m.group(1)) if m else None
 
+    def _law_name(self, d: str, node: dict) -> str:
+        """What a law calls itself: in its section headings, else near its beginning ("" if nowhere)."""
+        m = CON_STATUTE.match(node.get("label", ""))
+        if not m and self.text is not None and f"D{d}" in self.by_key:
+            a = self.nodes[self.by_key[f"D{d}"]]["chars"][0]
+            m = _LAW_NAME.search(" ".join(self.text[a:a + 2000].split("\n", 1)[-1].split()))
+        return re.sub(r"^the ", "", " ".join(m.group(1).lower().split())) if m else ""
+
+    def at_quote(self, quote: str | None) -> int | None:
+        """The section holding a verbatim quote."""
+        if not quote or self.text is None:
+            return None
+        if self._locator is None:
+            from build_map import QuoteLocator
+            self._locator = QuoteLocator(self.text)
+        pos, _ = self._locator.locate(quote)
+        if pos is None:
+            return None
+        return next((i for i, n in enumerate(self.nodes) if n["chars"][0] <= pos < n["chars"][1]), None)
+
+    def statute(self, law: str, num: str, doc: str | None = None) -> int | None:
+        """A statute's section by number. A named law must be one of the matter's; with no law named,
+        the citing statute wins, else the only statute that has the section."""
+        docs = self.clause_docs.get(f"§{num}", [])
+        if law:
+            docs = [d for d in docs if self.laws.get(d) and _same_law(self.laws[d], law)]
+        elif doc in self.laws:
+            docs = [d for d in docs if d == doc]
+        return self.by_key[f"D{docs[0]}:§{num}"] if len(docs) == 1 else None
+
     def _contract(self, ref: str, doc: str | None, quote: str | None) -> int | None:
         """'clause 9.1', 'cl 9.1', '9.1', 'Schedule 2', 'Annexure A', optionally 'Document 2 ...'.
         An explicit document wins; else the only document with that clause; else the one holding the
@@ -267,41 +399,43 @@ class Resolver:
             if not km.group(2):
                 return self.by_key.get(f"D{km.group(1)}")
             sfx = km.group(2).strip()
+            if sfx.startswith("§"):
+                sfx = sfx.split("(")[0].strip()
             sm = re.fullmatch(r"(Schedule|Annexure|Appendix)\s+([A-Za-z0-9]+)", sfx, re.I)
             key = f"{sm.group(1).capitalize()} {sm.group(2).upper()}" if sm else sfx
             return self.by_key.get(f"D{km.group(1)}:{key}")
         dm = re.search(r"\bDocument\s+(\d+)\b", ref, re.I)
         rest = ref[:dm.start()] + ref[dm.end():] if dm else ref
+        cited = statute_refs(rest)
+        if cited and (cited[0][0] or (dm.group(1) if dm else doc) in self.laws):
+            return self.statute(*cited[0], doc=dm.group(1) if dm else doc)
+        rest = _DATE_TIME.sub(" ", rest)
+        if quote and not dm and not _CLAUSE_WORD.search(rest):     # "Email, J. Smith, 3/30/2026": no clause
+            hit = self.at_quote(quote)
+            if hit is not None:
+                return hit
         sm = re.search(r"\b(Schedule|Annexure|Appendix)\s+([A-Z0-9]+)\b", rest, re.I)
         if sm:
             key = f"{sm.group(1).capitalize()} {sm.group(2).upper()}"
         else:
             cm = re.search(r"(?<![\d.])(\d{1,2}(?:\.\d{1,2}){0,3})(?![\d])", rest)
             if not cm:
-                return None
+                return self.statute(*cited[0]) if cited else None
             key = cm.group(1)
         if dm:
             return self.by_key.get(f"D{dm.group(1)}:{key}")
-        docs = sorted({k.split(":", 1)[0][1:] for k in self.by_key
-                       if ":" in k and k.split(":", 1)[1] == key}, key=int)
+        docs = sorted(self.clause_docs.get(key, []), key=int)
         if not docs:
-            return None
+            return self.statute(*cited[0]) if cited else None
         if len(docs) == 1:
             return self.by_key[f"D{docs[0]}:{key}"]
         # Several documents have this clause. The reference's own verbatim quote is the best evidence
         # ("Side Letter 1.1" quoted from the side letter), then the referring document.
-        if quote and self.text is not None:
-            if self._locator is None:
-                from build_map import QuoteLocator
-                self._locator = QuoteLocator(self.text)
-            pos, _ = self._locator.locate(quote)
-            if pos is not None:
-                for n in self.nodes:
-                    if n["chars"][0] <= pos < n["chars"][1]:
-                        d = (n.get("ctx") or {}).get("doc")
-                        if d in docs:
-                            return self.by_key[f"D{d}:{key}"]
-                        break
+        hit = self.at_quote(quote)
+        if hit is not None:
+            d = (self.nodes[hit].get("ctx") or {}).get("doc")
+            if d in docs:
+                return self.by_key[f"D{d}:{key}"]
         if doc in docs:
             return self.by_key[f"D{doc}:{key}"]
         if len(docs) > 1:
@@ -330,7 +464,7 @@ CAA_CITE = re.compile(r"\bsec(?:tion|\.)\s+(\d+[A-Z]?)(?:\([a-z0-9]+\))*\s+of\s+
                       re.I)
 FAR_CITE = re.compile(r"\b(\d{1,2}\.\d{3,4}(?:-\d+)*)\b")
 FAR_GROUP_CITE = re.compile(r"\b(subpart \d{1,2}\.\d{1,2}|part \d{1,2})\b", re.I)
-CON_CITE = re.compile(r"\b(?:clauses?|cl\.?|section)\s+\d{1,2}(?:\.\d{1,2})*|\b(?:Schedule|Annexure|Appendix)\s+[A-Z0-9]+\b",
+CON_CITE = re.compile(r"\b(?:clauses?|cl\.?|section)\s+\d{1,2}(?:\.\d{1,2})*(?![\d])|\b(?:Schedule|Annexure|Appendix)\s+[A-Z0-9]+\b",
                       re.I)
 
 
@@ -354,7 +488,11 @@ def citations(doc: str, text: str, node: dict, resolver: Resolver, self_index: i
                 found.add(hit)
     elif doc == "contract":
         here = (node.get("ctx") or {}).get("doc")
-        for m in CON_CITE.finditer(body):
+        for law, num in statute_refs(body) if resolver.laws else ():
+            hit = resolver.statute(law, num, here) if law or here in resolver.laws else None
+            if hit is not None:
+                found.add(hit)
+        for m in CON_CITE.finditer(body) if here not in resolver.laws else ():
             hit = resolver.section(m.group(0), doc=here)
             if hit is not None:
                 found.add(hit)
@@ -434,6 +572,38 @@ def concept_index(concepts: list[dict], text: str, node_starts: list[int]) -> li
     return out
 
 
+def locate_entries(resolver: Resolver, entries) -> list[dict]:
+    """Where each map entry's rule and modifiers sit in a client matter: [{entry, node, mods: [(modifier,
+    node)]}], node None when unknown. A reference that neither names a clause nor has a findable quote
+    takes the place its document name ("Offer Key Terms (Summary)") always resolved to elsewhere."""
+    out, places = [], defaultdict(set)
+
+    def name(ref) -> str:
+        return str(ref or "").split(",")[0].strip().lower()
+
+    for e in entries or []:
+        if not isinstance(e, dict):
+            continue
+        rule = e.get("rule") if isinstance(e.get("rule"), dict) else {}
+        node = resolver.section(str(rule.get("ref", "")), quote=rule.get("quote"))
+        here = (resolver.nodes[node].get("ctx") or {}).get("doc") if node is not None else None
+        mods = [(m, resolver.section(str(m.get("ref", "")), doc=here, quote=m.get("quote")))
+                for m in e.get("modifiers") or [] if isinstance(m, dict)]
+        for ref, n in [(rule.get("ref"), node)] + [(m.get("ref"), n) for m, n in mods]:
+            if n is not None:
+                places[name(ref)].add(n)
+        out.append({"entry": e, "node": node, "mods": mods})
+
+    def settle(ref, n):
+        known = places.get(name(ref), ())
+        return next(iter(known)) if n is None and len(known) == 1 else n
+
+    for x in out:
+        x["node"] = settle((x["entry"].get("rule") or {}).get("ref"), x["node"])
+        x["mods"] = [(m, settle(m.get("ref"), n)) for m, n in x["mods"]]
+    return out
+
+
 # ------------------------------------------------------------------ main
 
 def build(doc: str, kinds: tuple[str, ...] = ("terms", "situations")) -> dict:
@@ -475,7 +645,13 @@ def build_from(ruleset: str, text: str, v1: dict, concepts=(), doc_id: str | Non
             group_cited_by[g].add(i)
 
     links: dict[int, set[int]] = defaultdict(set)
-    for entry in v1.get("entries") or []:
+    located = locate_entries(resolver, v1.get("entries")) if doc == "contract" else []
+    for x in located:
+        for _, t in x["mods"]:
+            if x["node"] is not None and t is not None and t != x["node"]:
+                links[x["node"]].add(t)
+                links[t].add(x["node"])
+    for entry in (v1.get("entries") or []) if doc != "contract" else []:
         if not isinstance(entry, dict):
             continue
         rule = entry.get("rule") or {}
@@ -513,6 +689,8 @@ def build_from(ruleset: str, text: str, v1: dict, concepts=(), doc_id: str | Non
                       "cite_edges": sum(len(v) for v in cites.values()),
                       "link_edges": sum(len(v) for v in links.values()) // 2,
                       "globals": len(globals_)}}
+    if ruleset == "contract":
+        out["version"] = INDEX_VERSION
     if resolver.notes:
         out["notes"] = resolver.notes
     return out

@@ -180,7 +180,9 @@
 .chat-prose h1,
 .chat-prose h2,
 .chat-prose h3,
-.chat-prose h4 {
+.chat-prose h4,
+.chat-prose h5,
+.chat-prose h6 {
   font-weight: 600;
   letter-spacing: -0.014em;
   color: var(--foreground);
@@ -197,6 +199,21 @@
 }
 .chat-prose h3 {
   font-size: 0.95rem;
+}
+.chat-prose h4,
+.chat-prose h5,
+.chat-prose h6 {
+  font-size: 0.9375rem;
+}
+/* Memo findings: a file heading rules off its group; each finding's label gets room above it. */
+.chat-prose h3 {
+  margin-top: 2em;
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--border);
+}
+.chat-prose h4,
+.chat-prose h5 {
+  margin-top: 1.75em;
 }
 .chat-prose p {
   margin: 0.65em 0;

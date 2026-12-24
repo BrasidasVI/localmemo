@@ -390,23 +390,16 @@ def askable(m: dict) -> tuple[bool, str | None, int]:
     return True, None, 200
 
 
-def _anchor_concepts(index: dict, entries: list) -> None:
+def _anchor_concepts(index: dict, entries: list, text: str | None = None) -> None:
     """Give each concept built from a map entry the nodes the entry itself points to, so a concept whose
     keywords are paraphrases (absent from the text) is not dropped. Text hits stay first."""
     by_label = {c["label"].lower(): c for c in index.get("concepts", [])}
-    resolver = bi.Resolver("contract", index["nodes"])
-    for e in entries:
-        if not isinstance(e, dict) or not isinstance(e.get("topic"), str):
-            continue
-        c = by_label.get(" ".join(e["topic"].split()).lower())
+    resolver = bi.Resolver("contract", index["nodes"], text)
+    for x in bi.locate_entries(resolver, entries):
+        c = by_label.get(" ".join(str(x["entry"].get("topic") or "").split()).lower())
         if c is None:
             continue
-        rule = e.get("rule") or {}
-        targets = resolver.resolve(str(rule.get("ref", "")))
-        here = (index["nodes"][targets[0]].get("ctx") or {}).get("doc") if len(targets) == 1 else None
-        for mod in e.get("modifiers") or []:
-            if isinstance(mod, dict):
-                targets += resolver.resolve(str(mod.get("ref", "")), doc=here)[:3]
+        targets = [n for n in [x["node"]] + [n for _, n in x["mods"]] if n is not None]
         have = {int(n) for n, _ in c["nodes"]}
         for t in targets:
             if t not in have:
@@ -421,6 +414,27 @@ def concepts_from_entries(entries: list) -> list[dict]:
             kws = [k for k in e.get("keywords") or [] if isinstance(k, str)]
             out.append({"label": e["topic"], "variants": kws, "plain": [e["topic"]], "acronyms": []})
     return out
+
+
+def refresh_index(folder: Path, mid: str) -> bool:
+    """Rebuild an index written by an older version from the frozen corpus and the saved map. Local
+    only: nothing is sent. Damaged files are left for Doc.from_matter to report. Call under lock(mid)."""
+    try:
+        index = json.loads((folder / "map.index.json").read_text(encoding="utf-8"))
+        if index.get("version") == bi.INDEX_VERSION:
+            return False
+        data = (folder / "corpus.txt").read_bytes()
+        if hashlib.sha256(data).hexdigest() != json.loads((folder / "corpus.json").read_text(encoding="utf-8")).get("sha256"):
+            return False
+        v1 = json.loads((folder / "map.json").read_text(encoding="utf-8"))
+        text = data.decode("utf-8")
+    except (OSError, ValueError, AttributeError):
+        return False
+    entries = v1.get("entries") or []
+    index = bi.build_from("contract", text, v1, concepts_from_entries(entries), doc_id=mid)
+    _anchor_concepts(index, entries, text)
+    _write_json(folder / "map.index.json", index)
+    return True
 
 
 # ------------------------------------------------------------------ matters
@@ -2107,7 +2121,7 @@ def run_send(mid: str, rev: dict, emit: Callable[..., None], client) -> None:
         corpus = join_corpus(headers, bodies)
         entries = restored.get("entries") or []
         index = bi.build_from("contract", corpus, restored, concepts_from_entries(entries), doc_id=mid)
-        _anchor_concepts(index, entries)
+        _anchor_concepts(index, entries, corpus)
         _write_json(folder / "map.index.json", index)
         _write_text(folder / "corpus.txt", corpus)
         _write_json(folder / "corpus.json", {

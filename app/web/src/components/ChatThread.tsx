@@ -399,9 +399,18 @@ export function ChatThread({
                 <article className="flex flex-col gap-3">
                   <div className="text-xs text-muted-foreground">
                     <span className="font-medium text-foreground">
-                      {f.kind === "fetch" ? "Fetched from the document" : "Researched locally"}
+                      {f.kind === "fetch"
+                        ? "Fetched from the document"
+                        : f.kind === "documents"
+                          ? "Documents in this matter"
+                          : "Researched locally"}
                     </span>{" "}
-                    · {f.kind === "fetch" ? "exact text, found by Python" : formatModelName(item.model)}
+                    ·{" "}
+                    {f.kind === "fetch"
+                      ? "exact text, found by Python"
+                      : f.kind === "documents"
+                        ? "listed by Python"
+                        : formatModelName(item.model)}
                   </div>
                   <LegalMarkdown content={f.section_md} doc={item.doc} onOpenSource={onOpenSource} />
                 </article>

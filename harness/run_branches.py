@@ -176,6 +176,7 @@ class Doc:
         self._concept_tokens = [tokens(c["label"] + " " + " ".join(c["search_words"])) for c in self.concepts]
         self.global_lines = [f"- {r.get('ref', '')}: {r.get('rule', '')}"
                              for r in v1.get("global_rules") or [] if isinstance(r, dict)]
+        self.located = bi.locate_entries(self.resolver, v1.get("entries")) if ruleset == "contract" else []
         self.title = title
         self.group_titles = group_titles(self.text)
         self.definitions = find_definitions(self.text, self.starts, [n.get("label", "") for n in self.nodes])
@@ -405,7 +406,8 @@ def select(model: Model, doc: Doc, question: str) -> dict:
         system = (f"You plan research in {doc.title}. You see only an index of concepts, not the law. "
                   "Pick what must be read to answer the question completely, including provisions that "
                   "could create exceptions, extend or narrow scope, or change dates and thresholds.")
-    phrase_source = "a contract or agreement" if contract else "a statute"
+    phrase_source = ("the matter's agreements, letters and laws" if contract and doc.resolver.laws else
+                     "a contract or agreement" if contract else "a statute")
     user = (f"Question:\n{question}\n\nConcept index (number: label — how many sections — wordings "
             "used in the document):\n" + ("\n".join(lines) or "(no matching concepts)") +
             "\n\nReturn JSON: {\"concepts\": [up to 8 numbers from the index], "

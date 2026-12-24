@@ -37,6 +37,13 @@ A fresh clone has no `runs/` (git-ignored), so its own "Past research" starts em
   - **Follow-ups:** name a provision or put a term in quotes, and Python fetches its exact text; ask anything else,
     and the local model researches it and adds a section to the memo. A follow-up still running when the page is
     reloaded is picked up again.
+  - **Client matters follow the map first.** The question's words and the local model's search terms pick the map
+    entries to start from; Python follows Savant's links from clause to clause to law; the local model judges each
+    linked law. Its "no" moves a law down and labels it, but never removes it. Notes taken from the map say so.
+  - A law added to a matter is split at its own section headings ("Labor Code Section 206.5"; or, for a file in the
+    Statute / Regulation category, "Section 12", "Article 6" or "12. Title"), and cited as [D3:§206.5]. A matter
+    mapped before this is re-indexed on this computer the first time it is asked about; it is not mapped again.
+  - "Do you have access to ...?" is answered from the matter's file list, without the local model.
   - **Copy question + memo** copies the question, the memo and its follow-ups, to paste into any chat app you choose.
 - A banner says when LocalMemo's Python files changed after the server started (`restart_needed` in `/api/env`).
 - **Client matters:** a private matter groups a client's case files (TXT, MD, PDF, DOCX, HTML, XML).

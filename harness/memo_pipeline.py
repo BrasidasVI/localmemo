@@ -91,7 +91,8 @@ def label_ok(label: str, quote: str) -> bool:
 
 # ------------------------------------------------------------------ the form
 
-def form_prompt(doc: rb.Doc, question: str, header: str, text: str, listing: bool) -> tuple[str, str]:
+def form_prompt(doc: rb.Doc, question: str, header: str, text: str, listing: bool,
+                context: str = "") -> tuple[str, str]:
     unit = "section" if getattr(doc, "ruleset", doc.id) == "contract" else "provision"
     system = (f"You are a careful legal research assistant reading one {unit} of {doc.title}. "
               "You see only this provision. Report what it says; do not guess about anything else.")
@@ -102,7 +103,8 @@ def form_prompt(doc: rb.Doc, question: str, header: str, text: str, listing: boo
             "deadline exactly as worded, or empty\", \"quote\": \"the exact words stating the deadline\"}. "
             "Only include an instance if it matches every condition in the question (check the units: "
             "'business days' is not 'days' or 'calendar days'). Empty list if none.") if listing else ""
-    user = (f"Question:\n{question}\n\nProvision {header}:\n{text}\n\n"
+    user = (f"Question:\n{question}\n\n" + (f"Why you are reading it:\n{context}\n\n" if context else "") +
+            f"Provision {header}:\n{text}\n\n"
             "Fill in this form as JSON:\n"
             "- \"relevant\": \"yes\" if this provision bears on the question, else \"no\"."
             "\n- \"findings\": up to 4 of {\"quote\": \"exact words from the provision, under 40 words\", "
@@ -148,10 +150,10 @@ def verify_quote(text: str, quote: str) -> tuple[str, bool]:
 
 
 def fill_form(model: rb.Model, doc: rb.Doc, question: str, i: int, part: int, text: str,
-              listing: bool) -> dict:
+              listing: bool, context: str = "") -> dict:
     key = doc.nodes[i]["key"]
     header = f"[{key}{f' part {part + 1}' if part else ''} | {doc.where(i)}]"
-    system, user = form_prompt(doc, question, header, text, listing)
+    system, user = form_prompt(doc, question, header, text, listing, context)
     try:
         raw = model.chat(system, user, json_mode=True, max_tokens=model.out(FORM_OUTPUT), think=False,
                          timeout=600)
@@ -180,18 +182,20 @@ def fill_form(model: rb.Model, doc: rb.Doc, question: str, i: int, part: int, te
 
 # ------------------------------------------------------------------ pointers
 
-_CON_KEY = re.compile(r"\bD\d+(?::(?:(?:Schedule|Annexure|Appendix)\s+[A-Z0-9]+\b|\d+(?:\.\d+)*))?(?![\w:])")
+_CON_KEY = re.compile(r"\bD\d+(?::(?:(?:Schedule|Annexure|Appendix)\s+[A-Z0-9]+\b|§\d+(?:\.\d+)*[A-Za-z]?|\d+(?:\.\d+)*))?(?![\w:])")
 _DOC_AFTER = re.compile(r"^\s*,?\s*(?:of|in)\s+(?:the\s+)?Document\s+(\d+)\b", re.I)
 _DOC_BEFORE = re.compile(r"\bDocument\s+(\d+)\s*[,:]?\s*$", re.I)
 
 
-def _contract_refs(text: str) -> list[str]:
+def _contract_refs(text: str, in_statute: bool = False) -> list[str]:
     """References in a client matter: the memo's own keys (D2:9.1, D1:Schedule 2, D3) and clause or
     schedule citations. "Document N" counts only together with a clause or schedule ("clause 9.1 of
     Document 2", "Document 2, Schedule 1"): a question about "Document 2" is not a fetch request."""
     found = [m.group(0) for m in _CON_KEY.finditer(text)]
     taken = [m.span() for m in _CON_KEY.finditer(text)]
-    for m in rb.bi.CON_CITE.finditer(text):
+    laws = rb.bi.statute_refs(text)
+    found += [f"{law} Section {num}".strip() for law, num in laws if law or in_statute or not num.isdigit() or len(num) > 2]
+    for m in rb.bi.CON_CITE.finditer(text) if not in_statute else ():
         if any(a <= m.start() < b for a, b in taken):
             continue
         after = _DOC_AFTER.match(text[m.end():m.end() + 40])
@@ -211,7 +215,7 @@ def references_in(doc: rb.Doc, text: str, division: str | None, groups: bool = F
     group_refs: list[str] = []
     ruleset = getattr(doc, "ruleset", doc.id)
     if ruleset == "contract":
-        found = _contract_refs(text)
+        found = _contract_refs(text, here in doc.resolver.laws)
     elif ruleset == "corporations_act":
         for m in bi.CORP_CITE.finditer(text):
             found += [f"s {n}" for n in re.findall(r"\d{1,4}[A-Z]{0,4}", m.group(1))]
@@ -263,9 +267,204 @@ def resolve_pointer(doc: rb.Doc, pointer: str, division: str | None, here: str |
     return [doc.canonical(j) for j, _ in sorted(found.items(), key=lambda kv: -kv[1])[:2]]
 
 
+# ------------------------------------------------------------------ the matter map's overrides
+
+CHAIN_SEEDS = 5              # map entries the question leads to
+CHAIN_HOPS = 2               # clause -> clause steps before the law is reached
+CHAIN_LAWS = 10
+CHAIN_DOCUMENTS = 8
+CHAIN_WIDE = 12              # definitions and article-wide rules around the linked law
+CHAIN_NEARBY = 25
+_PART = r"(?:article|chapter|part|division|subdivision|title|act|code|law|regulation)"
+_OPENS = re.compile(rf"\b(?:as used in|for (?:the )?purposes of) this {_PART}\b|"
+                    rf"^\W*(?:.{{0,60}}[\s.])?in this {_PART}\b\W{{0,3}}(?:[“\"‘]|unless|the following|[a-z ]{{2,40}}\bmeans)", re.I)
+_WIDE = re.compile(rf"\bthis {_PART}\b", re.I)
+_WHOLE = re.compile(rf"\b(?:provisions? of|imposed by|contrary to|violat\w+ (?:of )?|rights? under|waive\w* .{{0,40}}) ?this {_PART}\b", re.I)
+_DEFINED = re.compile(r"[“\"‘']([A-Za-z][^”\"’']{1,50})[”\"’'](?:\s+(?:or|and)\s+[“\"‘'][^”\"’']+[”\"’'])?\s*(?:,[^,]{0,60},\s*)?"
+                      r"(?:means?|includes?|has the (?:same )?meaning)", re.I)
+
+
+def in_statute(doc: rb.Doc, i: int) -> bool:
+    return "§" in doc.nodes[i]["key"]
+
+
+PAIRED_TERMS = 6
+PAIRED_MAX_HITS = 40         # a word used more often than this is too common to pair from
+
+
+def paired_terms(doc: rb.Doc, words: str) -> list[str]:
+    """The matter's laws' own partners for a reader's words. Statutes put alternatives side by side
+    ("citizenship or immigration status"), so a rare word of the question leads to the wording other
+    sections use alone. No model: every term returned is in the text."""
+    text = "\n".join(doc.text[doc.nodes[doc.resolver.by_key[f"D{d}"]]["chars"][0]:
+                              max(n["chars"][1] for n in doc.nodes if (n.get("ctx") or {}).get("doc") == d)]
+                     for d in doc.resolver.laws)
+    skip = rb.tokens(" ".join(doc.resolver.laws.values()))
+    counts: dict[str, int] = {}
+    for w in dict.fromkeys(re.findall(r"[a-z]{6,}", words.lower())):
+        if w in rb.STOP or rb.stem(w) in skip:
+            continue
+        root = re.escape(w[:max(6, len(w) - 2)])
+        if not 0 < len(re.findall(rf"\b{root}", text, re.I)) <= PAIRED_MAX_HITS:
+            continue
+        for m in re.finditer(rf"\b{root}[a-z]*,?\s+(?:or|and)\s+([a-z]+\s+[a-z]+)|"
+                             rf"\b([a-z]+\s+[a-z]+),?\s+(?:or|and)\s+{root}", text, re.I):
+            term = " ".join((m.group(1) or m.group(2)).lower().split())
+            if not any(p in rb.STOP or len(p) < 4 for p in term.split()):
+                counts[term] = counts.get(term, 0) + 1
+    return [t for t, n in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])) if n >= 2][:PAIRED_TERMS]
+
+
+def chain_seeds(doc: rb.Doc, question: str, sel: dict) -> list[dict]:
+    """The map entries to start from. Two votes: the question's own words, and the search terms and
+    topics the local model proposed for it. Rare words count for more; the names of the matter's laws
+    ("Labor Code") say nothing about which rule is meant, so they are left out."""
+    located = [x for x in getattr(doc, "located", None) or [] if x["node"] is not None]
+    if not located:
+        return []
+    generic = rb.tokens(" ".join(doc.resolver.laws.values()) + " california section law legal agreement")
+    vocab = []
+    for x in located:
+        e = x["entry"]
+        words = [str(e.get("topic") or "")] + [k for k in e.get("keywords") or [] if isinstance(k, str)]
+        vocab.append(rb.tokens(" ".join(words)) - generic)
+    df: dict[str, int] = {}
+    for v in vocab:
+        for t in v:
+            df[t] = df.get(t, 0) + 1
+    asked = rb.tokens(question) - generic
+    proposed = rb.tokens(" ".join(sel.get("search") or [])) - generic
+    picked = {doc.concepts[ci]["label"].lower() for ci in sel.get("concepts") or []}
+    scored = []
+    for k, (x, v) in enumerate(zip(located, vocab)):
+        def weigh(words: set) -> float:
+            return sum(rb.math.log((1 + len(located)) / (1 + df[t])) for t in words & v) / rb.math.sqrt(max(3, len(v)))
+        by_words, by_model = weigh(asked), weigh(proposed)
+        topic = " ".join(str(x["entry"].get("topic") or "").split()).lower()
+        score = by_words + 0.6 * by_model + (0.4 if topic in picked else 0)
+        if in_statute(doc, x["node"]) and not (any(not t.isdigit() for t in asked & v)
+                                              and any(not t.isdigit() for t in proposed & v)):
+            score = 0                                  # the law is reached by links unless both votes name it
+        if score > 0:
+            scored.append((-score, k, x))
+    scored.sort(key=lambda s: s[:2])
+    return [x for _, _, x in scored[:CHAIN_SEEDS]]
+
+
+def map_chain(doc: rb.Doc, question: str, sel: dict | None = None) -> dict:
+    """What the matter map says changes the terms this question is about:
+    question and search terms -> map entries -> clauses they depend on -> law. Python follows the links;
+    the local model then judges each place it reaches (judge_chain). Returns
+      laws       [{node, note, via, quote}]   law linked to those clauses
+      wide       [{node, via, defines}]       definitions of words that law uses, and rules for its whole part
+      documents  [{node, note, quote, topic}] places in the matter's own documents that change the rule
+      nearby     [node]                       other mapped sections beside that law, worth reading"""
+    out: dict = {"laws": [], "wide": [], "documents": [], "nearby": []}
+    seeds = chain_seeds(doc, question, sel or {})
+    if not seeds:
+        return out
+    ruled: dict[int, list[dict]] = {}
+    for x in doc.located:
+        if x["node"] is not None:
+            ruled.setdefault(x["node"], []).append(x)
+    chain, frontier = list(seeds), list(seeds)
+    for _ in range(CHAIN_HOPS):
+        step: list[dict] = []
+        for x in frontier:
+            for _, n in x["mods"]:
+                # Only through a specific clause: a whole e-mail or summary carries unrelated rules.
+                if n is None or in_statute(doc, n) or ":" not in doc.nodes[n]["key"]:
+                    continue
+                step += [y for y in ruled.get(n, []) if not any(y is z for z in chain + step)]
+        chain += step
+        frontier = step
+    seen: set = set()
+
+    def law(n, note, via, quote):
+        if n not in seen and len(out["laws"]) < CHAIN_LAWS:
+            seen.add(n)
+            out["laws"].append({"node": n, "note": str(note or ""), "via": via, "quote": str(quote or "")})
+
+    for x in chain:
+        rule = x["entry"].get("rule") or {}
+        if in_statute(doc, x["node"]):
+            law(x["node"], rule.get("summary"), None, rule.get("quote"))
+        for m, n in x["mods"]:
+            if n is not None and in_statute(doc, n):
+                law(n, m.get("effect"), x["node"], m.get("quote"))
+    quotes = set()
+    for x in seeds:
+        for m, n in x["mods"]:
+            q = str(m.get("quote") or "")
+            if n is None or in_statute(doc, n) or not m.get("silent") or q in quotes:
+                continue
+            if verify_exact(doc.node_text(n), q) and len(out["documents"]) < CHAIN_DOCUMENTS:
+                quotes.add(q)
+                out["documents"].append({"node": n, "note": str(m.get("effect") or ""), "quote": q,
+                                         "topic": str(x["entry"].get("topic") or "")})
+    mapped = {x["node"] for x in doc.located} | {n for x in doc.located for _, n in x["mods"]}
+    beside: list[tuple] = []
+    for item in out["laws"]:
+        uses = " ".join(doc.node_text(item["node"]).lower().split())
+        for near, j in enumerate(_same_part(doc, item["node"])):
+            if j in seen:
+                continue
+            text = doc.node_text(j)
+            opens = _OPENS.search(text[:300])
+            terms = [t for t in dict.fromkeys(m.group(1).strip().lower() for m in _DEFINED.finditer(text))
+                     if re.search(rf"\b{re.escape(t.rstrip('s'))}", uses)] if opens else []
+            if terms or (_WIDE.search(text) and not opens):
+                # Definitions of words the law uses, then rules about the whole part, then rules the map knows.
+                rank = 0 if terms else 1 if _WHOLE.search(text) else 2 if j in mapped else 3
+                beside.append((rank, near, j, item["node"], terms))
+            elif j in mapped and len(out["nearby"]) < CHAIN_NEARBY:
+                seen.add(j)
+                out["nearby"].append(j)
+    for _, _, j, via, terms in sorted(beside, key=lambda b: b[:3]):
+        if j not in seen and len(out["wide"]) < CHAIN_WIDE:
+            seen.add(j)
+            out["wide"].append({"node": j, "via": via, "defines": terms})
+    return out
+
+
+def _same_part(doc: rb.Doc, i: int) -> list[int]:
+    """The sections that belong with a law's section, nearest first. The text has no reliable part headings,
+    so a part runs from one opening definition ("As used in this article", "In this Part") to the next,
+    within sections numbered in the same hundred."""
+    d, num = doc.nodes[i]["key"].split("~")[0].split(":§")
+    hundred = int(re.match(r"\d+", num).group(0)) // 100
+    near = [j for j, n in enumerate(doc.nodes)
+            if n["key"].startswith(f"{d}:§") and n.get("part") in (None, 1)
+            and int(re.match(r"\d+", n["key"].split(":§")[1]).group(0)) // 100 == hundred]
+    opens = [j for j in near if _OPENS.search(doc.node_text(j)[:300]) and _DEFINED.search(doc.node_text(j))]
+    lo = max((j for j in opens if j <= i), default=near[0])
+    hi = min((j for j in opens if j > i), default=near[-1] + 1)
+    return sorted((j for j in near if lo <= j < hi), key=lambda j: abs(j - i))
+
+
+def chain_contexts(doc: rb.Doc, chain: dict) -> dict[int, str]:
+    """What the local model is told when it judges a linked law: why the map linked it, and the clause."""
+    out = {}
+    for x in chain["laws"]:
+        why = f"The matter's map links this law to the question's terms. Map note: {x['note']}" if x["note"] else ""
+        if x["via"] is not None:
+            clause = " ".join(rb.clean_law(doc.node_text(x["via"])).split())[:700]
+            why += f"\nThe clause it may change: {clause}"
+        out[x["node"]] = why.strip()
+    for x in chain["wide"]:
+        law = doc.nodes[x["via"]].get("label", "")
+        what = f"defines words used in {law}" if x["defines"] else f"is in the same part of the law as {law}"
+        out[x["node"]] = f"This provision {what}, which may change the terms in the question."
+    return out
+
+
+def verify_exact(text: str, quote: str) -> bool:
+    return bool(quote.strip()) and bm.normalize_text(quote) in bm.normalize_text(text)
+
+
 # ------------------------------------------------------------------ the run
 
-def read_units(model, doc, question, nodes, listing, log, started, max_seconds, done):
+def read_units(model, doc, question, nodes, listing, log, started, max_seconds, done, contexts=None):
     forms = []
     for i in nodes:
         if i in done:
@@ -274,7 +473,7 @@ def read_units(model, doc, question, nodes, listing, log, started, max_seconds, 
         for part, text in enumerate(units_of(doc, i)):
             if time.monotonic() - started > max_seconds:
                 return forms, True
-            forms.append(fill_form(model, doc, question, i, part, text, listing))
+            forms.append(fill_form(model, doc, question, i, part, text, listing, (contexts or {}).get(i, "")))
     return forms, False
 
 
@@ -284,6 +483,8 @@ def build(model: rb.Model, doc: rb.Doc, question: str, max_read_chars: int = 150
     listing = bool(rb.LISTING.search(question))
     sel = rb.select(model, doc, question)
     sel["keywords"] = rb.question_keywords(doc, question)
+    if getattr(doc, "ruleset", doc.id) == "contract" and doc.resolver.laws:
+        sel["keywords"] += paired_terms(doc, " ".join([question] + sel["search"]))
     ranked, sources = rb.rank_nodes(doc, sel)
     queue = rb.plan_reading(doc, ranked, sources, max_read_chars)
     doc.snippets = {}
@@ -291,6 +492,9 @@ def build(model: rb.Model, doc: rb.Doc, question: str, max_read_chars: int = 150
     doc.snippets = {}                                   # units always read whole sections
     order = [i for i, _, _ in conc] + [i for i, _, _ in queue]   # literal question wording first
     nodes = list(dict.fromkeys(doc.canonical(i) for i in order))
+    chain = map_chain(doc, question, sel)
+    first = [x["node"] for x in chain["laws"] + chain["wide"] + chain["documents"]] + chain["nearby"]
+    nodes = list(dict.fromkeys([doc.canonical(i) for i in first] + nodes))
     if getattr(doc, "ruleset", doc.id) == "contract" and len(doc.text) <= max_read_chars:
         # A small client matter is read whole: the plan first, then everything else in order.
         nodes = list(dict.fromkeys(nodes + [doc.canonical(i) for i in range(len(doc.nodes))]))
@@ -308,7 +512,8 @@ def build(model: rb.Model, doc: rb.Doc, question: str, max_read_chars: int = 150
     log(f"{len(nodes)} sections to read ({len(conc)} from the question's own wording), "
         f"{sum(len(units_of(doc, i)) for i in nodes)} units")
     done: set[int] = set()
-    forms, timed_out = read_units(model, doc, question, nodes, listing, log, started, max_seconds, done)
+    forms, timed_out = read_units(model, doc, question, nodes, listing, log, started, max_seconds, done,
+                                  chain_contexts(doc, chain))
     log(f"read: {sum(f['relevant'] for f in forms)} of {len(forms)} units relevant, "
         f"{sum(len(f['items']) for f in forms)} items")
     open_pointers: list[dict] = []
@@ -340,7 +545,7 @@ def build(model: rb.Model, doc: rb.Doc, question: str, max_read_chars: int = 150
         log(f"pointer round {rnd + 1}: {len(new)} sections, {sum(f['relevant'] for f in more)} relevant units")
     seen = set()
     open_pointers = [p for p in open_pointers if not (p["pointer"] in seen or seen.add(p["pointer"]))]
-    return {"listing": listing, "selection": sel, "forms": forms, "open_pointers": open_pointers,
+    return {"listing": listing, "selection": sel, "chain": chain, "forms": forms, "open_pointers": open_pointers,
             "seconds": round(time.monotonic() - started, 1), "timed_out": timed_out,
             "calls": model.calls, "sections_read": len(done)}
 
@@ -349,6 +554,105 @@ def build(model: rb.Model, doc: rb.Doc, question: str, max_read_chars: int = 150
 
 def _md(s: str) -> str:
     return s.replace("|", "\\|")
+
+
+LAW_SECTIONS_SHOWN = 8       # of one statute, in reading order; the rest are listed by heading
+CHAIN_LAW_CHARS = 1800
+_INLINE_MARK = re.compile(r"(?<=[.;:])\s+(?=\((?:[a-z]|\d{1,2})\)\s?[A-Z“\"])")
+
+
+def quote_block(text: str) -> str:
+    """Verbatim words as a blockquote, one paragraph per subdivision."""
+    lines: list[str] = []
+    for ln in _INLINE_MARK.sub("\n", text.strip().strip('"')).split("\n"):
+        ln = " ".join(ln.split())
+        if lines and ln and not lines[-1].endswith((".", ";", ":")) and not re.match(r"\(\w{1,4}\)", ln):
+            lines[-1] += " " + ln                      # the source wrapped this line in mid-sentence
+        elif ln:
+            lines.append(ln)
+    return "\n>\n".join(f"> {ln}" for ln in lines)
+
+
+def section_line(doc: rb.Doc, i: int) -> str:
+    """The section a quote comes from: its heading, its clickable key and its lines."""
+    n = doc.nodes[i]
+    key, label = n["key"].split("~")[0], n.get("label", "")[:100]
+    if label.startswith("=== "):                       # a document's opening part has no heading of its own
+        label = doc.where(i)
+    lines = f" · lines {n['lines'][0]}–{n['lines'][1]}" if n.get("lines") else ""
+    return f"**{label.replace('*', '')}** · [{key}]{lines}"
+
+
+def _law_text(doc: rb.Doc, i: int, quote: str = "") -> str:
+    """A linked statute section whole, or the paragraph the map quoted when it is long."""
+    text = rb.clean_law(whole_text(doc, i)).strip()
+    head, _, rest = text.partition("\n")
+    if rest.strip() and rb.bi.CON_STATUTE.match(head.strip()):     # a heading line that is only the number
+        text = rest.strip()
+    if len(text) <= CHAIN_LAW_CHARS:
+        return text
+    if quote and verify_exact(text, quote):
+        return rb.law_passage(text, quote)
+    return text[:text.rfind(" ", 0, CHAIN_LAW_CHARS)] + " …"
+
+
+def chain_quote(doc: rb.Doc, x: dict) -> str:
+    return full_sentence(doc.node_text(x["node"]), " ".join(x["quote"].split()))
+
+
+def render_chain(doc: rb.Doc, chain: dict, forms: list[dict]) -> list[str]:
+    """The matter map's overrides, before anything the local model found by itself. The notes are the map's
+    (Savant's) and marked so; the quoted words are the documents' own. The local model's judgement orders
+    the linked laws and labels them, but never removes one: a small model's "no" is weak evidence."""
+    if not chain:
+        return []
+    out: list[str] = []
+    yes = {f["node"] for f in forms if f["relevant"]}
+    topics: dict[int, str] = {}
+    for x in getattr(doc, "located", None) or []:
+        if x["node"] is not None:
+            topics.setdefault(x["node"], str(x["entry"].get("topic") or ""))
+
+    def title(i: int) -> str:
+        return topics.get(i) or doc.nodes[i].get("label", "")
+
+    if chain.get("laws"):
+        out += ["## Law that may override these terms (from the matter map)", "",
+                "Savant linked these sections to the clauses below when it mapped the matter. "
+                "Check that each one applies.", ""]
+        for x in sorted(chain["laws"], key=lambda x: (x["node"] not in yes, x["via"] is None)):
+            i = x["node"]
+            out += [f"### {title(i)}", "", section_line(doc, i), ""]
+            if x["note"]:
+                out += [f"Map note: {x['note']}", ""]
+            if x["via"] is not None:
+                out += [f"Linked from: {section_line(doc, x['via'])}", ""]
+            if i not in yes:
+                out += ["*The local model did not mark this one as relevant.*", ""]
+            out += [quote_block(_law_text(doc, i, x["quote"])), ""]
+    wide = [x for x in chain.get("wide") or [] if x["defines"] or x["node"] in yes]
+    if wide:
+        out += ["## Definitions and rules that go with that law", ""]
+        for x in sorted(wide, key=lambda x: not x["defines"]):
+            i = x["node"]
+            name = topics.get(i) or ("Definition of " + ", ".join(x["defines"]) if x["defines"] else title(i))
+            out += [f"### {name}", "", section_line(doc, i), "", quote_block(_law_text(doc, i)), ""]
+    rest = [x for x in chain.get("wide") or [] if x not in wide]
+    if rest:
+        out += ["## Nearby rules the local model did not mark", "",
+                "These speak about the same part of the law. Open one to read it in full.", ""]
+        for x in rest:
+            i = x["node"]
+            words = " ".join(_law_text(doc, i).split())
+            words = words if len(words) <= 140 else words[:words.rfind(" ", 0, 140)] + " …"
+            out.append(f"- **{doc.nodes[i].get('label', '')[:60].replace('*', '')}** [{doc.nodes[i]['key']}]: {words}")
+        out.append("")
+    if chain.get("documents"):
+        out += ["## Terms in the documents that change each other (from the matter map)", ""]
+        for x in chain["documents"]:
+            out += [f"### {x['note'] or x['topic']}", "", section_line(doc, x["node"]), "",
+                    quote_block(chain_quote(doc, x)), ""]
+    return out
 
 
 def render(doc: rb.Doc, question: str, state: dict, title_note: str = "") -> str:
@@ -379,26 +683,45 @@ def render(doc: rb.Doc, question: str, state: dict, title_note: str = "") -> str
         else:
             out.append("(None found.)")
         out.append("")
+    out += render_chain(doc, state.get("chain") or {}, forms)
     out += ["## Provisions found (verbatim), by place in the document", ""]
-    groups: dict[str, list[dict]] = {}
+    groups: dict[str, dict[str, list[dict]]] = {}
     for f in rel:
-        groups.setdefault(doc.where(f["node"]) or "(no part)", []).append(f)
-    for where, fs in groups.items():
+        if any(x["verified"] for x in f["findings"]):
+            groups.setdefault(doc.where(f["node"]) or "(no part)", {}).setdefault(f["ref"].split("~")[0], []).append(f)
+    chain = state.get("chain") or {}
+    shown = {doc.nodes[x["node"]]["key"] for x in chain.get("laws", []) + chain.get("wide", [])}
+    said = " ".join(bm.normalize_text(chain_quote(doc, x)) for x in chain.get("documents", []))
+    # A client matter's own documents come before any statute in it.
+    law = {w: in_statute(doc, next(iter(refs.values()))[0]["node"]) for w, refs in groups.items()}
+    more: list[str] = []
+    for where in sorted(groups, key=lambda w: law[w]):
+        start = len(out)
         out += [f"### {where}", ""]
-        by_ref: dict[str, list[dict]] = {}
-        for f in fs:
-            by_ref.setdefault(f["ref"].split("~")[0], []).append(f)
-        for ref, parts in by_ref.items():
-            n = doc.nodes[parts[0]["node"]]
-            lines = f", lines {n['lines'][0]}–{n['lines'][1]}" if n.get("lines") else ""
-            out.append(f"**[{ref}]** {n.get('label', '')[:100]}{lines}")
+        kept = [(ref, parts) for ref, parts in groups[where].items() if ref not in shown]
+        for k, (ref, parts) in enumerate(kept):
+            head = section_line(doc, parts[0]["node"])
+            if law[where] and k >= LAW_SECTIONS_SHOWN:
+                more.append(f"- {head}")
+                continue
+            by_label: dict[str, list[str]] = {}
             for f in parts:
                 for x in f["findings"]:
-                    if x["verified"]:
-                        if x.get("label"):
-                            out.append(f"*{_md(x['label'])}*  ")
-                        out.append(f"> \"{x['quote']}\"")
-            out.append("")
+                    quotes = by_label.setdefault(x.get("label") or "", [])
+                    if x["verified"] and bm.normalize_text(x["quote"]) not in said and not any(x["quote"] in q for qs in by_label.values() for q in qs):
+                        quotes.append(x["quote"])
+            for label, quotes in by_label.items():
+                if quotes:
+                    out += [f"#### {label or 'Quoted wording'}", "", head, ""]
+                    for q in quotes:
+                        out += [quote_block(q), ""]
+        if len(out) == start + 2:                        # everything here was already quoted above
+            del out[start:]
+    if not groups:
+        out += ["The local model found nothing on this question in the sections it read.", ""]
+    if more:
+        out += ["## Other sections marked relevant", "",
+                "The local model also marked these. Name one in a follow-up to get its text.", ""] + more + [""]
     if state.get("open_pointers"):
         out += ["## Open pointers (referred to but not retrieved)", ""]
         out += [f"- {p['pointer']} (from {p['from'].split('~')[0]})" for p in state["open_pointers"][:30]]

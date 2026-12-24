@@ -57,7 +57,7 @@ export interface UnitStats {
 export interface FollowUp {
   n: number;
   message: string;
-  kind: "fetch" | "research";
+  kind: "fetch" | "research" | "documents";
   requests: string[];
   section_md: string;
   created: string;
@@ -145,7 +145,7 @@ export interface JobEvent {
   t: number;
   kind: "stage" | "log" | "egress" | "done" | "error" | "followup" | "progress";
   stage?: string;
-  route?: "fetch" | "research";
+  route?: "fetch" | "research" | "documents";
   reader?: string;
   chars?: number;
   text?: string;

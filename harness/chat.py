@@ -10,6 +10,7 @@ A chat lives in runs/<stamp>-chat/<model>/<qid>/:
 A follow-up is either:
   fetch     the message names provisions or quotes words: Python fetches exactly that text
             (memo_pipeline.supplement) and the local model fills its form for it;
+  documents "do you have access to ...?": Python lists the matter's documents, with no model call;
   research  anything else: a fresh memo_pipeline.build() for the follow-up question on the same document.
 Nothing here calls a cloud model, and the local model never decides what text the user gets.
 
@@ -50,6 +51,49 @@ def classify(doc, message: str) -> tuple[str, list[str] | None]:
     return "research", None
 
 
+_ASKS_ACCESS = re.compile(r"^\W*(?:(?:do|can|are) (?:you|we)|is there)\b.{0,20}?\b(?:have access to|access|see|read|open|have|there)\b(?P<what>.*)$", re.I)
+_ASKS_LIST = re.compile(r"^\W*(?:what|which) (?:documents?|files?|sources?)\b.{0,12}\b(?:do you have|can you (?:see|read|access)|are (?:in|loaded|available|included))\b", re.I)
+_DOC_FILLER = {"the", "a", "an", "my", "our", "this", "these", "that", "any", "all", "to", "of", "in", "and", "full",
+               "copy", "text", "document", "documents", "file", "files", "matter", "loaded", "here", "pdf", "txt", "docx"}
+
+
+def _name_words(s: str) -> set[str]:
+    return {w for w in re.findall(r"[a-z0-9]+", s.lower().replace("labour", "labor")) if w not in _DOC_FILLER}
+
+
+def documents_asked(doc, message: str) -> list[str] | None:
+    """For a message that only asks whether a document is loaded: the numbers of the matter's documents it
+    names ([] when it names none). None for any other message."""
+    names = getattr(doc, "file_names", None)
+    text = " ".join(message.split())
+    if not names or len(text.split()) > 16 or "\n" in message.strip():
+        return None
+    if _ASKS_LIST.match(text):
+        return list(names)
+    m = _ASKS_ACCESS.match(text)
+    if not m or re.search(r"\b(whether|if|how|why|that says?|about|on|for|which)\b", m.group("what"), re.I):
+        return None
+    want = _name_words(m.group("what"))
+    if not want:
+        return list(names) if re.search(r"\b(documents?|files?|matter)\b", text, re.I) else None
+    hits = [d for d, n in names.items() if want <= _name_words(n)]
+    return hits if hits or re.search(r"\baccess\b", text, re.I) else None
+
+
+def documents_answer(doc, asked: list[str]) -> str:
+    def line(d: str) -> str:
+        secs = [n["label"] for n in doc.nodes if n["key"].startswith(f"D{d}:§") and n.get("part") in (None, 1)]
+        extra = f" — {len(secs):,} sections, {secs[0]} to {secs[-1]}" if secs else ""
+        return f"- **{doc.file_names[d]}** [D{d}]{extra}"
+    if asked:
+        some = len(asked) < len(doc.file_names)
+        return "\n".join(["Yes, this is in the matter:" if some and len(asked) == 1 else
+                          "Yes, these are in the matter:" if some else "These documents are in the matter:", ""]
+                         + [line(d) for d in asked]
+                         + ["", "Ask a question about it, or name a section to get its exact text."])
+    return "\n".join(["No document with that name is in this matter. It has:", ""] + [line(d) for d in doc.file_names])
+
+
 # ---------------------------------------------------------------- state
 
 def _clean_form(f: dict) -> dict:
@@ -66,6 +110,20 @@ def save_state(folder: Path, st: dict) -> None:
     out["forms"] = [_clean_form(f) for f in st["forms"]]
     out["done"] = sorted({f["node"] for f in st["forms"]})
     mp.save(folder / "state.json", out)
+
+
+def _index_version(doc) -> int:
+    return (getattr(doc, "index", None) or {}).get("version", 1)
+
+
+def _retire_nodes(st: dict, doc) -> None:
+    """Forms saved against an older index point at sections that have since been renumbered. Keep them for
+    the chat's counts under numbers no section can have."""
+    if st.get("index_version", 1) != _index_version(doc):
+        for f in st["forms"]:
+            if f["node"] >= 0:
+                f["node"] = -f["node"] - 1
+        st["index_version"] = _index_version(doc)
 
 
 def load_state(folder: Path) -> dict:
@@ -111,7 +169,7 @@ def start(model, doc, doc_handle: str, question: str, folder: Path, qid: str, mo
     memo = mp.render(doc, question, state)
     (folder / "memo.md").write_text(memo, encoding="utf-8")
     nodes = sorted({f["node"] for f in state["forms"]})
-    save_state(folder, {"version": STATE_VERSION, "doc": doc_handle, "question": question,
+    save_state(folder, {"version": STATE_VERSION, "index_version": _index_version(doc), "doc": doc_handle, "question": question,
                         "memo_chars": len(memo), "listing": state["listing"], "forms": state["forms"],
                         "open_pointers": state.get("open_pointers", []),
                         "sections": [{"n": 0, "kind": "memo", "question": question,
@@ -133,11 +191,15 @@ def followup(model, doc, folder: Path, message: str, log=lambda s: None) -> dict
     if not message:
         raise ValueError("empty message")
     st = load_state(folder)
+    _retire_nodes(st, doc)
     n = len(st["sections"])
-    kind, requests = classify(doc, message)
+    asked = documents_asked(doc, message)
+    kind, requests = classify(doc, message) if asked is None else ("documents", None)
     started = time.monotonic()
     calls_before = getattr(model, "calls", 0)
-    if kind == "fetch":
+    if kind == "documents":
+        body, new_forms, build = documents_answer(doc, asked), [], {"seconds": 0, "calls": 0}
+    elif kind == "fetch":
         # supplement() reads state["listing"] and the nodes of state["forms"], and appends new forms.
         work = {"listing": st["listing"], "forms": list(st["forms"])}
         before = len(work["forms"])
