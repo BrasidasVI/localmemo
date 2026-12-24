@@ -11,7 +11,8 @@ Layers, in order:
      bank details (BSB, account numbers), street addresses, and every dollar amount.
 Every distinct value gets one placeholder ([PARTY_1], [AMOUNT_3], ...) used for every mention, so
 the mapping model still sees that two mentions are the same thing. The table of placeholders stays
-local. check() is the gate before sending: it fails if any original value, or anything a pattern
+local. A value the user chose to keep as written (matter["keep"]) is left alone wherever it appears as a
+whole word, along with anything inside it, and check() does not flag it. check() is the gate before sending: it fails if any original value, or anything a pattern
 still matches, remains in the outgoing text.
 """
 
@@ -211,6 +212,22 @@ def _words(s: str) -> list[str]:
     return re.findall(rf"(?:[^\W_]|[{_MARKS}])+", unicodedata.normalize("NFC", s).casefold())
 
 
+def kept_regex(value: str) -> re.Pattern:
+    """Where a kept value appears as a whole: any case, any spacing, never inside a longer word or number
+    ("$500" is not found in "$5000" or "$500,000")."""
+    words = value.split()
+    first, last = words[0][0], words[-1][-1]
+    before = r"(?<!\w)" if first.isalnum() or first == "$" else ""
+    before += r"(?<!\d[.,])" if first.isdigit() else ""
+    after = r"(?!\w)" if last.isalnum() else ""
+    after += r"(?![.,]\d)" if last.isdigit() else ""
+    return re.compile(before + r"\s+".join(map(re.escape, words)) + after, re.I)
+
+
+def within(ranges: list[tuple[int, int]], start: int, end: int) -> bool:
+    return any(a <= start and end <= b for a, b in ranges)
+
+
 class Redactor:
     def __init__(self, matter: dict | None = None):
         self.names: list[tuple] = []                        # (alias, kind, canonical, mode), longest first
@@ -223,7 +240,12 @@ class Redactor:
         self._fixed: list[tuple] = []                       # entries loaded by from_saved, used as they are
         self._found: list[tuple[str, str]] = []             # (phrase, kind) found in the documents
         self._pinned: dict[str, tuple[str, str]] = {}       # key(alias) -> (kind, canonical) once emitted
+        self._keep = [kept_regex(v) for v in (matter or {}).get("keep", []) if v.split()]
         self._rebuild()
+
+    def kept_ranges(self, text: str) -> list[tuple[int, int]]:
+        """Where the values kept as written are in text. Nothing wholly inside one is replaced or flagged."""
+        return [m.span() for rx in self._keep for m in rx.finditer(text)]
 
     def _rebuild(self) -> None:
         """Build the name list from the matter list, any saved names and the found names: split joined
@@ -359,6 +381,8 @@ class Redactor:
         placeholder)]. Each pass replaces only inside text no earlier pass replaced."""
         segs: list[tuple[str, str | None, int]] = [(text, None, 0)]     # (text, placeholder, orig start)
 
+        kept = self.kept_ranges(text)
+
         def apply(finder, value_of):
             nonlocal segs
             out = []
@@ -368,7 +392,7 @@ class Redactor:
                     continue
                 pos = 0
                 for m in finder(seg):
-                    if m.end() == m.start():
+                    if m.end() == m.start() or within(kept, start + m.start(), start + m.end()):
                         continue
                     if m.start() > pos:
                         out.append((seg[pos:m.start()], None, start + pos))
@@ -423,10 +447,10 @@ class Redactor:
         return out
 
     @classmethod
-    def from_saved(cls, table: dict, names: list) -> "Redactor":
+    def from_saved(cls, table: dict, names: list, keep: list[str] = ()) -> "Redactor":
         """Rebuild from a saved placeholder table and name list (for the gate and restore at send
         time, without the local model)."""
-        r = cls(None)
+        r = cls({"keep": list(keep)})
         r._fixed = [tuple(n) for n in names]
         r._pinned = {key(n[0]): (n[1], n[2]) for n in r._fixed}
         r._rebuild()
@@ -457,12 +481,16 @@ class Redactor:
         texts = [PLACEHOLDER.sub(lambda m: "\x00" * len(m.group(0)), t) for t in dict.fromkeys(
             [outgoing, unicodedata.normalize("NFC", outgoing)])]
 
+        kept = [self.kept_ranges(t) for t in texts]
+        sent_kept = self.kept_ranges(outgoing)
+
         def report(message: str, find) -> None:
             """Every match in the text as sent; if there is none, whether the composed form has one."""
-            hits = [(m.start(), m.end()) for m in itertools.islice(find(texts[0]), MAX_SAME)]
+            found = (m.span() for m in find(texts[0]))
+            hits = list(itertools.islice((h for h in found if not within(kept[0], *h)), MAX_SAME))
             if hits:
                 problems.extend((message, h) for h in hits)
-            elif any(next(iter(find(t)), None) for t in texts[1:]):
+            elif any(not within(k, *m.span()) for t, k in zip(texts[1:], kept[1:]) for m in find(t)):
                 problems.append((message, None))
 
         for entry in self.names:
@@ -477,8 +505,12 @@ class Redactor:
             report(f"exact redaction still present: {value!r}", re.compile(re.escape(value)).finditer)
         for kind, pat in PATTERNS:
             for m in pat.finditer(outgoing):
+                if within(sent_kept, *m.span()):
+                    continue
                 problems.append((f"{kind} pattern still matches: {m.group(0)!r}", m.span()))
         for m in re.finditer(r"[\w.+-]+@\[|\]\.(?:com|net|org|gov)\b|@[\w-]+\.", outgoing):
+            if within(sent_kept, *m.span()):
+                continue
             problems.append((f"part of an email or web address left: {m.group(0)!r}", m.span()))
         return problems
 

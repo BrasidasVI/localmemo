@@ -163,6 +163,8 @@ export interface ReviewProblem extends ReviewPlace {
   term?: string;
   /** The whole line, exactly as in the original. */
   lineText?: string;
+  /** What "Keep as written" keeps for this place. */
+  keepText?: string;
 }
 
 export type ReviewDetail = Omit<ReviewSummary, "files" | "problems" | "repaired"> & {

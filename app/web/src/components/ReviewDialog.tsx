@@ -10,7 +10,6 @@ import {
   EllipsisIcon,
   FileTextIcon,
   Loader2Icon,
-  LockIcon,
   SearchIcon,
   SendIcon,
   ShieldIcon,
@@ -450,7 +449,8 @@ function DiffView({
     const starts = current.side === "r" ? p.rStarts : p.oStarts;
     const line = lineOf(starts, current.s) + 1;
     showRow((current.side === "r" ? p.rowOfR : p.rowOfL).get(line));
-  }, [current?.side, current?.s, wrap]); // eslint-disable-line react-hooks/exhaustive-deps
+    // Not the match's offset: an edit moves it, and the document must stay where the user left it.
+  }, [rx, hitIndex, wrap]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // scroll the place asked for into view
   React.useEffect(() => {
@@ -531,6 +531,7 @@ function ProblemStrip({
   current,
   onShow,
   onRedact,
+  onKeep,
 }: {
   problems: ReviewProblem[];
   more: number;
@@ -541,7 +542,9 @@ function ProblemStrip({
   current: ReviewPlace | null;
   onShow: (place: ReviewPlace) => void;
   onRedact: (text: string) => void;
+  onKeep: (text: string) => void;
 }) {
+  const [confirm, setConfirm] = React.useState<ReviewProblem | null>(null);
   if (problems.length + more + repaired.length === 0 && !cleared) return null;
   const short = (t: string) => (t.length > 60 ? `${t.slice(0, 60)}…` : t);
   return (
@@ -553,7 +556,7 @@ function ProblemStrip({
         >
           <p className="px-3 py-1.5 text-egress">
             <strong>Needs fixing ({problems.length + more}).</strong> This text may still identify someone, so nothing
-            can be sent yet. Redact each place here, or select text in the document below.
+            can be sent yet. Redact each place here, select text in the document below, or keep it as written.
           </p>
           <ul className="max-h-44 divide-y divide-border/60 overflow-y-auto border-t border-border/60">
             {problems.map((x, i) => {
@@ -588,10 +591,37 @@ function ProblemStrip({
                         Redact the whole line
                       </Button>
                     )}
+                    {x.keepText && (
+                      <Button type="button" variant="ghost" size="xs" disabled={disabled} onClick={() => setConfirm(x)}>
+                        Keep as written
+                      </Button>
+                    )}
                     {!whole && (
                       <span className="text-[11px] text-muted-foreground">Select text in the document to redact it</span>
                     )}
                   </span>
+                  {confirm === x && x.keepText && (
+                    <div className="flex w-full flex-wrap items-center justify-end gap-1.5 text-[11px]">
+                      <span className="mr-auto break-all">
+                        Keep <strong>“{short(x.keepText)}”</strong> as written? The final check flagged it, and it will be
+                        sent to Savant wherever it appears in this matter.
+                      </span>
+                      <Button type="button" variant="ghost" size="xs" onClick={() => setConfirm(null)}>
+                        Cancel
+                      </Button>
+                      <Button
+                        type="button"
+                        size="xs"
+                        disabled={disabled}
+                        onClick={() => {
+                          setConfirm(null);
+                          onKeep(x.keepText as string);
+                        }}
+                      >
+                        Keep as written
+                      </Button>
+                    </div>
+                  )}
                 </li>
               );
             })}
@@ -635,14 +665,11 @@ function ProblemStrip({
 /** Every value replaced in this file, with the placeholder that stands for it. */
 function IdentifierPanel({
   marks,
-  exact,
   onCheck,
   onEdit,
   disabled,
 }: {
   marks: ReviewMark[];
-  /** The matter's exact redactions. */
-  exact: string[];
   onCheck: (term: string) => void;
   onEdit: (ops: ReviewEditOp[]) => void;
   disabled: boolean;
@@ -657,15 +684,8 @@ function IdentifierPanel({
       m.canonical.toLowerCase().includes(f) ||
       m.surfaces.some((x) => x.toLowerCase().includes(f))
   );
-  const editable = (m: ReviewMark) =>
-    m.source !== "pattern" && m.source !== "matter_number" && m.source !== "exact" && m.source !== "repaired";
-  const lockReason = (m: ReviewMark) => {
-    if (m.source === "matter_number") return "The matter number is always redacted";
-    if (m.source !== "repaired") return "Always redacted";
-    return exact.some((t) => m.canonical.includes(t))
-      ? "Part of a wider redaction; remove it from the matter's Exact redactions list"
-      : "Widened by the final check";
-  };
+  // Changing the type and merging make sense for names only; anything can be kept as written.
+  const isName = (m: ReviewMark) => m.source === "model" || m.source === "list";
   return (
     <aside
       aria-label="Redacted identifiers"
@@ -695,7 +715,7 @@ function IdentifierPanel({
           </li>
         )}
         {shown.map((m) => (
-          <li key={m.placeholder} className="border-b border-border/40">
+          <li key={`${m.kind}:${m.canonical}`} className="border-b border-border/40">
             <div className="flex items-stretch">
               <button
                 type="button"
@@ -715,7 +735,7 @@ function IdentifierPanel({
                   {m.surfaces.length > 1 && ` · also written: ${m.surfaces.filter((x) => x !== m.canonical).join(" · ")}`}
                 </span>
               </button>
-              {editable(m) ? (
+              {m.source !== "exact" ? (
                 <DropdownMenu>
                   <DropdownMenuTrigger
                     render={
@@ -735,6 +755,8 @@ function IdentifierPanel({
                         <ShieldOffIcon className="size-3.5 text-muted-foreground" />
                         Keep as written
                       </DropdownMenuItem>
+                      {isName(m) && (
+                        <>
                       <DropdownMenuSub>
                         <DropdownMenuSubTrigger>Change type</DropdownMenuSubTrigger>
                         <DropdownMenuSubContent>
@@ -754,7 +776,7 @@ function IdentifierPanel({
                         <DropdownMenuSubContent className="max-h-72 overflow-y-auto">
                           <DropdownMenuLabel>Treat “{m.canonical}” as the same as</DropdownMenuLabel>
                           {marks
-                            .filter((o) => o.placeholder !== m.placeholder && editable(o))
+                            .filter((o) => o.placeholder !== m.placeholder && isName(o))
                             .map((o) => (
                               <DropdownMenuItem
                                 key={o.placeholder}
@@ -765,10 +787,12 @@ function IdentifierPanel({
                             ))}
                         </DropdownMenuSubContent>
                       </DropdownMenuSub>
+                        </>
+                      )}
                     </DropdownMenuGroup>
                   </DropdownMenuContent>
                 </DropdownMenu>
-              ) : m.source === "exact" ? (
+              ) : (
                 <Button
                   type="button"
                   variant="ghost"
@@ -781,19 +805,12 @@ function IdentifierPanel({
                 >
                   <Undo2Icon />
                 </Button>
-              ) : (
-                <span
-                  className="flex w-7 shrink-0 items-center justify-center text-muted-foreground"
-                  title={lockReason(m)}
-                >
-                  <LockIcon className="size-3.5" />
-                </span>
               )}
             </div>
             {confirmKeep === m.canonical && (
               <div className="flex flex-col gap-1.5 border-t border-border/40 bg-egress-subtle/40 px-3 py-2 text-[11px]">
                 <span>
-                  Keep <strong>“{m.canonical}”</strong> as written? This text will be sent to Savant as written.
+                  Keep <strong>“{m.canonical}”</strong> as written? It will be sent to Savant wherever it appears in this matter.
                 </span>
                 <div className="flex justify-end gap-1.5">
                   <Button type="button" variant="ghost" size="xs" onClick={() => setConfirmKeep(null)}>
@@ -825,6 +842,9 @@ export function ReviewDialog({ matter, open, onOpenChange, onApprove, onAddTerm,
     queryKey: ["review", matter.id, reviewId],
     queryFn: () => fetchReview(matter.id),
     enabled: open && Boolean(reviewId),
+    // An edit makes a new review id: keep showing the old version until the new one arrives, so nothing
+    // unmounts and no scroll position is lost.
+    placeholderData: (prev, prevQuery) => (prevQuery?.queryKey[1] === matter.id ? prev : undefined),
   });
   const files = summary.data?.files ?? [];
   const [selected, setSelected] = React.useState<string | null>(null);
@@ -880,19 +900,27 @@ export function ReviewDialog({ matter, open, onOpenChange, onApprove, onAddTerm,
     queryKey: ["review-file", matter.id, reviewId, selected],
     queryFn: () => fetchReviewFile(matter.id, selected as string),
     enabled: open && Boolean(selected && reviewId),
+    placeholderData: (prev, prevQuery) =>
+      prevQuery?.queryKey[1] === matter.id && prevQuery.queryKey[3] === selected ? prev : undefined,
   });
   const searchOk = debounced.length >= 2 && debounced.length <= 200;
   const search = useQuery({
     queryKey: ["review-search", matter.id, reviewId, debounced],
     queryFn: ({ signal }) => searchReview(matter.id, debounced, signal),
     enabled: open && searchOk && Boolean(reviewId),
+    placeholderData: (prev, prevQuery) =>
+      prevQuery?.queryKey[1] === matter.id && prevQuery.queryKey[3] === debounced ? prev : undefined,
   });
   const rx = React.useMemo(() => (searchOk ? searchRegex(debounced) : null), [debounced, searchOk]);
   const settled = searchOk && search.data?.q === debounced && !search.isFetching;
+  // Placeholder data is the previous version, shown only while the new one loads: not stale, but not
+  // something to edit or approve either.
+  const updating = summary.isPlaceholderData || fileQuery.isPlaceholderData;
   const stale =
-    (summary.data && summary.data.reviewId !== reviewId) ||
-    (fileQuery.data && fileQuery.data.reviewId !== reviewId) ||
-    (search.data && search.data.reviewId !== reviewId);
+    (summary.data && !summary.isPlaceholderData && summary.data.reviewId !== reviewId) ||
+    (fileQuery.data && !fileQuery.isPlaceholderData && fileQuery.data.reviewId !== reviewId) ||
+    (search.data && !search.isPlaceholderData && search.data.reviewId !== reviewId);
+  const busy = editing || updating || approving || Boolean(stale);
 
   const thisFile = search.data?.files.find((f) => f.id === selected);
   const totalRedacted = search.data?.totals.redacted ?? 0;
@@ -915,6 +943,7 @@ export function ReviewDialog({ matter, open, onOpenChange, onApprove, onAddTerm,
     if (editing) return null;
     setEditing(true);
     setEditNote(null);
+    setJump(null); // or the document would scroll back to the last place asked for
     try {
       const out = await onEdit(ops);
       const note =
@@ -1115,10 +1144,11 @@ export function ReviewDialog({ matter, open, onOpenChange, onApprove, onAddTerm,
             more={problemsMore}
             repaired={summary.data?.repaired ?? []}
             cleared={hadProblems && Boolean(summary.data)}
-            disabled={editing || approving || Boolean(stale)}
+            disabled={busy}
             current={jump?.place ?? null}
             onShow={show}
             onRedact={(text) => void runEdit([{ op: "exact", text }])}
+            onKeep={(term) => void runEdit([{ op: "keep", term }])}
           />
           {stale && (
             <div className="text-xs text-destructive">
@@ -1260,15 +1290,14 @@ export function ReviewDialog({ matter, open, onOpenChange, onApprove, onAddTerm,
                         hitIndex={hitIndex}
                         focus={focus}
                         jump={jump?.place.fileId === selected ? jump : null}
-                        disabled={editing || approving || Boolean(stale)}
+                        disabled={busy}
                         onRedact={(text) => void runEdit([{ op: "exact", text }])}
                       />
                       <IdentifierPanel
                         marks={fileQuery.data.marks ?? []}
-                        exact={summary.data?.exact ?? []}
                         onCheck={(term) => setQ(term.slice(0, 200))}
                         onEdit={(ops) => void runEdit(ops)}
-                        disabled={editing || approving || Boolean(stale)}
+                        disabled={busy}
                       />
                     </div>
                   </>
@@ -1303,14 +1332,14 @@ export function ReviewDialog({ matter, open, onOpenChange, onApprove, onAddTerm,
                   key={t}
                   className="flex items-center gap-0.5 rounded-md border border-border bg-background/60 py-0 pr-0.5 pl-1.5"
                 >
-                  {t}
+                  <span className="max-w-80 truncate" title={t}>{t}</span>
                   <Button
                     type="button"
                     variant="ghost"
                     size="icon-xs"
                     aria-label={`Redact ${t} again`}
                     title="Redact it again"
-                    disabled={editing || approving || Boolean(stale)}
+                    disabled={busy}
                     onClick={() => void runEdit([{ op: "unkeep", term: t }])}
                   >
                     <Undo2Icon />
@@ -1334,7 +1363,7 @@ export function ReviewDialog({ matter, open, onOpenChange, onApprove, onAddTerm,
               <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={approving}>
                 Close
               </Button>
-              <Button type="button" onClick={approve} disabled={approving || editing || !reviewId || !summary.data || blocked || Boolean(stale)}>
+              <Button type="button" onClick={approve} disabled={approving || editing || !reviewId || !summary.data || updating || blocked || Boolean(stale)}>
                 {approving ? <Loader2Icon className="animate-spin" data-icon="inline-start" /> : <SendIcon data-icon="inline-start" />}
                 Approve and send
               </Button>

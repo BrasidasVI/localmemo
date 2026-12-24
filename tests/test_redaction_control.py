@@ -204,13 +204,12 @@ class NeverRedactTest(Control):
         self.assertEqual(matters.to_wire(m)["neverRedact"], ["Beta Ltd", "Acme"])
         self.assertEqual(self.code(lambda: self.patch(neverRedact="x")), 400)
         self.assertEqual(self.code(lambda: self.patch(neverRedact=["a"])), 400)
-        self.assertEqual(self.code(lambda: self.patch(neverRedact=["jo@alpha.example"])), 422)
-        self.assertEqual(self.code(lambda: self.patch(neverRedact=["$5,000"])), 422)
+        m = self.patch(neverRedact=["jo@alpha.example", "$5,000"])          # any kind of value can be kept
+        self.assertEqual(m["never_redact"], ["jo@alpha.example", "$5,000"])
 
     def test_matter_number_and_redaction_list_overlap_are_refused(self):
-        self.assertEqual(self.code(lambda: self.patch(neverRedact=["mx-7731-a"])), 422)
+        self.patch(neverRedact=["mx-7731-a"])                             # the matter number too
         self.patch(neverRedact=["Beta Ltd"])
-        self.assertEqual(self.code(lambda: self.patch(matterNumber="Beta Ltd")), 422)
         ent = [{"name": "beta ltd", "kind": "PARTY", "aliases": []}]
         self.assertEqual(self.code(lambda: self.patch(entities=ent)), 422)
         self.patch(neverRedact=[])
@@ -293,10 +292,10 @@ class ReapplyTest(Control):
         self.assertNotIn("Jo Smith", self.prompt())
 
     def test_unkeep_of_a_term_the_model_never_reported(self):
-        self.patch_never(["Gamma Pty"])
+        self.patch_never(["agent", "Gamma Pty"])
         self.prepare()
-        _, unkept = self.edit({"op": "unkeep", "term": "Gamma Pty"})
-        self.assertEqual(unkept, ["Gamma Pty"])
+        _, unkept = self.edit({"op": "unkeep", "term": "agent"}, {"op": "unkeep", "term": "Gamma Pty"})
+        self.assertEqual(unkept, ["agent"])                             # "Gamma Pty" is in no file
 
     def patch_never(self, terms):
         matters.update(self.mid, matters.from_wire({"neverRedact": terms}, partial=True))
@@ -322,8 +321,6 @@ class ReapplyTest(Control):
     def test_edit_errors(self):
         for ops, status in [([{"op": "merge", "term": "Perth", "into": "perth"}], 400),
                             ([{"op": "merge", "term": "Perth", "into": "Nowhere"}], 400),
-                            ([{"op": "keep", "term": "jo@alpha.example"}], 422),
-                            ([{"op": "keep", "term": "$5,000"}], 422),
                             ([{"op": "kind", "term": "MX-7731-A", "kind": "PERSON"}], 422),
                             ([{"op": "merge", "term": "Perth", "into": "MX-7731-A"}], 422),
                             ([{"op": "explode", "term": "Perth"}], 400),
@@ -522,7 +519,8 @@ class RoutesTest(Control):
         self.assertEqual(self.req("POST", f"{base}/review/edit",
                                   {"reviewId": "0" * 24, "ops": [{"op": "keep", "term": "Perth"}]})[0], 409)
         self.assertEqual(self.req("POST", f"{base}/review/edit",
-                                  {"reviewId": rid, "ops": [{"op": "keep", "term": "jo@alpha.example"}]})[0], 422)
+                                  {"reviewId": rid, "ops": [{"op": "kind", "term": "jo@alpha.example",
+                                                             "kind": "PERSON"}]})[0], 422)
         st, out = self.req("POST", f"{base}/review/edit", {"reviewId": rid, "ops": [{"op": "keep", "term": "Perth"}]})
         self.assertEqual(st, 200, out)
         self.assertEqual(out["matter"]["neverRedact"], ["Perth"])
@@ -549,6 +547,68 @@ class RoutesTest(Control):
         st, out = self.req("PATCH", base, {"exactRedactions": texts})
         self.assertEqual((st, out.get("exactRedactions")), (200, texts), str(out)[:200])
         self.assertEqual(self.req("PATCH", base, {"exactRedactions": ["x"]})[0], 400)
+
+
+class KeepAnyValueTest(Control):
+    """Every kind of redaction can be kept as written, and undone."""
+
+    TEXT = ("Alpha Corp pays $500 now, $500 million later and $5,000 at 18 Tannery Lane. Mail jo@alpha.example "
+            "about MX-7731-A.\n")
+
+    def setUp(self):
+        super().setUp()
+        self.add("a.txt", self.TEXT)
+        self.prepare()
+
+    def send(self):
+        client, ev = FakeSavant(ANSWER), []
+        rev = matters.begin_send(self.mid, "s", self.rev()["review_id"])
+        matters.run_send(self.mid, rev, lambda k, **d: ev.append({"kind": k, **d}), client)
+        self.assertEqual(ev[-1]["kind"], "done", ev)
+        return client.prompts[0]
+
+    def test_keep_patterns_and_the_matter_number_then_send(self):
+        for value in ("$500", "18 Tannery Lane", "jo@alpha.example", "MX-7731-A"):
+            self.assertNotIn(value + " ", self.prompt())
+        self.edit(*[{"op": "keep", "term": t} for t in ("$500", "18 Tannery Lane", "jo@alpha.example",
+                                                        "MX-7731-A")])
+        sent = self.send()
+        self.assertIn("pays $500 now", sent)
+        self.assertIn("at 18 Tannery Lane. Mail jo@alpha.example about MX-7731-A.", sent)
+        self.assertNotIn("$500 million", sent)                          # a different amount
+        self.assertNotIn("$5,000", sent)
+        self.assertNotIn("Alpha Corp", sent)
+
+    def test_unkeep_redacts_it_again_as_the_same_kind(self):
+        before = self.prompt()
+        self.edit({"op": "keep", "term": "$5,000"})
+        _, unkept = self.edit({"op": "unkeep", "term": "$5,000"})
+        self.assertEqual((unkept, self.prompt()), ([], before))
+
+    def test_redacting_inside_a_kept_value_stops_keeping_it(self):
+        self.edit({"op": "keep", "term": "jo@alpha.example"})
+        self.edit({"op": "exact", "text": "alpha.example"})
+        self.assertEqual(matters.get(self.mid)["never_redact"], [])
+        self.assertNotIn("alpha.example", self.prompt())
+
+    def test_keep_a_place_the_final_check_flagged_or_widened(self):
+        self.names = FakeNames(LEAKY_NAMES)
+        old = matters.REPAIR_ROUNDS
+        self.addCleanup(setattr, matters, "REPAIR_ROUNDS", old)
+        self.add("b.txt", LEAKY)
+        self.prepare()                                                  # widened automatically
+        self.edit({"op": "keep", "term": "kay@Orlanda"})
+        self.assertIn("kay@Orlanda", self.prompt())
+        self.assertNotIn("Borealis", self.prompt())
+        matters.REPAIR_ROUNDS = 0                                       # now left for the user
+        matters.update(self.mid, matters.from_wire({"neverRedact": []}, partial=True))
+        self.prepare()
+        self.assertTrue(matters._review_summary(self.mid)["blocked"])
+        self.edit(*[{"op": "keep", "term": p["keepText"]} for p in self.rev()["problems"]])
+        self.assertFalse(matters._review_summary(self.mid)["blocked"])
+        sent = self.send()
+        self.assertIn("kay@Orlanda", sent)
+        self.assertIn("sam@Borealis", sent)
 
 
 LEAKY = "Write to kay@Orlanda today.\nThe price is agreed.\nCall sam@Borealis about it.\n"

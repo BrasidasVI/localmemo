@@ -220,7 +220,7 @@ def _norm_term(s: str) -> str:
 
 
 def validate_never_redact(value) -> list[str]:
-    """The "kept as written" list: text terms only, never a pattern-like value (always redacted)."""
+    """The "kept as written" list: values the user chose to leave as they are, of any kind."""
     if value is None:
         return []
     if not isinstance(value, list) or len(value) > 200:
@@ -230,13 +230,13 @@ def validate_never_redact(value) -> list[str]:
         if not isinstance(t, str):
             raise MatterError(400, f"neverRedact[{n}] must be text")
         t = " ".join(t.split())
-        if not 2 <= len(t) <= 200:
-            raise MatterError(400, f"neverRedact[{n}] must be 2 to 200 characters")
-        if any(pat.fullmatch(t) for _, pat in redact.PATTERNS):
-            raise MatterError(422, f"'{t}' looks like an email address, number or amount: always redacted")
+        if not 2 <= len(t) <= MAX_EXACT_LEN:
+            raise MatterError(400, f"neverRedact[{n}] must be 2 to {MAX_EXACT_LEN:,} characters")
         if t.lower() not in seen:
             seen.add(t.lower())
             out.append(t)
+    if sum(map(len, out)) > MAX_EXACT_TOTAL:
+        raise MatterError(400, "Too much kept text; remove some entries")
     return out
 
 
@@ -271,13 +271,10 @@ def validate_exact(value) -> list[str]:
     return out
 
 
-def check_kept_terms(entities: list[dict], matter_number: str, never: list[str]) -> None:
-    """The kept-as-written list must not hold the matter number or anything on the Redaction list."""
-    num = _norm_term(matter_number or "")
+def check_kept_terms(entities: list[dict], never: list[str]) -> None:
+    """The kept-as-written list must not hold anything on the Redaction list."""
     listed = {_norm_term(a) for e in entities for a in [e["name"]] + list(e.get("aliases", []))}
     for t in never:
-        if num and len(num) >= 4 and _norm_term(t) == num:
-            raise MatterError(422, f"'{t}' is the matter number: always redacted")
         if _norm_term(t) in listed:
             raise MatterError(422, f"'{t}' is on the Redaction list; remove it there first.")
 
@@ -446,7 +443,7 @@ def get(mid: str) -> dict:
 
 
 def create(fields: dict) -> dict:
-    check_kept_terms(fields.get("entities", []), fields.get("matter_number", ""), fields.get("never_redact", []))
+    check_kept_terms(fields.get("entities", []), fields.get("never_redact", []))
     mid = f"m-{uuid.uuid4().hex[:12]}"
     now = _now()
     m = {"id": mid, "name": fields["name"], "matter_number": fields.get("matter_number", ""),
@@ -468,7 +465,6 @@ def update(mid: str, fields: dict) -> dict:
         _refuse_if_active(mid)
         m = _load(mid)
         check_kept_terms(fields.get("entities", m.get("entities", [])),
-                         fields.get("matter_number", m.get("matter_number", "")),
                          fields.get("never_redact", m.get("never_redact") or []))
         changes_text = (any(k in fields and fields[k] != m.get(k) for k in ("entities", "matter_number"))
                         or any(k in fields and fields[k] != (m.get(k) or [])
@@ -1374,7 +1370,8 @@ def matter_hash(m: dict, names_model: str) -> str:
 def redaction_entities(m: dict) -> list[dict]:
     ents = list(m.get("entities", []))
     num = (m.get("matter_number") or "").strip()
-    if len(num) >= 4:
+    kept = {_norm_term(t) for t in (m.get("never_redact") or [])}
+    if len(num) >= 4 and _norm_term(num) not in kept:
         ents.append({"name": num, "kind": "MATTER_REF", "aliases": []})
     return ents
 
@@ -1406,7 +1403,7 @@ def redact_matter(m: dict, bodies: list[str], model, log: Callable[[str], None] 
     found (before the never-redact filter), so a review can be re-applied without the model.
     `cache` holds the model's earlier labels; `labelled` is called when it has finished, before anything is
     redacted. `repaired_out`, if given, receives what self-repair widened (see _redact_bodies)."""
-    matter = {"entities": redaction_entities(m)}
+    matter = {"entities": redaction_entities(m), "keep": m.get("never_redact") or []}
     r = redact.Redactor(matter)
     fixed = _template_words()
     never = {_norm_term(t) for t in (m.get("never_redact") or [])}
@@ -1569,6 +1566,11 @@ def gate_documents(r: redact.Redactor, files: list[dict], bodies: list[str], red
                         item[name] = _exact_text(text)
                     except MatterError:
                         pass                            # too short or too long to redact as one piece
+                # What "Keep as written" keeps: the whole word, with its punctuation only if the check needs it.
+                term = body[a:b].strip(TERM_EDGES)
+                keep = " ".join((term if body[start:end] in term else body[a:b]).split())
+                if 2 <= len(keep) <= MAX_EXACT_LEN:
+                    item["keepText"] = keep
             if item not in items:
                 items.append(item)
     return items[:MAX_LEAK_ITEMS], max(0, len(items) - MAX_LEAK_ITEMS), messages
@@ -1593,7 +1595,9 @@ def _redact_bodies(r: redact.Redactor, files: list[dict], bodies: list[str], ski
             spans.append([])
             continue
         red, sp = r.redact_spans(body)
-        ranges = [m.span() for value in exact for m in re.finditer(re.escape(value), body)]
+        kept = r.kept_ranges(body)
+        ranges = [m.span() for value in exact for m in re.finditer(re.escape(value), body)
+                  if not redact.within(kept, *m.span())]
         if ranges:
             red, sp = redact.overlay(body, sp, ranges, text_placeholder)
         red_bodies.append(red)
@@ -2066,8 +2070,8 @@ def run_send(mid: str, rev: dict, emit: Callable[..., None], client) -> None:
         prompt = data.decode("utf-8")
         table = json.loads((d / "redaction_map.local.json").read_text(encoding="utf-8"))
         names = json.loads((d / "names.local.json").read_text(encoding="utf-8"))
-        r = redact.Redactor.from_saved(table, names)
         m = _load(mid)
+        r = redact.Redactor.from_saved(table, names, m.get("never_redact") or [])
         headers = [f"=== Document {n} ({f['category']}) ===" for n, f in enumerate(rev["files"], 1)]
         red_bodies = [(d / "files" / f"{f['id']}.redacted.txt").read_text(encoding="utf-8") for f in rev["files"]]
         problems, _ = gate(m, r, prompt, TITLE, headers, red_bodies,
@@ -2157,13 +2161,13 @@ _OP_KEYS = {"keep": {"op", "term"}, "unkeep": {"op", "term"}, "add": {"op", "nam
             "exact": {"op", "text"}, "unexact": {"op", "text"}}
 
 
-def _op_text(op: dict, key: str) -> str:
+def _op_text(op: dict, key: str, limit: int = 200) -> str:
     v = op.get(key)
     if not isinstance(v, str):
         raise MatterError(400, f"{op.get('op')}: {key} must be text")
     v = " ".join(v.split())
-    if not 2 <= len(v) <= 200:
-        raise MatterError(400, f"{op.get('op')}: {key} must be 2 to 200 characters")
+    if not 2 <= len(v) <= limit:
+        raise MatterError(400, f"{op.get('op')}: {key} must be 2 to {limit:,} characters")
     return v
 
 
@@ -2184,7 +2188,7 @@ def validate_ops(ops) -> list[dict]:
             elif key == "text":
                 clean["text"] = _exact_text(op.get("text"))
             else:
-                clean[key] = _op_text(op, key)
+                clean[key] = _op_text(op, key, MAX_EXACT_LEN if op["op"] in ("keep", "unkeep") else 200)
         if set(clean) != _OP_KEYS[op["op"]]:
             raise MatterError(400, f"{op['op']}: missing field")
         out.append(clean)
@@ -2213,9 +2217,11 @@ def _without(terms: list[str], *drop: str) -> list[str]:
 
 
 def apply_ops(ops: list[dict], ents: list[dict], never: list[str], found: list, names: list,
-              protected: set[str]) -> tuple[list[dict], list[str], list, list[str]]:
+              protected: set[str], automatic: set[str] = frozenset()) -> tuple[list[dict], list[str], list, list[str]]:
     """Apply review edits to copies of the Redaction list, the kept-as-written list and the local
-    model's findings. Returns (entities, never, found, kept-terms-the-model-never-reported)."""
+    model's findings. Returns (entities, never, found, kept-terms-the-model-never-reported).
+    `automatic` are values redacted without being a name (patterns, the matter number, widened text):
+    they are never recorded as names. `protected` ones cannot have their type changed or be merged."""
     ents = [{"name": e["name"], "kind": e["kind"], "aliases": list(e.get("aliases", []))} for e in ents]
     never, found, unkept = list(never), [tuple(x) for x in found], []
     kind_of = {_norm_term(a): k for a, k, *_ in (tuple(n) for n in names)}
@@ -2229,9 +2235,10 @@ def apply_ops(ops: list[dict], ents: list[dict], never: list[str], found: list, 
         kind_op = op["op"]
         if kind_op == "keep":
             t = op["term"]
-            refuse_protected(t)
             i = _holder(ents, t)
             kind = ents[i]["kind"] if i is not None else kind_of.get(_norm_term(t), "OTHER")
+            is_name = i is not None or (_norm_term(t) not in automatic
+                                        and not any(pat.fullmatch(t) for _, pat in redact.PATTERNS))
             if i is not None:
                 e = ents[i]
                 if _norm_term(e["name"]) == _norm_term(t):
@@ -2240,8 +2247,8 @@ def apply_ops(ops: list[dict], ents: list[dict], never: list[str], found: list, 
                     else:
                         del ents[i]
                 _strip_alias(ents, t)
-                if not any(_norm_term(p) == _norm_term(t) for p, _k in found):
-                    found.append((t, kind))             # so "undo" can bring it back
+            if is_name and not any(_norm_term(p) == _norm_term(t) for p, _k in found):
+                found.append((t, kind))                 # so "undo" can bring it back
             never = _without(never, t) + [t]
         elif kind_op == "unkeep":
             t = op["term"]
@@ -2332,6 +2339,7 @@ def reapply_review(mid: str, review_id, ops) -> tuple[dict, list[str]]:
                      if (redact.PLACEHOLDER.fullmatch(ph) or [None, ""])[1] in PATTERN_KINDS | {"MATTER_REF"}}
         if len(num) >= 4:
             protected.add(_norm_term(num))
+        automatic = protected | {_norm_term(v) for ph, v in table.items() if ph.startswith(f"[{redact.TEXT}_")}
         exact = list(m.get("exact_redactions") or [])
         for op in ops:
             if op["op"] == "exact":
@@ -2339,20 +2347,26 @@ def reapply_review(mid: str, review_id, ops) -> tuple[dict, list[str]]:
             elif op["op"] == "unexact":
                 exact = [t for t in exact if t != op["text"]]
         exact = validate_exact(exact)
+        added = [op["text"] for op in ops if op["op"] == "exact"]
         ops = [op for op in ops if op["op"] not in ("exact", "unexact")]
         ents, never, found, unkept = apply_ops(ops, m.get("entities", []), m.get("never_redact") or [],
-                                               found, names, protected)
+                                               found, names, protected, automatic)
+        # The newest choice wins: redacting text that sits inside a kept value stops keeping that value.
+        never = [k for k in never if not any(redact.kept_regex(t).search(k) for t in added)]
         ents = validate_entities(ents)
         never = validate_never_redact(never)
-        check_kept_terms(ents, m.get("matter_number", ""), never)
+        check_kept_terms(ents, never)
         m2 = {**m, "entities": ents, "never_redact": never, "exact_redactions": exact}
         folder = _folder(mid)
         skipped = [bool(f.get("skip_redaction")) for f in m["files"]]
         bodies = [_inside(folder, f"text/{f['id']}.txt").read_text(encoding="utf-8") for f in m["files"]]
-        r = redact.Redactor({"entities": redaction_entities(m2)})
+        r = redact.Redactor({"entities": redaction_entities(m2), "keep": never})
         drop = {_norm_term(t) for t in never}
         r.add_names([(p, k) for p, k in found if _norm_term(p) not in drop])
         red_bodies, spans, repaired = _redact_bodies(r, m["files"], bodies, skipped, exact)
+        # Only say "add it to the Redaction list" about a term that is in fact still readable.
+        unkept = [t for t in unkept
+                  if any(redact.kept_regex(t).search(b) for b, s in zip(red_bodies, skipped) if not s)]
         headers = headers_for(m["files"])
         prompt = bm.build_slice_prompt(TITLE, join_corpus(headers, red_bodies), [])
         problems, warnings = gate(m2, r, prompt, TITLE, headers, red_bodies, skipped, exact=exact)

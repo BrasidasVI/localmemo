@@ -1036,9 +1036,9 @@ function KeptListEditor({
         <span className="font-mono text-xs text-muted-foreground">({terms.length})</span>
       </div>
       <p className="text-[11px] leading-relaxed text-muted-foreground">
-        Words the local model would otherwise redact, but that you want Savant to see as written, such as
-        ordinary legal terms. This applies to names the local model finds; a name on the Redaction list
-        above is always redacted. Emails, numbers, amounts and the matter number are always redacted.
+        Anything that would otherwise be redacted but that you want Savant to see as written, such as an
+        ordinary legal term, an amount or an address. It is left as it is wherever it appears as a whole. A name
+        on the Redaction list above cannot also be kept.
       </p>
       {terms.length > 0 && (
         <ul className="flex flex-wrap gap-1.5">
