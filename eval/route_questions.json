@@ -1,0 +1,279 @@
+{
+ "_about": "Questions labelled before the local model saw them. list: a complete answer is a set of separate items, and missing one makes it wrong. ordinary: one point to settle. dev questions may be used to adjust the instructions; test questions may not.",
+ "dev": [
+  {
+   "type": "ordinary",
+   "question": "Can the landlord keep my deposit if I move out two months early?"
+  },
+  {
+   "type": "ordinary",
+   "question": "What does \"cause\" mean in the employment agreement?"
+  },
+  {
+   "type": "ordinary",
+   "question": "Do all shareholders have to agree before the company can be sold?"
+  },
+  {
+   "type": "ordinary",
+   "question": "How much notice do I have to give before quitting?"
+  },
+  {
+   "type": "ordinary",
+   "question": "Our supplier delivered three weeks late, and every shipment since has been short. We never complained in writing. Can we still end the contract?"
+  },
+  {
+   "type": "ordinary",
+   "question": "Is there any limit on what the contractor can charge for extra work?"
+  },
+  {
+   "type": "ordinary",
+   "question": "Who pays for the repairs if the roof was already leaking when we signed?"
+  },
+  {
+   "type": "ordinary",
+   "question": "Which version of the non-compete applies, the one in the offer letter or the one in the handbook?"
+  },
+  {
+   "type": "ordinary",
+   "question": "What happens if the buyer misses the closing date?"
+  },
+  {
+   "type": "ordinary",
+   "question": "Does the arbitration clause cover every dispute, including ones about unpaid wages?"
+  },
+  {
+   "type": "list",
+   "question": "List every deadline in the lease."
+  },
+  {
+   "type": "list",
+   "question": "What do I have to hand over when the agreement ends?"
+  },
+  {
+   "type": "list",
+   "question": "Which clauses survive termination?"
+  },
+  {
+   "type": "list",
+   "question": "We're preparing a checklist of the tenant's obligations. What should be on it?"
+  },
+  {
+   "type": "list",
+   "question": "Under what circumstances can the lender call the loan early?"
+  },
+  {
+   "type": "list",
+   "question": "Where does the contract mention insurance?"
+  },
+  {
+   "type": "list",
+   "question": "I need the full set of fees the franchisor can charge us, with amounts."
+  },
+  {
+   "type": "list",
+   "question": "What reports does the borrower owe the bank, and how often is each one due?"
+  },
+  {
+   "type": "list",
+   "question": "Go through the emails and pull out each promise the manager made about pay."
+  },
+  {
+   "type": "list",
+   "question": "What are the exceptions to the confidentiality obligation?"
+  }
+ ],
+ "test": [
+  {
+   "type": "ordinary",
+   "question": "Can my employer make me sign a release before giving me my last paycheck?"
+  },
+  {
+   "type": "ordinary",
+   "question": "What is the interest rate on late payments?"
+  },
+  {
+   "type": "ordinary",
+   "question": "Are all of the amendments valid even though only one side signed them?"
+  },
+  {
+   "type": "ordinary",
+   "question": "If I list my apartment on a short-term rental site, am I in breach of the lease?"
+  },
+  {
+   "type": "ordinary",
+   "question": "When does the warranty period start?"
+  },
+  {
+   "type": "ordinary",
+   "question": "Does any part of the agreement stop me from working for a competitor in another state?"
+  },
+  {
+   "type": "ordinary",
+   "question": "We bought a bakery in March. The seller promised that all the equipment worked, but the main oven failed in week two and every repair quote is over $8,000. The contract says the sale is \"as is\". Can we make the seller pay?"
+  },
+  {
+   "type": "ordinary",
+   "question": "Who has the final say if the two directors disagree?"
+  },
+  {
+   "type": "ordinary",
+   "question": "Is the penalty for ending the contract early enforceable?"
+  },
+  {
+   "type": "ordinary",
+   "question": "What is the maximum the insurer has to pay for water damage?"
+  },
+  {
+   "type": "ordinary",
+   "question": "Did the parties ever agree on a delivery date, and if so, what was it?"
+  },
+  {
+   "type": "ordinary",
+   "question": "Which law governs this contract, New York or Delaware?"
+  },
+  {
+   "type": "ordinary",
+   "question": "Do I need the landlord's permission for each subtenant, or is one approval enough?"
+  },
+  {
+   "type": "ordinary",
+   "question": "My manager's emails say I would get a bonus, but the handbook says all bonuses are discretionary. Which one wins?"
+  },
+  {
+   "type": "ordinary",
+   "question": "Can the company change the commission plan without telling me?"
+  },
+  {
+   "type": "ordinary",
+   "question": "Is a text message good enough to count as written notice?"
+  },
+  {
+   "type": "ordinary",
+   "question": "How is \"net revenue\" calculated for the royalty?"
+  },
+  {
+   "type": "ordinary",
+   "question": "Has the option to renew already expired?"
+  },
+  {
+   "type": "ordinary",
+   "question": "If the tenant pays every month but always a few days late, can the landlord evict?"
+  },
+  {
+   "type": "ordinary",
+   "question": "What do I have to prove to get my retainer back?"
+  },
+  {
+   "type": "ordinary",
+   "question": "Does the complete agreement clause wipe out the earlier side letter?"
+  },
+  {
+   "type": "ordinary",
+   "question": "Can they take the full amount out of my final wages in one go?"
+  },
+  {
+   "type": "ordinary",
+   "question": "Is there anything that lets the bank freeze the account without going to court?"
+  },
+  {
+   "type": "ordinary",
+   "question": "Why would the indemnity not cover our legal fees?"
+  },
+  {
+   "type": "list",
+   "question": "What notices do we have to send during the project, and by when?"
+  },
+  {
+   "type": "list",
+   "question": "Find all references to the Smith property."
+  },
+  {
+   "type": "list",
+   "question": "On what grounds can the board remove a director?"
+  },
+  {
+   "type": "list",
+   "question": "Which payments has the client already missed according to the emails?"
+  },
+  {
+   "type": "list",
+   "question": "I'm building a compliance calendar. What dates does the contract tie us to?"
+  },
+  {
+   "type": "list",
+   "question": "Who are the people that have to sign off before the money is released?"
+  },
+  {
+   "type": "list",
+   "question": "What rights does the tenant give up in this lease?"
+  },
+  {
+   "type": "list",
+   "question": "Give me a complete inventory of the documents the seller promised to deliver at closing."
+  },
+  {
+   "type": "list",
+   "question": "Which sections of the agreement refer to the parent company?"
+  },
+  {
+   "type": "list",
+   "question": "What can the franchisor fine us for?"
+  },
+  {
+   "type": "list",
+   "question": "Our auditor wants to know each place where the two contracts contradict each other."
+  },
+  {
+   "type": "list",
+   "question": "What is excluded from the insurance cover?"
+  },
+  {
+   "type": "list",
+   "question": "Which employees are named in the complaint and what is each accused of?"
+  },
+  {
+   "type": "list",
+   "question": "What approvals do we need before we can assign the contract, and from whom?"
+  },
+  {
+   "type": "list",
+   "question": "Summarize the changes between the first draft and the signed version."
+  },
+  {
+   "type": "list",
+   "question": "Are there any other clauses that limit the supplier's liability besides section 9?"
+  },
+  {
+   "type": "list",
+   "question": "What did the company agree to pay for? Don't leave anything out."
+  },
+  {
+   "type": "list",
+   "question": "How many times did the contractor ask for more time, and on what dates?"
+  },
+  {
+   "type": "list",
+   "question": "What laws does the agreement say we have to comply with?"
+  },
+  {
+   "type": "list",
+   "question": "Every time the letter threatens legal action, quote it."
+  },
+  {
+   "type": "list",
+   "question": "What warranties does the seller make?"
+  },
+  {
+   "type": "list",
+   "question": "Tell me the ways this contract can come to an end."
+  },
+  {
+   "type": "list",
+   "question": "Which of the statutes in this file carry criminal penalties?"
+  },
+  {
+   "type": "list",
+   "question": "We need to redact personal data before filing. Where do home addresses appear?"
+  }
+ ]
+}
