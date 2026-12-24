@@ -13,6 +13,7 @@ The AI-reader simulation used to evaluate the memos (reader loop, graders, promp
 | `build_terms.py` | Extracts terms and situation lookup tables (`maps/*.terms.json`, `maps/*.situations.json`) to improve local candidate retrieval. |
 | `memo_pipeline.py` | Deterministic section selection, subsection slicing (~3,000 tokens), local Ollama Qwen form extraction, word-for-word quote verification, 2-round pointer following, and rule-checked topic labeling. |
 | `chat.py` | The research chat: builds the first memo, then routes each follow-up to a fetch (a named provision or quoted term, resolved by Python via `memo_pipeline.supplement`) or to fresh research on the follow-up question. Stores a chat in `runs/<stamp>-chat/`. Never calls a cloud model. |
+| `research.py` | Researches one message for `chat.py`: splits it into questions, sends each to code (`rank_sections.py`), the local model (`memo_pipeline.py`) or back to the user by its type (`route_by_type.py`), and writes one memo. |
 | `redact.py` | Local-only redaction of private documents (matter list, regex patterns, consistent placeholders, pre-send leak check, and local restoration). |
 | `redaction_keep.py` | The built-in keep-list: common words, contract roles, time zones, large places, public agencies and company suffixes that the name finder never redacts on its own (matter-list names always are). States, provinces and territories are never kept: `STATE_NAMES` and `STATE_CODES` list them so they reach the model. One place to extend. |
 | `name_classify.py` | Uses local Qwen3.5 4B/9B to classify capitalised phrases (identifying names/addresses to redact while preserving defined terms and job titles). |
@@ -33,14 +34,14 @@ The AI-reader simulation used to evaluate the memos (reader loop, graders, promp
 | `run_branches.py` | Multi-branch local retrieval & reasoning experiments used during architecture iteration. |
 | `map_private_test.py` | End-to-end privacy benchmark comparing plain vs. redacted Savant mapping on the fictional `samples/private/supply_agreement.txt`. |
 
-## Under Test: Research Without a Language Model
+## Research Without a Language Model, and Routing
 
 | Module | Role |
 |---|---|
-| `rank_sections.py` | Ranks sections for a question with arithmetic only: Savant's chains first, then word matching, Savant's topics and map links. Not used by the app yet. |
+| `rank_sections.py` | Ranks sections for a question with arithmetic only: Savant's chains first, then word matching, Savant's topics and map links. Used by `research.py`. |
 | `route_question.py` | Decides how to research a question: stop if the map is out of date, else the local model sorts it as ordinary (code) or list (model). Decides only. Not used by the app yet. |
 | `route_by_answer.py` | Second router under test: splits a message into its questions, drafts a pretend yes/no, fact and list answer to each, and routes by which reads naturally. Splitting works; the drafts judge worse than `route_question.py`. Not used by the app. |
-| `route_by_type.py` | Third router under test, and the best so far: splits a message into its questions, the local model picks one of seven types for each, and a Python table sends it to code or the model. Not used by the app yet. |
+| `route_by_type.py` | Third router under test, and the best so far: splits a message into its questions, the local model picks one of seven types for each, and a Python table sends it to code or the model. Used by `research.py`. |
 | `embed.py` | Optional meaning scores for `rank_sections.py` from a small embedding model in Ollama. Needs numpy, which `requirements.txt` does not install. |
 
 ## Shared Utilities & Test Doubles

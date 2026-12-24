@@ -478,10 +478,14 @@ def read_units(model, doc, question, nodes, listing, log, started, max_seconds, 
 
 
 def build(model: rb.Model, doc: rb.Doc, question: str, max_read_chars: int = 150_000,
-          max_seconds: int = 3600, log=lambda s: None) -> dict:
+          max_seconds: int = 3600, log=lambda s: None, background: str = "", search: str = "") -> dict:
+    """`background` is the whole message a question was split out of: the local model sees it wherever it
+    sees the question. `search` replaces the question where Python looks for its words."""
     started = time.monotonic()
     listing = bool(rb.LISTING.search(question))
-    sel = rb.select(model, doc, question)
+    asked = f"{question}\n\nThe person's whole message, for background:\n{background}" if background else question
+    question = search or question
+    sel = rb.select(model, doc, asked)
     sel["keywords"] = rb.question_keywords(doc, question)
     if getattr(doc, "ruleset", doc.id) == "contract" and doc.resolver.laws:
         sel["keywords"] += paired_terms(doc, " ".join([question] + sel["search"]))
@@ -512,7 +516,7 @@ def build(model: rb.Model, doc: rb.Doc, question: str, max_read_chars: int = 150
     log(f"{len(nodes)} sections to read ({len(conc)} from the question's own wording), "
         f"{sum(len(units_of(doc, i)) for i in nodes)} units")
     done: set[int] = set()
-    forms, timed_out = read_units(model, doc, question, nodes, listing, log, started, max_seconds, done,
+    forms, timed_out = read_units(model, doc, asked, nodes, listing, log, started, max_seconds, done,
                                   chain_contexts(doc, chain))
     log(f"read: {sum(f['relevant'] for f in forms)} of {len(forms)} units relevant, "
         f"{sum(len(f['items']) for f in forms)} items")
@@ -540,7 +544,7 @@ def build(model: rb.Model, doc: rb.Doc, question: str, max_read_chars: int = 150
         new = list(dict.fromkeys(new))[:POINTERS_PER_ROUND]
         if not new:
             break
-        more, timed_out = read_units(model, doc, question, new, listing, log, started, max_seconds, done)
+        more, timed_out = read_units(model, doc, asked, new, listing, log, started, max_seconds, done)
         forms.extend(more)
         log(f"pointer round {rnd + 1}: {len(new)} sections, {sum(f['relevant'] for f in more)} relevant units")
     seen = set()
@@ -655,15 +659,24 @@ def render_chain(doc: rb.Doc, chain: dict, forms: list[dict]) -> list[str]:
     return out
 
 
-def render(doc: rb.Doc, question: str, state: dict, title_note: str = "") -> str:
-    forms = state["forms"]
-    rel = [f for f in forms if f["relevant"]]
+def memo_head(doc: rb.Doc, question: str, title_note: str = "") -> list[str]:
     out = [f"# Research memo — {doc.title}{title_note}", "", "## Question", "", question, ""]
     if doc.global_lines:
         heading = ("## Rules that apply across the matter's documents (from the matter map)"
                    if getattr(doc, "ruleset", doc.id) == "contract"
                    else "## Rules that govern the whole document (from the document map)")
         out += [heading, ""] + doc.global_lines[:12] + [""]
+    return out
+
+
+def render(doc: rb.Doc, question: str, state: dict, title_note: str = "") -> str:
+    return "\n".join(memo_head(doc, question, title_note) + render_body(doc, state))
+
+
+def render_body(doc: rb.Doc, state: dict) -> list[str]:
+    forms = state["forms"]
+    rel = [f for f in forms if f["relevant"]]
+    out: list[str] = []
     if state["listing"]:
         # Only the reference and the verified words: the local model's own descriptions (what, who,
         # deadline) are not trusted to be accurate, so they never reach the reader.
@@ -728,7 +741,7 @@ def render(doc: rb.Doc, question: str, state: dict, title_note: str = "") -> str
         out.append("")
     checked = sorted({f["ref"].split("~")[0] for f in forms} - {f["ref"].split("~")[0] for f in rel})
     out += ["## Sections read and judged not relevant", "", ", ".join(checked) or "(none)", ""]
-    return "\n".join(out)
+    return out
 
 
 # ------------------------------------------------------------------ follow-up requests

@@ -428,7 +428,7 @@ def start_job(doc_id: str, question: str, model_name: str, doc: rb.Doc | None = 
             folder.mkdir(parents=True, exist_ok=True)
             model = _local_model(model_name)
             model.trace_path = folder / "trace.jsonl"
-            emit("stage", stage="build", text=f"Local model {model_name} is reading {d.title}")
+            emit("stage", stage="build", text=f"Local model {model_name} is sorting your question, then researching {d.title}")
             memo = chat.start(model, d, doc_id, question, folder, qid, model_name,
                               log=lambda t: emit("log", text=t), extra=extra)
             emit("stage", stage="memo", text=f"Memo ready: {len(memo):,} characters, {model.calls} local model "
@@ -497,7 +497,7 @@ def start_followup(run: str, model_folder: str, qid: str, message: str) -> str:
             emit("stage", stage="followup", route=kind,
                  text=("Fetching the provisions you named" if kind == "fetch"
                        else "Checking the matter's documents" if kind == "documents"
-                       else f"Local model {model_name} is researching your follow-up"))
+                       else f"Local model {model_name} is sorting your follow-up, then researching it"))
             entry = chat.followup(model, d, folder, message, log=lambda t: emit("log", text=t))
             emit("followup", entry=entry)
             emit("done", run=run, model=model_folder, id=qid)
