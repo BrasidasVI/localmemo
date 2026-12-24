@@ -33,6 +33,13 @@ The AI-reader simulation used to evaluate the memos (reader loop, graders, promp
 | `run_branches.py` | Multi-branch local retrieval & reasoning experiments used during architecture iteration. |
 | `map_private_test.py` | End-to-end privacy benchmark comparing plain vs. redacted Savant mapping on the fictional `samples/private/supply_agreement.txt`. |
 
+## Under Test: Research Without a Language Model
+
+| Module | Role |
+|---|---|
+| `rank_sections.py` | Ranks sections for a question with arithmetic only: Savant's chains first, then word matching, Savant's topics and map links. Not used by the app yet. |
+| `embed.py` | Optional meaning scores for `rank_sections.py` from a small embedding model in Ollama. Needs numpy, which `requirements.txt` does not install. |
+
 ## Shared Utilities & Test Doubles
 
 | Module | Role |

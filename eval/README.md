@@ -9,6 +9,9 @@ Question sets, writer prompts, and quote-verification audits used to test LocalM
 | `cross_questions.json` | 9 cross-model evaluation questions (3 written by Claude Opus, 3 by Google Gemini, 3 by SubQ Savant) covering silent overrides, completeness listings, and general questions. |
 | `fresh_questions.json` | 9 fresh evaluation questions written by Savant *after* the memo pipeline was finalized (3 per corpus). |
 | `fresh_questions_audit.md` | Line-by-line quote and legal accuracy audit of all 9 fresh questions against the extracted source texts (documents the `s 849BB` rubric correction). |
+| `research_gold.json` | The sections each question's memo must show, split into tuning (`dev`) and `test` questions. |
+| `compare_research.py` | Scores the code-only ranker against `research_gold.json`. |
+| `research_compare_results.md` | Local model vs code only vs code + embeddings, 24 Dec 2026. |
 | `writer_prompts.json` | Prompts used to generate the cross-model question set. |
 | `fresh_writer_prompts.json` | Prompts used to generate the fresh post-pipeline question set. |
 | `_sample_question_format.json` | Schema template for structured evaluation questions and answer keys. |
