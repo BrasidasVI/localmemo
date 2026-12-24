@@ -179,6 +179,29 @@ class Ranker:
         out.sort(key=lambda r: (-r["score"], r["node"]))
         return self._follow(question, out, w)
 
+    def research(self, question: str, weights: dict | None = None, meaning: dict[int, float] | None = None) -> list[dict]:
+        """The order a reader should see: law that Savant linked to the clauses in question, the definitions
+        and rules that go with it, then everything else by score. A matter's links carry more than its
+        wording does: the law that voids a clause rarely shares the question's words."""
+        import memo_pipeline as mp
+        extra = " ".join(mp.paired_terms(self.doc, question)) if getattr(self.doc.resolver, "laws", None) else ""
+        ranked = self.rank(f"{question} {extra}", weights, meaning)
+        if not getattr(self.doc, "located", None):
+            return ranked
+        # The best map topics stand in for the search terms a language model used to propose.
+        chain = mp.map_chain(self.doc, question, {"search": [extra] if extra else []})
+        rows = {r["node"]: r for r in ranked}
+        first = []
+        for kind in ("laws", "wide"):
+            for x in chain[kind]:
+                r = dict(rows.get(x["node"]) or {"node": x["node"], "score": 0.0, "parts": {}, "passage":
+                                                 tuple(self.doc.nodes[x["node"]]["chars"])})
+                via = self.doc.nodes[x["via"]]["key"] if x.get("via") is not None else "the question's topic"
+                r["why"] = [f"Savant's chain from {via}" if kind == "laws" else f"goes with {via}"]
+                first.append(r)
+        seen = {r["node"] for r in first}
+        return first + [r for r in ranked if r["node"] not in seen]
+
     def _follow(self, question: str, ranked: list[dict], w: dict) -> list[dict]:
         """Sections the question names go first; the best sections lift what they are linked to."""
         import memo_pipeline as mp                              # it imports this module's callers
