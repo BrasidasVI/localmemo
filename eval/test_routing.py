@@ -43,7 +43,7 @@ def main() -> None:
         right[r["type"]] += ok
         words[r["type"]] += ("list" if rb.LISTING.search(r["question"]) else "ordinary") == r["type"]
         if a.all or not ok or not got["ok"]:
-            print(f"{'ok   ' if ok else 'WRONG'} {r['type']:8} -> {got['type']:8} | {r['question'][:110]} | {got['answer_looks_like']}")
+            print(f"{'ok   ' if ok else 'WRONG'} {r['type']:8} -> {got['type']:8} | {r['question'][:110]} | {got['form']}")
     for kind in right:
         n = sum(r["type"] == kind for r in rows)
         print(f"{kind}: model {right[kind]}/{n}, keyword rule {words[kind]}/{n}")
