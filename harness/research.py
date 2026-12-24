@@ -69,7 +69,7 @@ def quotes(doc, search: str) -> tuple[str, dict]:
     extra = " ".join(mp.paired_terms(doc, search)) if getattr(doc.resolver, "laws", None) else ""
     sel = {"search": [extra] if extra else []}
     chain = mp.map_chain(doc, search, sel)
-    linked = chains.find(doc, search, sel) if getattr(doc, "located", None) else []
+    linked = chains.find(doc, search, sel) if getattr(doc, "ruleset", doc.id) == "contract" else []
     told = chains.laws_in(linked)
     used = {_base(doc, i) for i in told}
     shown = [s["node"] for c in linked for s in c["steps"]]
@@ -102,7 +102,8 @@ def quotes(doc, search: str) -> tuple[str, dict]:
     # Everything else by its own score; parts of one section once.
     rest, seen = [], set(used)
     for r in sorted(rows, key=lambda r: (-r["score"], r["node"])):
-        if _base(doc, r["node"]) not in seen:
+        # The user's own account must not outrank the documents it is about.
+        if _base(doc, r["node"]) not in seen and not mp.is_account(doc, r["node"]):
             seen.add(_base(doc, r["node"]))
             rest.append(r)
     # A section the question names scores far above the rest, so it does not set the mark for them.
@@ -123,6 +124,7 @@ def quotes(doc, search: str) -> tuple[str, dict]:
     if more:
         out += ["## Next closest sections, not quoted", "", "Name one in a follow-up to get its text.", ""]
         out += [f"- {mp.section_line(doc, r['node'])}" for r in more] + [""]
+    out += chains.render_facts(chains.open_facts(doc, search))
     forms = [{"ref": doc.nodes[i]["key"], "node": i, "part": 0, "relevant": True, "findings": [], "items": [],
               "pointers": []} for i in dict.fromkeys(shown)]
     return "\n".join(out), {"listing": False, "forms": forms, "open_pointers": [], "sections_read": len(forms),

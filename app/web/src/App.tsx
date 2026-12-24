@@ -19,6 +19,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { fetchDemoAnswers, fetchEnv, fetchItem, fetchRuns } from "@/lib/api";
 import {
+  buildHash,
   parseHash,
   replaceHash,
   type HashState,
@@ -92,6 +93,7 @@ export function App() {
     setFileRedaction,
     editReview,
     updateMatter,
+    saveIntake,
     deleteMatter,
     remapMatter,
     approveMatter,
@@ -343,6 +345,19 @@ export function App() {
     [updateRoute]
   );
 
+  // The Override Explorer opens as a new step in the browser's history, so Back returns to the memo.
+  const handleOverrides = React.useCallback((id: string, open: boolean) => {
+    window.location.hash = buildHash({
+      scope: "workspace",
+      mode: "replay",
+      item: null,
+      tab: null,
+      src: null,
+      matter: id,
+      overrides: open,
+    });
+  }, []);
+
   const handleSelectMatter = React.useCallback(
     (matter: Matter) => {
       openMatterRoute(matter.id);
@@ -496,6 +511,10 @@ export function App() {
       ? ((item.memo.length / item.doc_chars) * 100).toFixed(2)
       : null;
 
+  // The matter or public law a chat was asked over, when its overrides can be listed.
+  const overridesMatter =
+    item?.kind === "chat" ? allMatters.find((m) => m.hasMap && matterHandle(m) === item.doc) : undefined;
+
   const activeView: "ask" | "replay" | "matter" | "settings" | "demo" =
     viewingMatter
       ? "matter"
@@ -608,6 +627,9 @@ export function App() {
             <MatterDetailView
               key={viewingMatter.id}
               matter={viewingMatter}
+              explorer={Boolean(route.overrides)}
+              onExplorer={(open) => handleOverrides(viewingMatter.id, open)}
+              onSaveIntake={saveIntake}
               relatedItems={relatedMatterItems}
               progress={mapProgress[viewingMatter.id]}
               onAddFiles={addFiles}
@@ -643,6 +665,7 @@ export function App() {
               onOpenEgress={() => handleInspectorViewChange("egress")}
               onNewResearch={handleNewResearch}
               newResearchLabel={scope === "demo" ? "Demo examples" : "New research"}
+              onOpenOverrides={overridesMatter ? () => handleOverrides(overridesMatter.id, true) : undefined}
               canFollowUp={scope === "workspace" && item?.kind === "chat"}
               onRefresh={() => void itemQuery.refetch()}
             />

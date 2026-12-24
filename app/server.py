@@ -977,6 +977,7 @@ class Handler(BaseHTTPRequestHandler):
             route = lambda: self._post_followup(*parts[2:5])  # noqa: E731
         if route is None and len(parts) == 4 and parts[:2] == ["api", "matters"]:
             route = {"files": lambda: self._post_files(parts[2]), "map": lambda: self._post_map(parts[2]),
+                     "intake": lambda: self._json(matters.to_wire(matters.set_intake(parts[2], self._read_json_body()))),
                      "approve": lambda: self._post_approve(parts[2])}.get(parts[3])
         if route is None and parts[:2] == ["api", "matters"] and parts[3:] == ["review", "discard"]:
             route = lambda: self._post_discard(parts[2])  # noqa: E731

@@ -23,6 +23,7 @@ export const CATEGORIES = [
   "Pleadings & Motions",
   "Discovery / Exhibits",
   "Research & Authorities",
+  "Client's Statement of Facts",
 ] as const;
 export type FileCategory = (typeof CATEGORIES)[number];
 
@@ -66,6 +67,8 @@ export interface CaseFileItem {
   addedAt: string;
   /** True when the file is sent to Savant exactly as it is, with no redaction. */
   skipRedaction?: boolean;
+  /** Made from the answers to the opening questions: always redacted, changed only through them. */
+  intake?: boolean;
   /** "reading": OCR is running or queued. Missing for public authorities (always ready). */
   textStatus?: TextStatus;
   textError?: string | null;
@@ -177,6 +180,15 @@ export type ReviewDetail = Omit<ReviewSummary, "files" | "problems" | "repaired"
   exact: string[];
 };
 
+/** The opening questions of a client matter. Each is answered or skipped before it can be mapped. */
+export interface Intake {
+  questions: { id: string; question: string; hint: string }[];
+  answers: Record<string, string>;
+  skipped: string[];
+  /** Ids neither answered nor skipped. */
+  open: string[];
+}
+
 export interface Matter {
   id: string;
   name: string;
@@ -206,6 +218,7 @@ export interface Matter {
   neverRedact?: string[];
   /** Text redacted exactly as it is written, wherever it occurs. */
   exactRedactions?: string[];
+  intake?: Intake;
   files: CaseFileItem[];
   createdAt?: string;
   updatedAt: string;
@@ -560,6 +573,14 @@ export function useMattersStore(enabled = true) {
     [refresh]
   );
 
+  const saveIntake = React.useCallback(
+    async (matterId: string, answers: Record<string, string>, skipped: string[]) => {
+      await api<Matter>(`${mpath(matterId)}/intake`, jsonInit("POST", { answers, skipped }));
+      await refresh();
+    },
+    [refresh]
+  );
+
   const deleteMatter = React.useCallback(
     async (matterId: string) => {
       await api(`/api/matters/${encodeURIComponent(matterId)}`, { method: "DELETE" });
@@ -658,6 +679,7 @@ export function useMattersStore(enabled = true) {
     setFileRedaction,
     editReview,
     updateMatter,
+    saveIntake,
     deleteMatter,
     remapMatter,
     approveMatter,

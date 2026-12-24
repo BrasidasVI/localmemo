@@ -84,3 +84,9 @@ test("matter routes round trip in workspace", () => {
   assert.equal(h, "#matter=acme%20corp%2F1");
   assert.deepEqual(parseHash(h), s);
 });
+
+test("a matter's Override Explorer has its own address", () => {
+  const s = { scope: "workspace", mode: "replay", ...none, matter: "m-1", overrides: true };
+  assert.equal(buildHash(s), "#matter=m-1&overrides");
+  assert.deepEqual(parseHash("#matter=m-1&overrides"), s);
+});

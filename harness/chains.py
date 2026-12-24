@@ -1,7 +1,8 @@
 """Whole chains from the matter map: a term, what changed it in the matter's other documents, and the law
 that limits the result, each step with its own quote.
 
-A map records pairs (a rule and one thing that changes it). This joins pairs that meet at the same clause:
+A matter's map records whole chains. Maps made before it did hold only pairs (a rule and one thing that changes
+it); for those, and for a question no recorded chain fits, pairs that meet at the same clause are joined:
 offer term <- agreement clause <- another clause <- statute. Python only; every quote is checked against the
 text, and the notes between steps are the map's own. A chain is never ranked against ordinary matches, so a
 statute that shares no words with the question cannot be pushed out by one that does."""
@@ -14,6 +15,7 @@ HOPS = 2                     # clause -> clause steps between the first term and
 MAX_CHAINS = 4
 SIDE_SHARE = 0.5             # a chain that reaches no law needs a topic this close to the best-matching one
 SIDE_STEPS = 3
+FACTS = 5                    # open facts named in one memo
 EXCEPTIONS = 2
 
 
@@ -67,8 +69,94 @@ def _law_step(doc, m: dict, n: int, ruled: dict) -> dict:
     return s
 
 
+def _generic(doc) -> set:
+    return rb.tokens(" ".join(doc.resolver.laws.values()) + " california section law legal agreement")
+
+
+def _match(doc, rows: list[str], question: str, sel: dict) -> list[float]:
+    """How well each text fits the question: shared words, rare ones for more. Zero when none is shared."""
+    vocab = [rb.tokens(r) for r in rows]
+    asked = rb.tokens(question) - _generic(doc)
+    more = rb.tokens(" ".join(sel.get("search") or [])) - _generic(doc) - asked
+    df: dict[str, int] = {}
+    for v in vocab:
+        for t in v:
+            df[t] = df.get(t, 0) + 1
+    rare = lambda t: rb.math.log(1 + (1 + len(rows)) / (1 + df[t]))  # noqa: E731
+    return [sum(rare(t) for t in asked & v) + 0.6 * sum(rare(t) for t in more & v) for v in vocab]
+
+
+def _recorded(doc, question: str, sel: dict) -> list[list[dict]]:
+    """The chains the map itself holds for this question, best first."""
+    rows = getattr(doc, "map_chains", None) or []
+    texts = []
+    for x in rows:
+        c = x["chain"]
+        texts.append(" ".join([_text(c.get("topic"))] + [_text(k) for k in c.get("keywords") or []] +
+                              [_text(s.get("effect")) for s, _ in x["steps"]]))
+    scores = _match(doc, texts, question, sel)
+    best = max(scores, default=0)
+    out = []
+    for k in sorted(range(len(rows)), key=lambda k: (-scores[k], k)):
+        if not best or scores[k] < SIDE_SHARE * best or len(out) == MAX_CHAINS:
+            break
+        steps, number = [], {}
+        for old, (s, n) in enumerate(rows[k]["steps"], 1):
+            if n is None:                                     # nowhere to point the reader to
+                continue
+            st = _step(n, "" if steps else rows[k]["chain"].get("topic"), s.get("effect"), s.get("role"), s.get("silent"),
+                       [s.get("quote")])
+            of = s.get("changes_step")
+            if isinstance(of, int) and of in number:
+                st["of"] = number[of]
+            else:
+                st["of"] = None                               # a first term, or a step whose target was dropped
+            if mp.in_statute(doc, n):
+                st["law"] = True
+            elif _text(s.get("status")).lower() not in ("", "law", "unknown"):
+                st["status"] = _text(s["status"])
+            steps.append(st)
+            number[old] = len(steps)
+        if len(steps) > 1:
+            out.append(steps)
+    return out
+
+
+def open_facts(doc, question: str) -> list[dict]:
+    """Facts the law depends on that the documents do not settle, for this question."""
+    rows = getattr(doc, "open_facts", None) or []
+    scores = _match(doc, [f"{_text(f.get('question'))} {_text(f.get('why'))}" for f in rows], question, {})
+    best = max(scores, default=0)
+    keep = [k for k in range(len(rows)) if best and scores[k] >= SIDE_SHARE * best]
+    return [rows[k] for k in keep[:FACTS]]                   # in the map's own order: most important first
+
+
+def render_facts(facts: list[dict]) -> list[str]:
+    if not facts:
+        return []
+    out = ["## Facts that could change the answer", "",
+           "The documents do not settle these, according to the matter map.", ""]
+    for f in facts:
+        why = _text(f.get("why"))
+        out.append(f"- **{_text(f['question'])}**{' ' + why if why else ''}")
+    return out + [""]
+
+
 def find(doc, question: str, sel: dict | None = None) -> list[dict]:
-    """[{steps: [step, ...]}] for the map topics this question leads to, best first."""
+    """[{steps: [step, ...]}] for this question, best first: chains the map holds, then joined pairs that
+    reach a law those do not."""
+    sel = sel or {}
+    out = [{"steps": steps} for steps in _recorded(doc, question, sel)]
+    told = {s["node"] for c in out for s in c["steps"]}
+    for c in _joined(doc, question, sel):
+        laws = {s["node"] for s in c["steps"] if s.get("law")}
+        if not out or (laws and not laws <= told):
+            out.append(c)
+    return out[:MAX_CHAINS]
+
+
+def _joined(doc, question: str, sel: dict | None = None) -> list[dict]:
+    """Chains made by joining the map's pairs."""
     seeds = mp.scored_seeds(doc, question, sel or {})
     if not seeds:
         return []
@@ -159,11 +247,13 @@ def render(doc, chains: list[dict]) -> list[str]:
         out += [f"### {' → '.join(names)}", ""]
         for k, s in enumerate(steps, 1):
             out += [f"{k}. {mp.section_line(doc, s['node'])}", ""]
+            if s.get("status"):
+                out += [f"**Status, according to the map: {s['status']}**", ""]
             if s["note"]:
                 of = s.get("of", k - 1)
                 kind = s["kind"] or "link"
-                silent = f"; step {of} does not mention it" if s["silent"] else ""
-                out += [f"Map note ({kind}, on step {of}{silent}): {s['note']}", ""]
+                on = f", on step {of}" + (f"; step {of} does not mention it" if s["silent"] else "") if of else ""
+                out += [f"Map note ({kind}{on}): {s['note']}", ""]
             quotes = _words(doc, s)
             for q in quotes:
                 out += [mp.quote_block(q), ""]

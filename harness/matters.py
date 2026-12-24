@@ -36,11 +36,12 @@ sys.path.insert(0, str(HERE))
 
 import build_index as bi  # noqa: E402
 import build_map as bm  # noqa: E402
+import intake  # noqa: E402
 import ocr  # noqa: E402  (standard library only at import; the OCR packages load when OCR runs)
 import redact  # noqa: E402
 
 MATTERS_DIR = ROOT / "matters"
-PIPELINE_VERSION = 3                         # bump when redaction changes: forces a re-map
+PIPELINE_VERSION = 4                         # bump when redaction or the map instructions change: forces a re-map
 TITLE = "Client matter"                      # the only title Savant ever sees
 CHARS_PER_TOKEN = 3.2                        # legal text, as in run_branches.py
 MAX_PROMPT_TOKENS = 3_200_000                # leaves >= 0.8M of the 4M window for output
@@ -56,6 +57,7 @@ def names_model_name_default() -> str:
 
 CATEGORIES = ("Statute / Regulation", "Contract / Agreement", "Pleadings & Motions",
               "Discovery / Exhibits", "Research & Authorities")
+HEADER_CATEGORIES = CATEGORIES + (intake.CATEGORY,)        # the last is only ever given to the user's own answers
 TEXT_EXTENSIONS = (".txt", ".md", ".pdf", ".docx", ".html", ".htm", ".xml")
 EXTENSIONS = TEXT_EXTENSIONS + ocr.IMAGE_EXTENSIONS       # images are read with OCR
 ENTITY_KINDS = ("PERSON", "PARTY", "PLACE", "MATTER_REF", "OTHER")
@@ -65,7 +67,7 @@ MAX_COMPARE_CHARS = 5 * 1024 * 1024
 
 MATTER_ID = re.compile(r"^m-[0-9a-f]{12}$")
 FILE_ID = re.compile(r"^f-[0-9a-f]{16}$")
-HEADER = re.compile(r"^=== Document \d+ \((?:" + "|".join(re.escape(c) for c in CATEGORIES) + r")\) ===$")
+HEADER = re.compile(r"^=== Document \d+ \((?:" + "|".join(re.escape(c) for c in HEADER_CATEGORIES) + r")\) ===$")
 
 # The three public authorities mapped once ahead of time (static: no document files needed).
 PUBLIC_AUTHORITIES = [
@@ -320,10 +322,10 @@ def to_wire(m: dict) -> dict:
         "review": _review_summary(m["id"]),
         "hasMap": (_folder(m["id"]) / "map.json").is_file(),
         **dict(zip(("askable", "askableReason"), askable(m)[:2])),
+        "intake": intake.to_wire(m.get("intake")),
         "files": [{"id": f["id"], "name": f["name"], "sizeBytes": f["size_bytes"], "category": f["category"],
                    "ext": f["ext"], "chars": f["chars"], "addedAt": f["added_at"],
-                   "skipRedaction": bool(f.get("skip_redaction")),
-
+                   "skipRedaction": bool(f.get("skip_redaction")), "intake": bool(f.get("intake")),
                    "textStatus": text_status(f), "textError": f.get("text_error"), "ocr": _ocr_wire(f)}
                   for f in m.get("files", [])],
     }
@@ -799,6 +801,47 @@ def add_file(mid: str, filename: str, data: bytes, category: str | None) -> tupl
         return f, m, False
 
 
+def set_intake(mid: str, body) -> dict:
+    """Save the answers to the opening questions and rebuild the document made from them. Part-answered
+    is fine to save; begin_map refuses until every question is answered or skipped."""
+    try:
+        saved = intake.validate(body)
+    except ValueError as exc:
+        raise MatterError(400, str(exc)) from None
+    with lock(mid):
+        _refuse_if_active(mid)
+        m = _load(mid)
+        if saved == (m.get("intake") or {}):
+            return m
+        folder = _folder(mid)
+        at = next((k for k, f in enumerate(m["files"]) if f.get("intake")), len(m["files"]))
+        old = m["files"][at] if at < len(m["files"]) else None
+        text = intake.document(saved)
+        data = text.encode("utf-8")
+        # Named from the matter too: a user's own upload with the same words must not share its files on disk.
+        sha = hashlib.sha256(b"intake\0" + data).hexdigest()
+        fid = f"f-{sha[:16]}"
+        m["intake"] = saved
+        m["updated_at"] = _now()
+        if (old or {}).get("sha256") != (sha if text else None):
+            if text:
+                for rel in (f"files/{fid}.txt", f"text/{fid}.txt"):
+                    path = _inside(folder, rel)
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    _write_text(path, text)
+                m["files"][at:at + 1] = [{"id": fid, "name": intake.FILE_NAME, "size_bytes": len(data), "sha256": sha,
+                                          "category": intake.CATEGORY, "ext": ".txt", "chars": len(text),
+                                          "added_at": m["updated_at"], "intake": True}]
+            else:
+                del m["files"][at]
+            _drop_review(mid, m)
+        _save(m)
+        if old and old["id"] not in {f["id"] for f in m["files"]}:
+            _inside(folder, f"files/{old['id']}.txt").unlink(missing_ok=True)
+            _inside(folder, f"text/{old['id']}.txt").unlink(missing_ok=True)
+        return m
+
+
 def remove_file(mid: str, fid: str) -> dict:
     if not isinstance(fid, str) or not FILE_ID.match(fid):
         raise MatterError(404, "not found")
@@ -808,6 +851,8 @@ def remove_file(mid: str, fid: str) -> dict:
         hit = next((f for f in m["files"] if f["id"] == fid), None)
         if hit is None:
             raise MatterError(404, "not found")
+        if hit.get("intake"):
+            raise MatterError(409, "this file is made from your answers; change or skip them instead")
         folder = _folder(mid)
         m["files"] = [f for f in m["files"] if f["id"] != fid]
         _drop_review(mid, m)
@@ -831,6 +876,8 @@ def set_file_redaction(mid: str, fid: str, skip) -> dict:
         hit = next((f for f in m["files"] if f["id"] == fid), None)
         if hit is None:
             raise MatterError(404, "not found")
+        if skip and hit.get("intake"):
+            raise MatterError(409, "your answers are always redacted")
         if bool(hit.get("skip_redaction")) == skip:
             return m                                    # no change: keep the review
         hit["skip_redaction"] = skip
@@ -1392,7 +1439,7 @@ def redaction_entities(m: dict) -> list[dict]:
 
 def _template_words() -> set[str]:
     """Words of the fixed, public parts of the prompt: never private, so never names."""
-    fixed = bm.build_slice_prompt(TITLE, "", []) + " " + " ".join(CATEGORIES) + " Document"
+    fixed = bm.build_matter_prompt(TITLE, "") + " " + " ".join(HEADER_CATEGORIES) + " Document"
     return {w.lower() for w in re.findall(r"[A-Za-z][A-Za-z'’-]+", fixed)}
 
 
@@ -1473,7 +1520,7 @@ def _as_is_warning(m: dict, name: str, body: str) -> str | None:
 def gate_frame(m: dict, prompt: str, title: str, headers: list[str], redacted_bodies: list[str]) -> list[str]:
     """Problems outside the documents: everything around them must be exactly the fixed template."""
     problems = []
-    if prompt != bm.build_slice_prompt(title, join_corpus(headers, redacted_bodies), []):
+    if prompt != bm.build_matter_prompt(title, join_corpus(headers, redacted_bodies)):
         problems.append("prompt does not match the prepared documents")
     if title != TITLE:
         problems.append("title is not the fixed template")
@@ -1483,7 +1530,7 @@ def gate_frame(m: dict, prompt: str, title: str, headers: list[str], redacted_bo
     private = _variants(m.get("name", "")) | _variants(m.get("matter_number", ""))
     for f in m["files"]:
         private |= _variants(Path(f["name"]).stem)
-    fixed_vocab = (" ".join(CATEGORIES) + " === document " + TITLE).lower()
+    fixed_vocab = (" ".join(HEADER_CATEGORIES) + " === document " + TITLE).lower()
     # A header that is wholly the template holds only a number and a fixed category, whatever a file is called.
     for h in [h for h in headers if not HEADER.fullmatch(h)] + [title]:
         low = h.lower()
@@ -1502,12 +1549,12 @@ def gate(m: dict, r: redact.Redactor, prompt: str, title: str, headers: list[str
     skipped = list(skipped) if skipped else [False] * len(redacted_bodies)
     problems = gate_frame(m, prompt, title, headers, redacted_bodies)
     kept = [h for h, s in zip(headers, skipped) if not s]
-    whole = r.check(bm.build_slice_prompt(
-        title, join_corpus(kept, [b for b, s in zip(redacted_bodies, skipped) if not s]), []))
+    whole = r.check(bm.build_matter_prompt(
+        title, join_corpus(kept, [b for b, s in zip(redacted_bodies, skipped) if not s])))
     if whole and title == TITLE and all(HEADER.fullmatch(h) for h in kept):
         # "Client" on the Redaction list also matches our own instructions. That text is fixed and private to
         # no one; the documents themselves are checked one by one below.
-        fixed = set(r.check(bm.build_slice_prompt(title, join_corpus(kept, [""] * len(kept)), [])))
+        fixed = set(r.check(bm.build_matter_prompt(title, join_corpus(kept, [""] * len(kept)))))
         whole = [p for p in whole if p not in fixed]
     problems += whole
     for b, s in zip(redacted_bodies, skipped):
@@ -1893,6 +1940,10 @@ def begin_map(mid: str, job_id: str) -> dict:
         _refuse_if_active(mid)
         if not m["files"]:
             raise MatterError(400, "add at least one case file before mapping")
+        left = intake.open_questions(m.get("intake"))
+        if left:
+            raise MatterError(409, f"answer or skip the questions about this matter first ({len(left)} left)",
+                              code="intake_open")
         if any(text_status(f) == "reading" for f in m["files"]):
             raise MatterError(409, "a file is still being read (OCR); wait for it to finish")
         if any(text_status(f) == "failed" for f in m["files"]):
@@ -1986,7 +2037,7 @@ def run_prepare(mid: str, emit: Callable[..., None], names_model_factory: Callab
             m, bodies, model, log=lambda s: emit("log", text=s), skipped=skipped, found_out=found,
             cache=cache, labelled=lambda: cache.save(mid), repaired_out=repaired)
         headers = headers_for(m["files"])
-        prompt = bm.build_slice_prompt(TITLE, join_corpus(headers, red_bodies), [])
+        prompt = bm.build_matter_prompt(TITLE, join_corpus(headers, red_bodies))
 
         problems, warnings = gate(m, r, prompt, TITLE, headers, red_bodies, skipped, exact=exact)
         items, more, messages = gate_documents(r, m["files"], bodies, red_bodies, spans, skipped, exact)
@@ -2382,7 +2433,7 @@ def reapply_review(mid: str, review_id, ops) -> tuple[dict, list[str]]:
         unkept = [t for t in unkept
                   if any(redact.kept_regex(t).search(b) for b, s in zip(red_bodies, skipped) if not s)]
         headers = headers_for(m["files"])
-        prompt = bm.build_slice_prompt(TITLE, join_corpus(headers, red_bodies), [])
+        prompt = bm.build_matter_prompt(TITLE, join_corpus(headers, red_bodies))
         problems, warnings = gate(m2, r, prompt, TITLE, headers, red_bodies, skipped, exact=exact)
         items, more, messages = gate_documents(r, m["files"], bodies, red_bodies, spans, skipped, exact)
         # A blocked review may be fixed one place at a time, so what is left is saved with it. A clean review

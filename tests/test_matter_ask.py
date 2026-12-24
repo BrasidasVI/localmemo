@@ -72,6 +72,10 @@ class Store(unittest.TestCase):
         self._old = matters.MATTERS_DIR
         matters.MATTERS_DIR = self.tmp / "matters"
         matters.ACTIVE.clear()
+        # The opening questions have their own tests (test_intake.py).
+        p = mock.patch.object(matters.intake, "open_questions", lambda saved: [])
+        p.start()
+        self.addCleanup(p.stop)
         server._matter_docs.clear()
 
     def tearDown(self):

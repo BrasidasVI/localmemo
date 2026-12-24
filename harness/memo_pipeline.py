@@ -33,6 +33,7 @@ sys.path.insert(0, str(HERE))
 
 import build_map as bm  # noqa: E402
 import chains  # noqa: E402
+import intake  # noqa: E402
 import run_branches as rb  # noqa: E402
 
 UNIT_CHARS = 9000            # law per form call (about 2,800 tokens): small enough to read every word
@@ -289,6 +290,13 @@ def in_statute(doc: rb.Doc, i: int) -> bool:
     return "§" in doc.nodes[i]["key"]
 
 
+def is_account(doc: rb.Doc, i: int) -> bool:
+    """Is this section part of the user's own answers (intake.py), not a document or a law?"""
+    d = (doc.nodes[i].get("ctx") or {}).get("doc")
+    root = doc.resolver.by_key.get(f"D{d}") if d else None
+    return root is not None and doc.text.startswith(f"=== Document {d} ({intake.CATEGORY}) ===", doc.nodes[root]["chars"][0])
+
+
 PAIRED_TERMS = 6
 PAIRED_MAX_HITS = 40         # a word used more often than this is too common to pair from
 
@@ -503,6 +511,7 @@ def build(model: rb.Model, doc: rb.Doc, question: str, max_read_chars: int = 150
     nodes = list(dict.fromkeys(doc.canonical(i) for i in order))
     chain = map_chain(doc, question, sel)
     chain["chains"] = chains.find(doc, question, sel)
+    chain["facts"] = chains.open_facts(doc, question)
     first = [x["node"] for x in chain["laws"] + chain["wide"] + chain["documents"]] + chain["nearby"]
     nodes = list(dict.fromkeys([doc.canonical(i) for i in first] + nodes))
     if getattr(doc, "ruleset", doc.id) == "contract" and len(doc.text) <= max_read_chars:
@@ -745,6 +754,7 @@ def render_body(doc: rb.Doc, state: dict) -> list[str]:
     if more:
         out += ["## Other sections marked relevant", "",
                 "The local model also marked these. Name one in a follow-up to get its text.", ""] + more + [""]
+    out += chains.render_facts(chain.get("facts") or [])
     if state.get("open_pointers"):
         out += ["## Open pointers (referred to but not retrieved)", ""]
         out += [f"- {p['pointer']} (from {p['from'].split('~')[0]})" for p in state["open_pointers"][:30]]

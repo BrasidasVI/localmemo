@@ -5,6 +5,7 @@
 //   #item=<run>/<model>/<id>&tab=<tab>&src=<key>         a past-research view
 //   #scope=demo                                          demo examples
 //   #scope=demo&item=...&tab=...&src=...                 a demo view
+//   #matter=<id>   #matter=<id>&overrides               a matter / its Override Explorer
 //   #settings&scope=demo                                 Settings, while in demo
 //
 // Parameters may come in any order. Hashes without `scope` are workspace hashes, as before.
@@ -26,6 +27,8 @@ export interface HashState {
   tab: string | null;
   src: string | null;
   matter?: string | null;
+  /** The matter's Override Explorer is open. */
+  overrides?: boolean;
 }
 
 function decode(s: string): string {
@@ -60,7 +63,7 @@ export function parseHash(rawHash: string): HashState {
 
   const matterParam = params.get("matter");
   if (matterParam && scope === "workspace") {
-    return { scope, mode: "replay", ...none, matter: decode(matterParam) };
+    return { scope, mode: "replay", ...none, matter: decode(matterParam), ...(flags.has("overrides") ? { overrides: true } : {}) };
   }
 
   const itemParam = params.get("item");
@@ -87,7 +90,9 @@ export function buildHash(state: HashState): string {
   const demo = state.scope === "demo";
   if (state.mode === "ask") return demo ? "#scope=demo" : "#ask";
   if (state.mode === "settings") return demo ? "#settings&scope=demo" : "#settings";
-  if (state.matter && !demo) return `#matter=${encodeURIComponent(state.matter)}`;
+  if (state.matter && !demo) {
+    return `#matter=${encodeURIComponent(state.matter)}${state.overrides ? "&overrides" : ""}`;
+  }
   if (!state.item) return demo ? "#scope=demo" : "";
   const { run, model, id } = state.item;
   let out = `#${demo ? "scope=demo&" : ""}item=${run}/${model}/${encodeURIComponent(id)}`;

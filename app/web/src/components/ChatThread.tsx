@@ -5,6 +5,7 @@ import {
   ChevronDownIcon,
   ChevronRightIcon,
   CopyIcon,
+  ScaleIcon,
   CornerDownRightIcon,
   CpuIcon,
   FileCheck2Icon,
@@ -48,6 +49,8 @@ interface ChatThreadProps {
   onOpenSource: (key: string) => void;
   onOpenMemo: () => void;
   onOpenEgress: () => void;
+  /** Opens the full list of overrides recorded for this document or matter. */
+  onOpenOverrides?: () => void;
   onNewResearch: () => void;
   /** Label for the bottom button: "New research", or "Demo examples" in demo scope. */
   newResearchLabel?: string;
@@ -134,6 +137,15 @@ function useFollowUp(item: ItemDetail | undefined, onRefresh?: () => void) {
   return { running, pending, lines, send };
 }
 
+function OverridesButton({ onClick }: { onClick: () => void }) {
+  return (
+    <Button type="button" variant="outline" size="sm" onClick={onClick} className="w-fit">
+      <ScaleIcon data-icon="inline-start" />
+      See all recorded overrides
+    </Button>
+  );
+}
+
 export function ChatThread({
   item,
   isLoading,
@@ -144,6 +156,7 @@ export function ChatThread({
   onOpenSource,
   onOpenMemo,
   onOpenEgress,
+  onOpenOverrides,
   onNewResearch,
   newResearchLabel = "New research",
   canFollowUp = false,
@@ -385,6 +398,7 @@ export function ChatThread({
                 </div>
               </div>
               <LegalMarkdown content={item.memo} doc={item.doc} onOpenSource={onOpenSource} />
+              {isChat && onOpenOverrides && <OverridesButton onClick={onOpenOverrides} />}
             </article>
           )}
 
@@ -413,6 +427,7 @@ export function ChatThread({
                         : formatModelName(item.model)}
                   </div>
                   <LegalMarkdown content={f.section_md} doc={item.doc} onOpenSource={onOpenSource} />
+                  {f.kind === "research" && onOpenOverrides && <OverridesButton onClick={onOpenOverrides} />}
                 </article>
               </React.Fragment>
             ))}

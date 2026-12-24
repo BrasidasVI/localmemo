@@ -254,7 +254,11 @@ def parse_slice_response(text: str) -> dict:
     entries = salvage_array(text, "entries")
     if not entries:
         raise ValueError("no entries list found")
-    return {"entries": entries, "groups": salvage_array(text, "groups"), "salvaged": True}
+    out = {"entries": entries, "groups": salvage_array(text, "groups"), "salvaged": True}
+    for key in ("chains", "open_facts", "unlinked_terms"):          # only a client matter's map has these
+        if found := salvage_array(text, key):
+            out[key] = found
+    return out
 
 
 def _walk_quotes(obj: Any):
@@ -346,6 +350,113 @@ Entry rules:
   whole document, including instances worded differently.
 
 Keep every quote short (under 30 words) and verbatim. Return only JSON.
+
+<document>
+{text}
+</document>
+"""
+
+
+def build_matter_prompt(title: str, text: str) -> str:
+    """Map a client matter in one request: whole chains from the matter's own terms to the law, beside the
+    entries the index and the Override Explorer read. The text is redacted before it gets here."""
+    return f"""You are mapping a legal matter made of several documents. ALL of them are below. Your map will be used by
+software that quotes the documents to a person who is not a lawyer, so what you miss, they will miss.
+
+Matter title: {title}
+
+Return ONLY a JSON object:
+{{
+  "entries": [
+    {{
+      "id": "e-017",
+      "topic": "short plain-English topic",
+      "keywords": ["plain-English search words", "synonyms", "the document's own terms"],
+      "rule": {{"ref": "section reference as written", "summary": "one or two sentences", "quote": "short verbatim quote"}},
+      "modifiers": [
+        {{"ref": "provision reference", "kind": "override", "effect": "one sentence", "silent": true, "quote": "short verbatim quote"}}
+      ],
+      "group": "optional group name"
+    }}
+  ],
+  "chains": [
+    {{
+      "topic": "short plain-English name of what is at stake",
+      "keywords": ["words a person would use to ask about it"],
+      "steps": [
+        {{"ref": "provision reference", "document": 1, "role": "term", "changes_step": null, "status": "signed",
+          "effect": "what this step says", "silent": false, "quote": "short verbatim quote"}},
+        {{"ref": "provision reference", "document": 2, "role": "change", "changes_step": 1, "status": "never signed",
+          "effect": "how it changes that step", "silent": true, "quote": "short verbatim quote"}},
+        {{"ref": "provision reference", "document": 3, "role": "law", "changes_step": 2, "status": "law",
+          "effect": "how the law limits that step", "silent": true, "quote": "short verbatim quote"}}
+      ]
+    }}
+  ],
+  "open_facts": [
+    {{"question": "a plain question the person could answer", "why": "what turns on the answer", "refs": ["provision reference"]}}
+  ],
+  "unlinked_terms": [
+    {{"ref": "provision reference", "quote": "short verbatim quote", "looked_for": "what was looked for and not found"}}
+  ],
+  "groups": [
+    {{"name": "group name", "description": "what the group is", "members": [
+      {{"ref": "provision reference", "part": "document", "quote": "short verbatim quote", "wording_note": "how this instance differs"}}
+    ]}}
+  ]
+}}
+
+Work in this order:
+1. Read the facts one side stated, if there is such a document, and every contract, letter and e-mail.
+2. List to yourself every important term in them: each payment, deadline, condition, release, waiver, assignment,
+   restriction, penalty and termination right, and what each side is doing or refusing to do.
+3. For each one, search the law and the other documents as the chain rules say, and write its chain.
+4. Then write the entries.
+
+Chain rules:
+- A chain follows ONE right, duty, payment or restriction from where it first appears to everything that decides
+  what it is worth now. Write the whole chain, however many steps it takes. Never stop at a pair when another
+  provision changes the result again.
+- For each important term, look through ALL the documents for:
+  (a) earlier or later documents that repeat, replace, narrow, add a condition to or contradict it, including
+      e-mails and letters where a person states a position on it;
+  (b) law that forbids, voids, limits or penalizes the term, or what a person is doing with it;
+  (c) law that defines the words the term or that law depends on, such as what counts as a payment of that kind;
+  (d) law that decides who is covered, who is excluded, and whether a person's status or location matters;
+  (e) rules about whether that law can be waived, or changed by private agreement;
+  (f) exceptions to any law already in the chain, and the deadlines and remedies that go with it.
+- role is one of: term, change, position (what a person says, not a rule), fact, law, definition, coverage,
+  no_waiver, exception, remedy.
+- changes_step is the number of the earlier step this one acts on. Two steps may act on the same step.
+- status says whether that document is in force: signed, never signed, draft, disputed, law, or unknown. Use
+  signed or never signed only when a document says so. An unsigned document still belongs in a chain when a person
+  relies on it or demands a signature.
+- Include provisions that hurt either side. Do not decide who is right, or whether a payment, person or event
+  falls within a law. When that is open, say in effect what it depends on, and add an open_facts question.
+- Put the same law in as many chains as it affects.
+- Never invent a link to fill a chain. If you found no law for an important term, list it in unlinked_terms.
+
+Open fact rules:
+- Ask for facts the documents do not settle and the law in a chain depends on, most important first. Ask about
+  signatures, dates, places, amounts, what a payment was for, and a person's status when a law turns on them.
+- One fact in each question, in words a person who is not a lawyer would understand. At most 12.
+
+Entry rules:
+- Prefer breadth: return many short entries rather than long prose. Every link in a chain must also appear in an
+  entry, as a modifier of the provision it changes.
+- topic is what a user would ask about. keywords should include synonyms and the document's own terms.
+- modifiers: capture EVERY provision elsewhere, in any document, that changes, limits, scopes, defines, delays or
+  overrides the rule. Set "silent": true when the rule's own text does not mention the modifier. kind must be one
+  of: override, exception, limit, scope, definition, phase_in, condition, extension, cross_reference.
+- If an entry belongs to a set of near-identical or parallel provisions repeated across the documents, set "group"
+  and list EVERY instance in groups, including instances worded differently.
+
+Quotes and removed names:
+- Every step, rule and modifier needs its own quote: under 30 words, verbatim, from that provision.
+- A word and a number in square brackets, like [NAME_1], stand for something that was removed. Copy them exactly. Never say or guess what
+  they stand for, even when the rest of the matter seems to make it obvious.
+
+Return only JSON.
 
 <document>
 {text}
