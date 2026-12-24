@@ -22,14 +22,16 @@ STYLES = {
 
 
 class Embedder:
-    def __init__(self, model: str, host: str = "http://127.0.0.1:11434"):
+    def __init__(self, model: str, host: str = "http://127.0.0.1:11434", cpu: bool = False):
         self.model, self.host = model, host.rstrip("/")
+        self.options = {"num_gpu": 0} if cpu else {}         # cpu: leave the graphics card to other work
         self.ask, self.tell = STYLES.get(model.split(":")[0], ("{q}", "{title}\n{text}"))
 
     def vectors(self, texts: list[str]) -> np.ndarray:
         rows = []
         for a in range(0, len(texts), BATCH):
-            body = json.dumps({"model": self.model, "input": texts[a:a + BATCH], "truncate": True}).encode()
+            body = json.dumps({"model": self.model, "input": texts[a:a + BATCH], "truncate": True,
+                               "options": self.options}).encode()
             req = urllib.request.Request(f"{self.host}/api/embed", body, {"Content-Type": "application/json"})
             with urllib.request.urlopen(req, timeout=600) as resp:
                 rows += json.load(resp)["embeddings"]
