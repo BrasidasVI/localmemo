@@ -56,7 +56,7 @@ class Answers(unittest.TestCase):
         matters.add_file(self.mid, "lease.txt", LEASE.encode(), None)
         m = matters.set_intake(self.mid, {"answers": {first: "Ann."}, "skipped": []})
         f = m["files"][-1]
-        self.assertEqual((f["name"], f["category"], f["intake"]), (intake.FILE_NAME, intake.CATEGORY, True))
+        self.assertEqual((f["name"], f["category"], f["intake"]), ("Lease dispute.txt", intake.CATEGORY, True))
         text = self.tmp / "matters" / self.mid / "text"
         self.assertIn("Ann.", (text / f"{f['id']}.txt").read_text())
         self.assertRegex(matters.headers_for(m["files"])[-1], matters.HEADER)
@@ -69,6 +69,56 @@ class Answers(unittest.TestCase):
         m3 = matters.set_intake(self.mid, {"answers": {}, "skipped": list(intake.IDS)})
         self.assertEqual([x["name"] for x in m3["files"]], ["lease.txt"])
         self.assertEqual(len(list(text.iterdir())), 1)
+
+    def ask(self, *facts):
+        """As run_send leaves a matter whose map raised these facts."""
+        matters._set(self.mid, map_status="mapped", map_questions=intake.from_map(
+            list(facts), matters.get(self.mid).get("intake")))
+        return [q["id"] for q in matters.get(self.mid)["map_questions"]]
+
+    def test_answers_to_the_maps_questions_join_the_file_and_are_not_asked_again(self):
+        matters.set_intake(self.mid, {"answers": {intake.IDS[0]: "Ann."}, "skipped": list(intake.IDS[1:])})
+        signed = {"question": "Was the lease signed?", "why": "It decides.", "options": ["Yes", "No", 3]}
+        ids = self.ask(signed, {"question": "When did Ann leave?"}, {"question": "  was the LEASE signed "}, "junk", {})
+        self.assertEqual(len(ids), 2)
+        self.assertEqual(matters.to_wire(matters.get(self.mid))["questions"][0]["options"], ["Yes", "No"])
+        for bad in ({"answers": {ids[0]: "No"}}, {"answers": {"q-x": "No"}, "skipped": ids}, []):
+            self.assertEqual(self.refusal(lambda: matters.answer_map_questions(self.mid, bad)).status, 400)
+        m = matters.answer_map_questions(self.mid, {"answers": {ids[0]: "No, never."}, "skipped": [ids[1]]})
+        self.assertEqual((m["map_status"], m["map_questions"], len(m["files"])), ("needs_remap", [], 1))
+        name, text = matters.answers_text(self.mid)
+        self.assertEqual(name, "Lease dispute.txt")
+        self.assertIn("9. Follow-up question\nWas the lease signed?\nNo, never.", text)
+        self.assertIn("10. Follow-up question\nWhen did Ann leave?\nNot answered.", text)
+        self.assertEqual(self.ask(signed), [])
+        m = matters.set_intake(self.mid, {"answers": {intake.IDS[0]: "Ann and Bo."}, "skipped": list(intake.IDS[1:])})
+        self.assertIn("No, never.", matters.answers_text(self.mid)[1])          # the form keeps the follow-ups
+        wire = matters.to_wire(m)["intake"]                                     # and can correct them
+        self.assertEqual((wire["questions"][-2]["id"], wire["answers"][ids[0]], wire["skipped"][-1]), (ids[0], "No, never.", ids[1]))
+        matters.set_intake(self.mid, {"answers": {**wire["answers"], ids[0]: "Yes, both."}, "skipped": wire["skipped"]})
+        self.assertIn("Was the lease signed?\nYes, both.", matters.answers_text(self.mid)[1])
+
+    def test_skipping_every_question_keeps_the_map(self):
+        matters.set_intake(self.mid, {"answers": {intake.IDS[0]: "Ann."}, "skipped": list(intake.IDS[1:])})
+        before = matters.get(self.mid)["files"]
+        ids = self.ask({"question": "When did Ann leave?"})
+        m = matters.answer_map_questions(self.mid, {"skipped": ids})
+        self.assertEqual((m["map_status"], m["files"], m["map_questions"]), ("mapped", before, []))
+        self.assertEqual(self.refusal(lambda: matters.answer_map_questions(self.mid, {})).status, 409)
+
+    def test_rename_pin_archive(self):
+        self.assertEqual(self.refusal(lambda: matters.answers_text(self.mid)).status, 404)
+        matters.set_intake(self.mid, {"answers": {intake.IDS[0]: "Ann."}, "skipped": []})
+        (self.tmp / "matters" / self.mid / "corpus.txt").write_text("x")
+        fid = matters.get(self.mid)["files"][0]["id"]
+        (self.tmp / "matters" / self.mid / "corpus.json").write_text(json.dumps({"files": [{"id": fid, "name": "old.txt"}]}))
+        matters._set(self.mid, map_status="mapped")
+        m = matters.update(self.mid, matters.from_wire({"name": "Ann v. Bo / 2026", "pinned": True, "archived": True}, partial=True))
+        self.assertEqual((m["files"][0]["name"], m["map_status"]), ("Ann v. Bo - 2026.txt", "mapped"))
+        self.assertEqual(matters.corpus_manifest(matters._folder(self.mid))["files"][0]["name"], "Ann v. Bo - 2026.txt")
+        wire = matters.to_wire(m)
+        self.assertEqual((wire["pinned"], wire["archived"]), (True, True))
+        self.assertEqual(self.refusal(lambda: matters.from_wire({"pinned": "yes"}, partial=True)).status, 400)
 
     def test_bad_answers_are_refused(self):
         for body in ([], {"answers": {"nope": "x"}}, {"answers": {intake.IDS[0]: 3}}, {"skipped": ["nope"]},

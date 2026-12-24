@@ -187,6 +187,23 @@ export interface Intake {
   skipped: string[];
   /** Ids neither answered nor skipped. */
   open: string[];
+  canExport: boolean;
+}
+
+/** A fact the last map needs and the documents do not settle. */
+export interface MapQuestion {
+  id: string;
+  question: string;
+  why: string;
+  options: string[];
+}
+
+/** Downloads the matter's answers as "<matter name>.txt". */
+export const exportAnswersUrl = (matterId: string) => `/api/matters/${encodeURIComponent(matterId)}/answers`;
+
+/** Pinned first; the order is otherwise the server's (newest first). */
+export function pinnedFirst(matters: Matter[]): Matter[] {
+  return [...matters].sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)));
 }
 
 export interface Matter {
@@ -219,6 +236,9 @@ export interface Matter {
   /** Text redacted exactly as it is written, wherever it occurs. */
   exactRedactions?: string[];
   intake?: Intake;
+  questions?: MapQuestion[];
+  pinned?: boolean;
+  archived?: boolean;
   files: CaseFileItem[];
   createdAt?: string;
   updatedAt: string;
@@ -561,7 +581,7 @@ export function useMattersStore(enabled = true) {
   const updateMatter = React.useCallback(
     async (
       matterId: string,
-      patch: Partial<Pick<Matter, "name" | "matterNumber" | "description" | "entities" | "neverRedact" | "exactRedactions">>
+      patch: Partial<Pick<Matter, "name" | "matterNumber" | "description" | "entities" | "neverRedact" | "exactRedactions" | "pinned" | "archived">>
     ) => {
       const out = await api<Matter>(
         `/api/matters/${encodeURIComponent(matterId)}`,
@@ -577,6 +597,17 @@ export function useMattersStore(enabled = true) {
     async (matterId: string, answers: Record<string, string>, skipped: string[]) => {
       await api<Matter>(`${mpath(matterId)}/intake`, jsonInit("POST", { answers, skipped }));
       await refresh();
+    },
+    [refresh]
+  );
+
+  const answerQuestions = React.useCallback(
+    async (matterId: string, answers: Record<string, string>, skipped: string[]) => {
+      try {
+        return await api<Matter>(`${mpath(matterId)}/questions`, jsonInit("POST", { answers, skipped }));
+      } finally {
+        await refresh();
+      }
     },
     [refresh]
   );
@@ -680,6 +711,7 @@ export function useMattersStore(enabled = true) {
     editReview,
     updateMatter,
     saveIntake,
+    answerQuestions,
     deleteMatter,
     remapMatter,
     approveMatter,

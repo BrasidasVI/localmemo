@@ -32,6 +32,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { MapQuestions } from "@/components/MapQuestions";
+import { DeleteMatterDialog } from "@/components/MatterActionDialogs";
 import { IntakeForm } from "@/components/IntakeForm";
 import { OcrFileStatus, OcrLinesDialog } from "@/components/OcrFileStatus";
 import { OverrideExplorer } from "@/components/OverrideExplorer";
@@ -40,6 +42,7 @@ import { formatNumber } from "@/lib/api";
 import {
   ACCEPTED_FILES,
   ENTITY_KINDS,
+  exportAnswersUrl,
   formatBytes,
   formatWhen,
   reportUploads,
@@ -63,6 +66,7 @@ interface MatterDetailViewProps {
   explorer: boolean;
   onExplorer: (open: boolean) => void;
   onSaveIntake: (matterId: string, answers: Record<string, string>, skipped: string[]) => Promise<void>;
+  onAnswerQuestions: (matterId: string, answers: Record<string, string>, skipped: string[]) => Promise<Matter>;
   progress?: MapProgress;
   onAddFiles: (matterId: string, files: File[]) => Promise<UploadResult[]>;
   onRemoveFile: (matterId: string, fileId: string) => Promise<void>;
@@ -90,6 +94,7 @@ export function MatterDetailView({
   explorer,
   onExplorer: setExplorer,
   onSaveIntake,
+  onAnswerQuestions,
   progress,
   onAddFiles,
   onRemoveFile,
@@ -169,6 +174,18 @@ export function MatterDetailView({
     }
   };
 
+  const handleAnswers = async (answers: Record<string, string>, skipped: string[]) => {
+    await onAnswerQuestions(matter.id, answers, skipped);
+    if (Object.keys(answers).length === 0) {
+      toast.success("Questions skipped. The current map is unchanged.");
+    } else if (mapBlocked) {
+      toast.info(`Answers added. ${mapBlocked}`);
+    } else {
+      toast.success("Answers added. Redacting them on this computer for your review…");
+      await handleRemap();
+    }
+  };
+
   const handleApprove = async (reviewId: string) => {
     if (approving) return;
     setApproving(true);
@@ -200,16 +217,6 @@ export function MatterDetailView({
     } catch (err) {
       toast.error(errorText(err, "Could not add the term."));
       throw err;
-    }
-  };
-
-  const handleDelete = async () => {
-    try {
-      await onDeleteMatter(matter.id);
-      setConfirmDelete(false);
-      toast.success(`Deleted "${matter.name}" and its local files.`);
-    } catch (err) {
-      toast.error(errorText(err, "Could not delete the matter."));
     }
   };
 
@@ -349,9 +356,18 @@ export function MatterDetailView({
           </div>
         </div>
 
+        {isPrivate && !mapping && (matter.questions?.length ?? 0) > 0 && (
+          <MapQuestions
+            key={matter.questions!.map((q) => q.id).join()}
+            questions={matter.questions!}
+            disabled={busy}
+            onSubmit={handleAnswers}
+          />
+        )}
+
         {isPrivate && (
           <IntakeForm
-            key={matter.id}
+            key={`${matter.id}:${matter.intake?.questions.length ?? 0}`}
             matter={matter}
             disabled={busy}
             onSave={(answers, skipped) => onSaveIntake(matter.id, answers, skipped)}
@@ -443,7 +459,12 @@ export function MatterDetailView({
                     </div>
                   </div>
                   {isPrivate && f.intake && (
-                    <span className="shrink-0 text-[11px] text-muted-foreground">Always redacted</span>
+                    <span className="flex shrink-0 items-center gap-2 text-[11px] text-muted-foreground">
+                      Always redacted
+                      <a href={exportAnswersUrl(matter.id)} className="text-foreground underline underline-offset-2">
+                        Export
+                      </a>
+                    </span>
                   )}
                   {isPrivate && !f.intake && (
                     <div className="flex shrink-0 items-center gap-1.5">
@@ -615,26 +636,11 @@ export function MatterDetailView({
         />
       )}
 
-      <Dialog open={confirmDelete} onOpenChange={setConfirmDelete}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Delete this matter?</DialogTitle>
-            <DialogDescription>
-              &ldquo;{matter.name}&rdquo;, its {matter.files.length} case file
-              {matter.files.length === 1 ? "" : "s"}, redaction table and map
-              will be removed from this machine. This cannot be undone.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button type="button" variant="ghost" onClick={() => setConfirmDelete(false)}>
-              Cancel
-            </Button>
-            <Button type="button" variant="destructive" onClick={handleDelete}>
-              Delete matter
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <DeleteMatterDialog
+        matter={confirmDelete ? matter : null}
+        onClose={() => setConfirmDelete(false)}
+        onDelete={onDeleteMatter}
+      />
     </div>
   );
 }

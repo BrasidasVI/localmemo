@@ -296,6 +296,11 @@ def from_wire(body: dict, partial: bool) -> dict:
         out["entities"] = validate_entities(body.get("entities"))
     if not partial or "neverRedact" in body:
         out["never_redact"] = validate_never_redact(body.get("neverRedact"))
+    for k in ("pinned", "archived"):
+        if k in body:
+            if not isinstance(body[k], bool):
+                raise MatterError(400, f"{k} must be true or false")
+            out[k] = body[k]
     if "exactRedactions" in body:
         out["exact_redactions"] = validate_exact(body.get("exactRedactions"))
     return out
@@ -322,7 +327,8 @@ def to_wire(m: dict) -> dict:
         "review": _review_summary(m["id"]),
         "hasMap": (_folder(m["id"]) / "map.json").is_file(),
         **dict(zip(("askable", "askableReason"), askable(m)[:2])),
-        "intake": intake.to_wire(m.get("intake")),
+        "pinned": bool(m.get("pinned")), "archived": bool(m.get("archived")),
+        "intake": intake.to_wire(m.get("intake")), "questions": m.get("map_questions") or [],
         "files": [{"id": f["id"], "name": f["name"], "sizeBytes": f["size_bytes"], "category": f["category"],
                    "ext": f["ext"], "chars": f["chars"], "addedAt": f["added_at"],
                    "skipRedaction": bool(f.get("skip_redaction")), "intake": bool(f.get("intake")),
@@ -486,11 +492,27 @@ def update(mid: str, fields: dict) -> dict:
                         or any(k in fields and fields[k] != (m.get(k) or [])
                                for k in ("never_redact", "exact_redactions")))
         m.update(fields)
+        if "name" in fields:
+            _rename_intake(mid, m)
         if changes_text:
             _drop_review(mid, m)
         m["updated_at"] = _now()
         _save(m)
         return m
+
+
+def _rename_intake(mid: str, m: dict) -> None:
+    """The file of answers is named after the matter, also in the record of what was mapped."""
+    f = next((f for f in m["files"] if f.get("intake")), None)
+    if f is None:
+        return
+    f["name"] = intake.file_name(m["name"])
+    folder = _folder(mid)
+    man = corpus_manifest(folder)
+    for x in (man or {}).get("files") or []:
+        if x.get("id") == f["id"] and x.get("name") != f["name"]:
+            x["name"] = f["name"]
+            _write_json(folder / "corpus.json", man)
 
 
 def delete(mid: str) -> None:
@@ -804,42 +826,79 @@ def add_file(mid: str, filename: str, data: bytes, category: str | None) -> tupl
 def set_intake(mid: str, body) -> dict:
     """Save the answers to the opening questions and rebuild the document made from them. Part-answered
     is fine to save; begin_map refuses until every question is answered or skipped."""
-    try:
-        saved = intake.validate(body)
-    except ValueError as exc:
-        raise MatterError(400, str(exc)) from None
     with lock(mid):
         _refuse_if_active(mid)
         m = _load(mid)
-        if saved == (m.get("intake") or {}):
+        old = m.get("intake") or {}
+        try:
+            saved = intake.validate(body, old.get("followups"))
+        except ValueError as exc:
+            raise MatterError(400, str(exc)) from None
+        if all(saved[k] == old.get(k) for k in saved):
             return m
-        folder = _folder(mid)
-        at = next((k for k, f in enumerate(m["files"]) if f.get("intake")), len(m["files"]))
-        old = m["files"][at] if at < len(m["files"]) else None
-        text = intake.document(saved)
-        data = text.encode("utf-8")
-        # Named from the matter too: a user's own upload with the same words must not share its files on disk.
-        sha = hashlib.sha256(b"intake\0" + data).hexdigest()
-        fid = f"f-{sha[:16]}"
-        m["intake"] = saved
-        m["updated_at"] = _now()
-        if (old or {}).get("sha256") != (sha if text else None):
-            if text:
-                for rel in (f"files/{fid}.txt", f"text/{fid}.txt"):
-                    path = _inside(folder, rel)
-                    path.parent.mkdir(parents=True, exist_ok=True)
-                    _write_text(path, text)
-                m["files"][at:at + 1] = [{"id": fid, "name": intake.FILE_NAME, "size_bytes": len(data), "sha256": sha,
-                                          "category": intake.CATEGORY, "ext": ".txt", "chars": len(text),
-                                          "added_at": m["updated_at"], "intake": True}]
-            else:
-                del m["files"][at]
-            _drop_review(mid, m)
+        return _write_intake(mid, m, {**old, **saved})
+
+
+def answer_map_questions(mid: str, body) -> dict:
+    """The user's replies to the questions the last map raised. Answers are added to the document of answers,
+    so the matter needs mapping again; skipping them all changes nothing that was mapped."""
+    with lock(mid):
+        _refuse_if_active(mid)
+        m = _load(mid)
+        if not m.get("map_questions"):
+            raise MatterError(409, "there are no questions to answer")
+        try:
+            replies = intake.reply(m["map_questions"], body)
+        except ValueError as exc:
+            raise MatterError(400, str(exc)) from None
+        old = m.get("intake") or {}
+        saved = {**old, "followups": (old.get("followups") or []) + replies}
+        m["map_questions"] = []
+        if any(q["answer"] for q in replies):
+            return _write_intake(mid, m, saved)
+        m["intake"], m["updated_at"] = saved, _now()
         _save(m)
-        if old and old["id"] not in {f["id"] for f in m["files"]}:
-            _inside(folder, f"files/{old['id']}.txt").unlink(missing_ok=True)
-            _inside(folder, f"text/{old['id']}.txt").unlink(missing_ok=True)
         return m
+
+
+def answers_text(mid: str) -> tuple[str, str]:
+    """(file name, text) of the user's answers, to export."""
+    m = _load(mid)
+    text = intake.document(m.get("intake") or {})
+    if not text:
+        raise MatterError(404, "no question has been answered yet")
+    return intake.file_name(m["name"]), text
+
+
+def _write_intake(mid: str, m: dict, saved: dict) -> dict:
+    """Store the answers and make the matter's file of them match. Caller holds the lock."""
+    folder = _folder(mid)
+    at = next((k for k, f in enumerate(m["files"]) if f.get("intake")), len(m["files"]))
+    old = m["files"][at] if at < len(m["files"]) else None
+    text = intake.document(saved)
+    data = text.encode("utf-8")
+    # Named from the matter too: a user's own upload with the same words must not share its files on disk.
+    sha = hashlib.sha256(b"intake\0" + data).hexdigest()
+    fid = f"f-{sha[:16]}"
+    m["intake"] = saved
+    m["updated_at"] = _now()
+    if (old or {}).get("sha256") != (sha if text else None):
+        if text:
+            for rel in (f"files/{fid}.txt", f"text/{fid}.txt"):
+                path = _inside(folder, rel)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                _write_text(path, text)
+            m["files"][at:at + 1] = [{"id": fid, "name": intake.file_name(m["name"]), "size_bytes": len(data),
+                                      "sha256": sha, "category": intake.CATEGORY, "ext": ".txt", "chars": len(text),
+                                      "added_at": m["updated_at"], "intake": True}]
+        else:
+            del m["files"][at]
+        _drop_review(mid, m)
+    _save(m)
+    if old and old["id"] not in {f["id"] for f in m["files"]}:
+        _inside(folder, f"files/{old['id']}.txt").unlink(missing_ok=True)
+        _inside(folder, f"text/{old['id']}.txt").unlink(missing_ok=True)
+    return m
 
 
 def remove_file(mid: str, fid: str) -> dict:
@@ -2187,7 +2246,8 @@ def run_send(mid: str, rev: dict, emit: Callable[..., None], client) -> None:
             _drop_review(mid, m)
             m.update(map_status="mapped", map_hash=rev["matter_hash"], mapped_at=_now(),
                      outbound_chars=len(prompt), estimated_tokens=rev["estimated_tokens"],
-                     input_tokens=_usage_input_tokens(usage), map_error=None)
+                     input_tokens=_usage_input_tokens(usage), map_error=None,
+                     map_questions=intake.from_map(restored.get("open_facts"), m.get("intake")))
             _save(m)
         emit("done", matter=mid, entries=entries, status=status, salvaged=bool(parsed.get("salvaged")),
              text=f"Mapped: {entries} entries, {index['stats']['link_edges']} cross-references indexed")

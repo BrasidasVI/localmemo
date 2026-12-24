@@ -394,7 +394,8 @@ Return ONLY a JSON object:
     }}
   ],
   "open_facts": [
-    {{"question": "a plain question the person could answer", "why": "what turns on the answer", "refs": ["provision reference"]}}
+    {{"question": "a plain question the person could answer", "why": "what turns on the answer",
+     "options": ["a likely answer", "another likely answer"], "refs": ["provision reference"]}}
   ],
   "unlinked_terms": [
     {{"ref": "provision reference", "quote": "short verbatim quote", "looked_for": "what was looked for and not found"}}
@@ -440,6 +441,9 @@ Open fact rules:
 - Ask for facts the documents do not settle and the law in a chain depends on, most important first. Ask about
   signatures, dates, places, amounts, what a payment was for, and a person's status when a law turns on them.
 - One fact in each question, in words a person who is not a lawyer would understand. At most 12.
+- options holds 2 to 4 short likely answers when the fact has them, such as yes, no or in part; otherwise leave it
+  empty. The person can always answer in their own words, so never hint at which answer helps them.
+- Never ask what the stated facts already answer, or a question they mark "Not answered".
 
 Entry rules:
 - Prefer breadth: return many short entries rather than long prose. Every link in a chain must also appear in an

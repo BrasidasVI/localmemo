@@ -13,6 +13,8 @@ import {
 } from "@/components/InspectorPanel";
 import { DemoBanner, LaunchScreen } from "@/components/LaunchScreen";
 import { MatterDetailView } from "@/components/MatterDetailView";
+import { DeleteMatterDialog, RenameMatterDialog } from "@/components/MatterActionDialogs";
+import type { MatterActions } from "@/components/MatterRow";
 import { MatterDialog } from "@/components/MatterDialog";
 import { SettingsView } from "@/components/SettingsView";
 import { Toaster } from "@/components/ui/sonner";
@@ -25,7 +27,7 @@ import {
   type HashState,
   type Scope,
 } from "@/lib/hash-route";
-import { reportUploads, useMattersStore, type Matter } from "@/lib/matters";
+import { pinnedFirst, reportUploads, useMattersStore, type Matter } from "@/lib/matters";
 import { matterHandle } from "@/lib/askTarget";
 import { useLocalSettings } from "@/lib/settings";
 import type { ReaderId, RunItemSummary } from "@/lib/types";
@@ -94,6 +96,7 @@ export function App() {
     editReview,
     updateMatter,
     saveIntake,
+    answerQuestions,
     deleteMatter,
     remapMatter,
     approveMatter,
@@ -482,6 +485,27 @@ export function App() {
     [runsQuery.data]
   );
 
+  const [renaming, setRenaming] = React.useState<Matter | null>(null);
+  const [deleting, setDeleting] = React.useState<Matter | null>(null);
+  const matterActions: MatterActions = {
+    onResearch: handleStartResearchInMatter,
+    onRename: setRenaming,
+    onDelete: setDeleting,
+    onOverrides: (m) => handleOverrides(m.id, true),
+    onPin: (m, pinned) => {
+      updateMatter(m.id, { pinned }).catch((e: Error) => toast.error(e.message));
+    },
+    onArchive: (m, archived) => {
+      updateMatter(m.id, { archived }).then(
+        () => {
+          if (archived) setComposerMatterId((cur) => (cur === m.id ? null : cur));
+          toast.success(archived ? `Archived "${m.name}". Nothing was deleted.` : `Restored "${m.name}".`);
+        },
+        (e: Error) => toast.error(e.message)
+      );
+    },
+  };
+
   const sampleItems = React.useMemo(() => allItems.slice(0, 3), [allItems]);
 
   const viewingMatter = React.useMemo(
@@ -576,6 +600,7 @@ export function App() {
             onNewResearch={handleNewResearch}
             onOpenNewMatter={() => handleOpenNewMatter()}
             onSelectMatter={handleSelectMatter}
+            matterActions={matterActions}
             onSelectItem={handleSelectItem}
             onCollapse={() => setSidebarOpen(false)}
           />
@@ -630,6 +655,7 @@ export function App() {
               explorer={Boolean(route.overrides)}
               onExplorer={(open) => handleOverrides(viewingMatter.id, open)}
               onSaveIntake={saveIntake}
+              onAnswerQuestions={answerQuestions}
               relatedItems={relatedMatterItems}
               progress={mapProgress[viewingMatter.id]}
               onAddFiles={addFiles}
@@ -673,7 +699,7 @@ export function App() {
             <AskChatView
               env={envQuery.data}
               localModel={settings.localModel}
-              clientMatters={clientMatters}
+              clientMatters={pinnedFirst(clientMatters.filter((m) => !m.archived))}
               publicAuthorities={publicAuthorities}
               selectedMatterId={composerMatterId}
               onSelectMatterId={setComposerMatterId}
@@ -702,6 +728,13 @@ export function App() {
             scope={scope}
           />
         )}
+
+        <RenameMatterDialog
+          matter={renaming}
+          onClose={() => setRenaming(null)}
+          onRename={(id, name) => updateMatter(id, { name })}
+        />
+        <DeleteMatterDialog matter={deleting} onClose={() => setDeleting(null)} onDelete={handleDeleteMatter} />
 
         {scope === "workspace" && (
           <MatterDialog
