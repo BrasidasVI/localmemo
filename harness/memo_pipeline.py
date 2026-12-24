@@ -32,6 +32,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import build_map as bm  # noqa: E402
+import chains  # noqa: E402
 import run_branches as rb  # noqa: E402
 
 UNIT_CHARS = 9000            # law per form call (about 2,800 tokens): small enough to read every word
@@ -316,7 +317,11 @@ def paired_terms(doc: rb.Doc, words: str) -> list[str]:
 
 
 def chain_seeds(doc: rb.Doc, question: str, sel: dict) -> list[dict]:
-    """The map entries to start from. Two votes: the question's own words, and the search terms and
+    return [x for _, x in scored_seeds(doc, question, sel)]
+
+
+def scored_seeds(doc: rb.Doc, question: str, sel: dict) -> list[tuple[float, dict]]:
+    """The map entries to start from, with their scores. Two votes: the question's own words, and the search terms and
     topics the local model proposed for it. Rare words count for more; the names of the matter's laws
     ("Labor Code") say nothing about which rule is meant, so they are left out."""
     located = [x for x in getattr(doc, "located", None) or [] if x["node"] is not None]
@@ -348,7 +353,7 @@ def chain_seeds(doc: rb.Doc, question: str, sel: dict) -> list[dict]:
         if score > 0:
             scored.append((-score, k, x))
     scored.sort(key=lambda s: s[:2])
-    return [x for _, _, x in scored[:CHAIN_SEEDS]]
+    return [(-s, x) for s, _, x in scored[:CHAIN_SEEDS]]
 
 
 def map_chain(doc: rb.Doc, question: str, sel: dict | None = None) -> dict:
@@ -497,6 +502,7 @@ def build(model: rb.Model, doc: rb.Doc, question: str, max_read_chars: int = 150
     order = [i for i, _, _ in conc] + [i for i, _, _ in queue]   # literal question wording first
     nodes = list(dict.fromkeys(doc.canonical(i) for i in order))
     chain = map_chain(doc, question, sel)
+    chain["chains"] = chains.find(doc, question, sel)
     first = [x["node"] for x in chain["laws"] + chain["wide"] + chain["documents"]] + chain["nearby"]
     nodes = list(dict.fromkeys([doc.canonical(i) for i in first] + nodes))
     if getattr(doc, "ruleset", doc.id) == "contract" and len(doc.text) <= max_read_chars:
@@ -620,11 +626,15 @@ def render_chain(doc: rb.Doc, chain: dict, forms: list[dict]) -> list[str]:
     def title(i: int) -> str:
         return topics.get(i) or doc.nodes[i].get("label", "")
 
-    if chain.get("laws"):
+    linked = chain.get("chains") or []
+    out += chains.render(doc, linked)
+    told = chains.laws_in(linked)
+    laws = [x for x in chain.get("laws") or [] if x["node"] not in told]
+    if laws:
         out += ["## Law that may override these terms (from the matter map)", "",
                 "Savant linked these sections to the clauses below when it mapped the matter. "
                 "Check that each one applies.", ""]
-        for x in sorted(chain["laws"], key=lambda x: (x["node"] not in yes, x["via"] is None)):
+        for x in sorted(laws, key=lambda x: (x["node"] not in yes, x["via"] is None)):
             i = x["node"]
             out += [f"### {title(i)}", "", section_line(doc, i), ""]
             if x["note"]:

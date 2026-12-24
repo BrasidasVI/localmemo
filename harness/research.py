@@ -13,13 +13,16 @@ import json
 import re
 import time
 
+import chains
 import memo_pipeline as mp
 import rank_sections as rs
 import route_by_type as rt
 import run_branches as rb
 
-SHOWN = 10                   # best matches quoted; the comparison with the model was scored at 10 and 20
-LISTED = 10                  # further matches named with their opening words
+CLOSE = 0.7                  # quoted: every section scoring at least this share of the question's best match
+FEWEST = 3                   # quoted even below that share
+MOST = 20                    # best matches the memo accounts for: quoted, or listed by name
+NAMED = 9                    # rank_sections adds 10 to a section the question names
 WHOLE_CHARS = 1800           # a section up to this long is quoted whole, else its best passage
 KINDS = {"yes_no": "yes-or-no question", "one_thing": "question with one answer", "explanation": "request to explain",
          "which_wins": "question about which one applies", "possibly_several": "question that may have several answers",
@@ -64,10 +67,13 @@ def quotes(doc, search: str) -> tuple[str, dict]:
     rows = ranker(doc).research(search)
     by_node = {r["node"]: r for r in rows}
     extra = " ".join(mp.paired_terms(doc, search)) if getattr(doc.resolver, "laws", None) else ""
-    chain = mp.map_chain(doc, search, {"search": [extra] if extra else []})
-    used: set[str] = set()
-    shown: list[int] = []
-    out: list[str] = []
+    sel = {"search": [extra] if extra else []}
+    chain = mp.map_chain(doc, search, sel)
+    linked = chains.find(doc, search, sel) if getattr(doc, "located", None) else []
+    told = chains.laws_in(linked)
+    used = {_base(doc, i) for i in told}
+    shown = [s["node"] for c in linked for s in c["steps"]]
+    out = chains.render(doc, linked)
 
     def quote(row: dict, notes: list[str], text: str) -> None:
         used.add(_base(doc, row["node"]))
@@ -77,39 +83,46 @@ def quotes(doc, search: str) -> tuple[str, dict]:
             out.extend([n, ""])
         out.extend([mp.quote_block(text), ""])
 
-    if chain["laws"]:
+    laws = [x for x in chain["laws"] if x["node"] not in told]
+    if laws:
         out += ["## Law that may override these terms (from the matter map)", "",
                 "Savant linked these sections to the clauses below when it mapped the matter. "
                 "Check that each one applies.", ""]
-        for x in chain["laws"]:
+        for x in laws:
             notes = [f"Map note: {x['note']}"] if x["note"] else []
             if x["via"] is not None:
                 notes.append(f"Linked from: {mp.section_line(doc, x['via'])}")
             quote(by_node[x["node"]], notes, mp._law_text(doc, x["node"], x["quote"]))
-    if chain["wide"]:
-        out += ["## Definitions and rules that go with that law", ""]
-        for x in chain["wide"]:
-            if _base(doc, x["node"]) not in used:
-                quote(by_node[x["node"]], [f"Defines: {', '.join(x['defines'])}"] if x["defines"] else [],
-                      _words(doc, by_node[x["node"]]))
-    # The clauses that led to the law come first, then everything else by score; parts of one section once.
-    vias = [x["via"] for x in chain["laws"] if x["via"] is not None]
+    wide = [x for x in chain["wide"] if _base(doc, x["node"]) not in used]
+    defines = [x for x in wide if x["defines"]]
+    if defines:
+        out += ["## Definitions of words that law uses", ""]
+        for x in defines:
+            quote(by_node[x["node"]], [f"Defines: {', '.join(x['defines'])}"], _words(doc, by_node[x["node"]]))
+    # Everything else by its own score; parts of one section once.
     rest, seen = [], set(used)
-    for r in [by_node[i] for i in vias if i in by_node] + rows:
+    for r in sorted(rows, key=lambda r: (-r["score"], r["node"])):
         if _base(doc, r["node"]) not in seen:
             seen.add(_base(doc, r["node"]))
             rest.append(r)
+    # A section the question names scores far above the rest, so it does not set the mark for them.
+    best = max((r["score"] for r in rest if r["score"] < NAMED), default=0)
+    close = [r for k, r in enumerate(rest[:MOST]) if k < FEWEST or r["score"] >= CLOSE * best]
     out += ["## Closest matches, best first", ""]
-    for r in rest[:SHOWN]:
+    for r in close:
         why = [w for w in r.get("why") or [] if not w.startswith("Savant's chain")]
         quote(r, [f"*Why it is here: {'; '.join(why)}*"] if why else [], _words(doc, r))
     if not rest:
         out += ["No section matches the words of this question.", ""]
-    if rest[SHOWN:]:
-        out += ["## More sections that may matter", "", "Name one in a follow-up to get its text.", ""]
-        for r in rest[SHOWN:SHOWN + LISTED]:
-            out.append(f"- {mp.section_line(doc, r['node'])}")
-        out.append("")
+    beside = [by_node[x["node"]] for x in wide if _base(doc, x["node"]) not in used]
+    if beside:
+        out += ["## Other rules in the same part of that law", "", "Name one in a follow-up to get its text.", ""]
+        out += [f"- {mp.section_line(doc, r['node'])}" for r in beside] + [""]
+        used |= {_base(doc, r["node"]) for r in beside}
+    more = [r for r in rest[:MOST] if _base(doc, r["node"]) not in used]
+    if more:
+        out += ["## Next closest sections, not quoted", "", "Name one in a follow-up to get its text.", ""]
+        out += [f"- {mp.section_line(doc, r['node'])}" for r in more] + [""]
     forms = [{"ref": doc.nodes[i]["key"], "node": i, "part": 0, "relevant": True, "findings": [], "items": [],
               "pointers": []} for i in dict.fromkeys(shown)]
     return "\n".join(out), {"listing": False, "forms": forms, "open_pointers": [], "sections_read": len(forms),

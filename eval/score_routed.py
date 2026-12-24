@@ -25,7 +25,7 @@ import compare_research as cr  # noqa: E402
 import memo_pipeline as mp  # noqa: E402
 import run_branches as rb  # noqa: E402
 
-LISTS = re.compile(r"\n#{2,3} (?:Sections read and judged|Open pointers|Other sections marked|More sections that may matter)"
+LISTS = re.compile(r"\n#{2,3} (?:Sections read and judged|Open pointers|Other sections marked|More sections that may matter|Other rules in the same part|Next closest sections)"
                    r".*?(?=\n#{2,3} |\Z)", re.S)
 
 

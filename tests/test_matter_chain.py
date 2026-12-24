@@ -13,9 +13,11 @@ sys.path.insert(0, str(ROOT / "harness"))
 sys.path.insert(0, str(ROOT / "tests"))
 
 import build_index as bi  # noqa: E402
+import chains  # noqa: E402
 import chat  # noqa: E402
 import matters  # noqa: E402
 import memo_pipeline as mp  # noqa: E402
+import research  # noqa: E402
 import run_branches as rb  # noqa: E402
 
 LEASE = """=== Document 1 (Contract / Agreement) ===
@@ -99,7 +101,7 @@ class Chain(unittest.TestCase):
         doc = make(LEASE + NUMBERED, entries("Example Housing Act 1994, section 3"))
         memo = mp.render(doc, self.Q, mp.build(model("no"), doc, self.Q))
         self.assertIn("> 3. A term that lets a landlord keep a deposit without proof of loss is of no effect.", memo)
-        self.assertIn("did not mark this one as relevant", memo)
+        self.assertLess(memo.index("## How the documents and the law connect"), memo.index("## Provisions found"))
 
     def test_search_terms_find_a_chain_the_question_does_not_name(self):
         doc = make(LEASE + NUMBERED, entries("Example Housing Act 1994, section 3"))
@@ -135,6 +137,60 @@ class Chain(unittest.TestCase):
         at = [memo.index(x) for x in ("### Lease.pdf", "#### Keeping the deposit", "**2. Deposit.", "> The landlord may")]
         self.assertEqual(at, sorted(at))
         self.assertIn("#### Keeping the deposit\n\n**2. Deposit.", memo)
+
+
+class WholeChains(unittest.TestCase):
+    """Offer term -> agreement clause -> another clause -> law, joined from the map's pairs."""
+    OFFER = "=== Document 1 (Contract / Agreement) ===\n1. Leaving bonus. If the tenant leaves early Homes will pay 500 pounds.\n"
+    DEED = ("=== Document 2 (Contract / Agreement) ===\n1. Payment. The landlord pays 500 pounds once the tenant signs this deed.\n"
+            "2. Release. The tenant gives up every claim to the deposit.\n3. Pets. No pets are allowed in the flat.\n")
+    LAW = NUMBERED.replace("Document 2", "Document 3") + "6. Section 3 does not apply to a holiday let.\n"
+    Q = "Must I sign the deed to get the leaving bonus?"
+
+    def build(self, extra=()):
+        def e(topic, ref, quote, *mods):
+            return {"topic": topic, "keywords": [], "rule": {"ref": ref, "summary": topic, "quote": quote}, "modifiers": [
+                {"ref": r, "quote": q, "effect": f, "kind": k, "silent": True} for r, q, f, k in mods]}
+        return make(self.OFFER + self.DEED + self.LAW, {"entries": [
+            e("Leaving bonus", "Document 1, clause 1", "If the tenant leaves early Homes, Ltd. will pay 500 pounds",
+              ("Document 2, clause 1", "once the tenant signs this deed", "Payment now needs a signature.", "override")),
+            e("Signing payment", "Document 2, clause 1", "The landlord pays 500 pounds once the tenant signs",
+              ("Document 2, clause 2", "gives up every claim to the deposit", "Signing releases the deposit.", "condition")),
+            e("Release", "Document 2, clause 2", "gives up every claim to the deposit",
+              ("Example Housing Act 1994, section 3", "keep a deposit without proof of loss is of no effect", "Void without proof.", "limit")),
+            *extra]})
+
+    def test_pairs_become_one_chain_in_order_with_quotes(self):
+        doc = self.build()
+        found = chains.find(doc, self.Q)
+        self.assertEqual([[doc.nodes[s["node"]]["key"] for s in c["steps"]] for c in found], [["D1:1", "D2:1", "D2:2", "D3:§3"]])
+        memo = "\n".join(chains.render(doc, found))
+        self.assertIn("### Leaving bonus → Signing payment → Release → ", memo)
+        at = [memo.index(x) for x in ("will pay 500 pounds", "once the tenant signs", "every claim to the deposit", "is of no effect")]
+        self.assertEqual(at, sorted(at))
+        self.assertIn("Map note (limit, on step 3; step 3 does not mention it): Void without proof.", memo)
+        self.assertNotIn("Homes, Ltd.", memo)                    # the text's words, not the restored name
+        text = mp.bm.normalize_text(doc.text)
+        for ln in memo.splitlines():
+            if ln.startswith("> "):
+                self.assertIn(mp.bm.normalize_text(ln[2:]), text)
+
+    def test_both_kinds_of_memo_show_it_and_quote_the_law_once(self):
+        doc = self.build()
+        for memo in (research.quotes(doc, self.Q)[0], mp.render(doc, self.Q, mp.build(model("no"), doc, self.Q))):
+            self.assertIn("## How the documents and the law connect", memo)
+            self.assertEqual(memo.count("> 3. A term that lets"), 1)
+            self.assertNotIn("## Law that may override", memo)
+
+    def test_the_laws_own_exception_is_shown(self):
+        doc = self.build([{"topic": "Void deposit terms", "keywords": [], "rule": {
+            "ref": "Example Housing Act 1994, section 3", "quote": "A term that lets a landlord keep a deposit"}, "modifiers": [
+            {"ref": "Example Housing Act 1994, section 3", "kind": "exception", "effect": "Needs proof of loss.",
+             "quote": "without proof of loss"}]}])
+        self.assertIn("Exception (map note): Needs proof of loss.", "\n".join(chains.render(doc, chains.find(doc, self.Q))))
+
+    def test_unrelated_question_has_no_chain(self):
+        self.assertEqual(chains.find(self.build(), "Are pets allowed?"), [])
 
 
 class DocumentsAsked(unittest.TestCase):

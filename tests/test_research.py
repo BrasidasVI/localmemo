@@ -7,6 +7,7 @@ import unittest
 
 from tests.test_matter_ask import CONTRACT, SIDE_LETTER, Store, chat, matters, mp, rb, server, text_quoting_chat_fn
 
+import research
 import route_by_type as rt
 
 
@@ -49,6 +50,20 @@ class Research(Store):
         self.assertTrue(quoted)
         for ln in quoted:
             self.assertIn(mp.bm.normalize_text(ln.strip("… ")), text)
+
+    def test_number_of_quotes_follows_the_scores(self):
+        class Fixed:
+            def __init__(self, scores): self.scores = scores
+            def research(self, q):
+                return [{"node": i, "score": s, "passage": self.at(i), "why": []} for i, s in enumerate(self.scores)]
+        Fixed.at = lambda _, i: tuple(self.doc.nodes[i]["chars"])
+        n = min(8, len({x["key"].split("~")[0] for x in self.doc.nodes}))
+        for scores, want in (([1.0] + [0.1] * (n - 1), 3), ([1.0, .9, .8, .75, .71] + [0.1] * (n - 5), 5),
+                             ([11.0, 1.0, .9, .8, .75] + [0.1] * (n - 5), 5)):
+            self.doc.ranker = Fixed(scores)
+            memo, state = research.quotes(self.doc, "zzz")
+            self.assertEqual(len(state["forms"]), want)
+            self.assertEqual(memo.split("## Next closest")[1].count("\n- "), n - want)
 
     def test_list_question_is_read_by_the_model(self):
         q = "List the supplier's duties."
