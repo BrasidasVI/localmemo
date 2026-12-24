@@ -165,7 +165,24 @@ class Line:
     score: float
     top: float
     bottom: float
-    segments: list = field(default_factory=list, repr=False)
+    segments: list = field(default_factory=list, repr=False)      # (x0, text, score, box), left to right
+
+    @property
+    def box(self) -> tuple[float, float, float, float] | None:
+        """(x0, y0, x1, y1) of the whole line on its page image."""
+        boxes = [s[3] for s in self.segments]
+        if not boxes:
+            return None
+        return (min(b[0] for b in boxes), min(b[1] for b in boxes),
+                max(b[2] for b in boxes), max(b[3] for b in boxes))
+
+    @property
+    def weakest(self) -> tuple[str, tuple] | None:
+        """(text, box) of the part OCR was least sure of, when the line was read in several parts."""
+        if len(self.segments) < 2:
+            return None
+        _, text, _, box = min(self.segments, key=lambda s: s[2])
+        return text, box
 
 
 def assemble_lines(segments: list[tuple[str, float, tuple[float, float, float, float]]]) -> list[Line]:
@@ -179,15 +196,15 @@ def assemble_lines(segments: list[tuple[str, float, tuple[float, float, float, f
         centre = (y0 + y1) / 2
         for line in reversed(lines[-3:]):
             if line.top <= centre <= line.bottom:
-                line.segments.append((x0, text, score))
+                line.segments.append((x0, text, score, (x0, y0, x1, y1)))
                 line.top, line.bottom = min(line.top, y0), max(line.bottom, y1)
                 break
         else:
-            lines.append(Line("", 0.0, y0, y1, [(x0, text, score)]))
+            lines.append(Line("", 0.0, y0, y1, [(x0, text, score, (x0, y0, x1, y1))]))
     for line in lines:
         line.segments.sort(key=lambda s: s[0])
-        line.text = " ".join(t for _, t, _ in line.segments)
-        line.score = min(s for _, _, s in line.segments)
+        line.text = " ".join(s[1] for s in line.segments)
+        line.score = min(s[2] for s in line.segments)
     return lines
 
 
@@ -209,6 +226,7 @@ def lines_to_text(lines: list[Line]) -> str:
 _engine = None
 _engine_lock = threading.Lock()      # building the engine
 _run_lock = threading.Lock()         # one OCR at a time, so the computer stays usable
+_pdf_lock = threading.Lock()         # PDFium is not thread-safe: every call into it holds this
 
 
 def _refuse_download(*args, **kwargs):
@@ -269,23 +287,26 @@ def ocr_image(image) -> list[Line]:
 def pdf_renderer(data: bytes, dpi: int = DPI) -> Iterator[Callable[[int], object]]:
     """render(index) -> the page as a BGR numpy array, at dpi, no side longer than MAX_SIDE."""
     import pypdfium2 as pdfium
-    pdf = pdfium.PdfDocument(data)
+    with _pdf_lock:
+        pdf = pdfium.PdfDocument(data)
     try:
         def render(index: int):
-            page = pdf[index]
-            try:
-                w, h = page.get_size()
-                scale = min(dpi / 72, MAX_SIDE / max(w, h, 1))
-                bitmap = page.render(scale=scale)       # BGR, as OpenCV and RapidOCR expect
+            with _pdf_lock:
+                page = pdf[index]
                 try:
-                    return bitmap.to_numpy().copy()
+                    w, h = page.get_size()
+                    scale = min(dpi / 72, MAX_SIDE / max(w, h, 1))
+                    bitmap = page.render(scale=scale)       # BGR, as OpenCV and RapidOCR expect
+                    try:
+                        return bitmap.to_numpy().copy()
+                    finally:
+                        bitmap.close()
                 finally:
-                    bitmap.close()
-            finally:
-                page.close()
+                    page.close()
         yield render
     finally:
-        pdf.close()
+        with _pdf_lock:
+            pdf.close()
 
 
 @contextlib.contextmanager
@@ -331,6 +352,41 @@ def image_frames(data: bytes) -> Iterator[object]:
             if n >= MAX_OCR_PAGES:
                 break
             yield _frame_to_bgr(frame.copy())
+
+
+def page_image(data: bytes, ext: str, index: int):
+    """One page of a PDF, or one frame of an image file, exactly as OCR saw it (so OCR's boxes fit it)."""
+    if ext in IMAGE_EXTENSIONS:
+        for n, frame in enumerate(image_frames(data)):
+            if n == index:
+                return frame
+        raise OCRError("This page could not be found.")
+    with pdf_renderer(data) as render:
+        return render(index)
+
+
+def snippet(image, box) -> bytes:
+    """A PNG of the part of a page image around box, with the box outlined. At least half the page wide,
+    so there is something recognisable around a short line."""
+    from PIL import Image, ImageDraw
+    import io
+    h, w = image.shape[:2]
+    x0, y0, x1, y1 = box
+    pad = max(2.0 * (y1 - y0), 0.05 * w)
+    half = max((x1 - x0) / 2 + pad, w / 4)
+    centre = min(max((x0 + x1) / 2, half), max(w - half, half))
+    left, right = max(0, int(centre - half)), min(w, int(centre + half))
+    top, bottom = max(0, int(y0 - pad)), min(h, int(y1 + pad))
+    im = Image.fromarray(image[top:bottom, left:right, ::-1].copy())
+    stroke = max(2, w // 500)
+    gap = 2 * stroke
+    ImageDraw.Draw(im).rectangle((max(0, x0 - left - gap), max(0, y0 - top - gap),
+                                  min(im.width - 1, x1 - left + gap), min(im.height - 1, y1 - top + gap)),
+                                 outline=(217, 70, 40), width=stroke)
+    im.thumbnail((1600, 1600))
+    buf = io.BytesIO()
+    im.save(buf, "PNG")
+    return buf.getvalue()
 
 
 # ---------------------------------------------------------------- self-test

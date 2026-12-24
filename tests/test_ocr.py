@@ -96,6 +96,9 @@ class AssembleTest(unittest.TestCase):
         lines = ocr.assemble_lines(segs)
         self.assertEqual([ln.text for ln in lines], ["Hello world", "Second line", "New paragraph"])
         self.assertEqual(lines[0].score, 0.95)              # a line scores as its weakest box
+        self.assertEqual(lines[0].box, (10, 10, 400, 32))
+        self.assertEqual(lines[0].weakest, ("Hello", (10, 12, 100, 32)))
+        self.assertIsNone(lines[1].weakest)                 # read in one part
         self.assertEqual(ocr.lines_to_text(lines), "Hello world\nSecond line\n\nNew paragraph")
 
     def test_empty(self):
@@ -197,6 +200,17 @@ class ImageTest(unittest.TestCase):
         Image.new("1", (13_000, 40), 1).save(buf, "PNG")
         frame, = ocr.image_frames(buf.getvalue())
         self.assertLessEqual(max(frame.shape[:2]), ocr.MAX_SIDE)
+
+    @unittest.skipUnless(importlib.util.find_spec("numpy"), "numpy is not installed")
+    def test_snippet_is_cut_around_the_box(self):
+        import numpy as np
+        from PIL import Image
+        page = np.full((3300, 2550, 3), 255, "uint8")
+        for box in ((1236, 1153, 1330, 1244), (0, 0, 40, 40), (2500, 3280, 2550, 3300), (10, 1500, 2540, 1550)):
+            im = Image.open(io.BytesIO(ocr.snippet(page, box)))
+            self.assertGreaterEqual(im.width, 1270, box)
+            self.assertLess(im.height, 600, box)
+            self.assertGreater(len(im.getcolors(1 << 20)), 1, box)      # the outline is drawn
 
     def test_unreadable_and_bombs(self):
         with self.assertRaises(ocr.OCRError):

@@ -100,7 +100,8 @@ Install: answer yes to the OCR question in `python3 install.py`, or click **Turn
 
 - `harness/ocr.py` decides which PDF pages need OCR (with `pypdf`), renders them at 300 DPI with pypdfium2 and reads them with RapidOCR (PP-OCRv6 models, which ship inside the `rapidocr` wheel). It never downloads anything. `harness/platforms.py` lists where OCR and dictation have builds.
 - Files are read one at a time by a background worker per matter (`harness/matters.py`). `POST /api/matters/<id>/files` answers 202 for a file being read; `GET /api/matters` shows progress (`textStatus`, `ocr`, `ocrActive`). A matter cannot be mapped or asked while a file is being read or has failed.
-- Afterwards the local model flags lines that look misread (flags only; the text is never changed). `GET /api/matters/<id>/files/<fid>/ocr` lists flagged lines, and `/raw` returns the original file.
+- Afterwards the local model flags lines that look misread (flags only; the text is never changed). `GET /api/matters/<id>/files/<fid>/ocr` lists flagged lines with the lines around them, and `/raw` returns the original file.
+- `GET .../ocr/<page>/<line>/image` is a picture of a flagged line on its page, with the unclear part outlined. `PATCH .../ocr/<page>/<line>` with `{"text"}` records the user's decision: the same text confirms the line, other text corrects it, `""` removes it. A correction rewrites that line of the stored text and marks the matter as needing a map. Files read before positions were stored have the page read again the first time its picture is shown.
 - Not offered on Windows on ARM (no `pyclipper` build).
 
 ## Dictation

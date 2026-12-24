@@ -282,6 +282,7 @@ def to_wire(m: dict) -> dict:
         "entities": m.get("entities", []), "neverRedact": m.get("never_redact") or [],
         "createdAt": m.get("created_at"), "updatedAt": m.get("updated_at"),
         "mapStatus": m.get("map_status", "pending"), "mapError": m.get("map_error"),
+        "mapProblems": _map_problems(m),
         "mappedAt": m.get("mapped_at"), "outboundChars": m.get("outbound_chars"),
         "estimatedTokens": _estimate(m), "inputTokens": m.get("input_tokens"),
         "activeJobId": ACTIVE.get(m["id"]),
@@ -298,6 +299,12 @@ def to_wire(m: dict) -> dict:
     }
 
 
+def _map_problems(m: dict) -> list[dict]:
+    """Where the leak check stopped the last redaction, while that is still the matter's error."""
+    p = m.get("map_problems") or {}
+    return p.get("items", []) if m.get("map_status") == "failed" and p.get("error") == m.get("map_error") else []
+
+
 def text_status(f: dict) -> str:
     """"ready", "reading" (OCR running or queued) or "failed". Files from before OCR existed are ready."""
     return f.get("text_status") or "ready"
@@ -309,6 +316,7 @@ def _ocr_wire(f: dict) -> dict | None:
         return None
     return {"pagesOcr": len(o.get("pages") or []), "pagesTotal": o.get("total"), "done": o.get("done", 0),
             "lowConfidence": o.get("low_confidence", 0), "flagged": o.get("flagged", 0),
+            "reviewed": o.get("reviewed", 0),
             "check": o.get("check"), "checkReason": o.get("check_reason")}
 
 
@@ -803,10 +811,16 @@ def set_file_redaction(mid: str, fid: str, skip) -> dict:
 #
 # matters/<id>/ocr/<file_id>.json:
 #   {"engine", "pages": [{"page_index", "method": "text"|"ocr",
-#                         "lines": [{"line_index", "text", "score", "flags": [...]}]}]}   (0-based)
+#                         "lines": [{"line_index", "text", "score", "flags": [...],
+#                                    "box", "weak": {"text", "box"},    where it is on the page image, in pixels
+#                                    "reviewed": true, "ocr_text"}]}]}   (0-based)
+# "box" is missing in files read before it was stored. "weak" is the least certain part of a line read in
+# several. "reviewed" is set once the user confirmed or corrected the line; "ocr_text" is then what OCR read,
+# when the user changed it ("text" is "" for a line the user removed).
 
 OCR_PAGE_READER: Callable | None = None       # tests: (data, ext, indices) -> iterator of (index, [ocr.Line])
 CHECK_CHUNK = 60
+MAX_OCR_LINE = 2000                           # characters in a line the user corrects
 CHECK_SYSTEM = ("You check text that OCR read from scanned pages. Almost every line is correct. Find words that "
                 'OCR misread: wrong letters or digits inside a word (for example "Supp1ier", "agreernent", "tbe", '
                 '"0ctober", "part!es"), or one word wrongly split ("pay ment"). Names, email and web addresses, '
@@ -975,6 +989,16 @@ def _fail_file(mid: str, lk, cancel, fid: str, message: str) -> None:
         _save(m)
 
 
+def _marks(ln) -> dict:
+    """Where an ocr.Line sits on its page image, for its row in ocr/<id>.json."""
+    out = {}
+    if ln.box:
+        out["box"] = [round(v) for v in ln.box]
+    if ln.weakest and ln.score < ocr.LOW_CONFIDENCE:
+        out["weak"] = {"text": ln.weakest[0], "box": [round(v) for v in ln.weakest[1]]}
+    return out
+
+
 def _ocr_one(mid: str, lk, cancel, f: dict) -> None:
     fid, ext = f["id"], f["ext"]
     plan = f.get("ocr") or {}
@@ -1006,7 +1030,7 @@ def _ocr_one(mid: str, lk, cancel, f: dict) -> None:
                     flags = ["low_confidence"] if ln.score < ocr.LOW_CONFIDENCE else []
                     low += bool(flags)
                     rows.append({"line_index": n, "text": ln.text, "score": round(float(ln.score), 4),
-                                 "flags": flags})
+                                 "flags": flags, **_marks(ln)})
                 pages.append({"page_index": i, "method": "ocr", "lines": rows})
             else:
                 parts.append(texts[i] if i < len(texts) else "")
@@ -1119,10 +1143,10 @@ def _check_one(mid: str, lk, cancel, f: dict) -> None:
         for p in sidecar.get("pages", []):
             for ln in p.get("lines", []):
                 key = (p["page_index"], ln["line_index"])
-                if key in flagged and "model_check" not in ln["flags"]:
+                if key in flagged and "model_check" not in ln["flags"] and not ln.get("reviewed"):
                     ln["flags"].append("model_check")
                     ln["suspect"] = flagged[key]
-                count += bool(ln["flags"])
+                count += bool(ln["flags"]) and not ln.get("reviewed")
         _write_inside(mid, "ocr", f"{fid}.json", json.dumps(sidecar, indent=1, ensure_ascii=False))
         o = _entry(m, fid)["ocr"]
         o.update({"check": "done", "flagged": count})
@@ -1137,13 +1161,144 @@ def ocr_lines(mid: str, fid: str) -> list[dict]:
     m = _load(mid)
     if _entry(m, fid) is None:
         raise MatterError(404, "not found")
+    out = []
+    for p in _sidecar_or_404(mid, fid).get("pages", []):
+        lines = p.get("lines", [])
+        for n, ln in enumerate(lines):
+            if not ln.get("flags"):
+                continue
+            row = {"page": p["page_index"] + 1, "line": ln["line_index"] + 1, "text": ln["text"],
+                   "score": ln["score"], "flags": ln["flags"], "reviewed": bool(ln.get("reviewed")),
+                   "before": next((x["text"] for x in reversed(lines[:n]) if x["text"]), None),
+                   "after": next((x["text"] for x in lines[n + 1:] if x["text"]), None)}
+            if ln.get("suspect"):
+                row["suspect"] = ln["suspect"]
+            if ln.get("weak"):
+                row["weak"] = ln["weak"]["text"]
+            if "ocr_text" in ln:
+                row["ocrText"] = ln["ocr_text"]
+            out.append(row)
+    return out
+
+
+def _sidecar_or_404(mid: str, fid: str) -> dict:
     try:
-        sidecar = _load_sidecar(mid, fid)
+        return _load_sidecar(mid, fid)
     except (OSError, ValueError):
         raise MatterError(404, "this file was not read with OCR") from None
-    return [{"page": p["page_index"] + 1, "line": ln["line_index"] + 1, "text": ln["text"],
-             "score": ln["score"], "flags": ln["flags"], **({"suspect": ln["suspect"]} if ln.get("suspect") else {})}
-            for p in sidecar.get("pages", []) for ln in p.get("lines", []) if ln.get("flags")]
+
+
+def _flagged_line(sidecar: dict, page: int, line: int) -> dict:
+    """The flagged line at a 1-based page and line."""
+    for p in sidecar.get("pages", []):
+        for ln in p.get("lines", []):
+            if (p["page_index"] + 1, ln["line_index"] + 1) == (page, line) and ln.get("flags"):
+                return ln
+    raise MatterError(404, "not found")
+
+
+_relocated: dict[tuple[str, int], list[dict]] = {}     # (file id, page index) -> _marks of each line
+_relocate_lock = threading.Lock()
+
+
+def _relocate(fid: str, image, index: int, line_index: int, text: str) -> dict:
+    """_marks of a line in a file read before positions were stored: read its page again, once."""
+    with _relocate_lock:                        # several pictures of one page are asked for at once
+        rows = _relocated.get((fid, index))
+        if rows is None:
+            rows = [{"text": ln.text, **_marks(ln)} for ln in ocr.ocr_image(image)]
+            _relocated[(fid, index)] = rows
+    row = rows[line_index] if line_index < len(rows) else {}
+    return row if row.get("text") == text else {}
+
+
+def ocr_line_image(mid: str, fid: str, page: int, line: int) -> bytes:
+    """A PNG of a flagged line on its page, with the part OCR was unsure of outlined."""
+    path, f = raw_file(mid, fid)
+    ln = _flagged_line(_sidecar_or_404(mid, fid), page, line)
+    try:
+        image = ocr.page_image(path.read_bytes(), f["ext"], page - 1)
+        marks = ln if ln.get("box") else _relocate(fid, image, page - 1, line - 1, ln.get("ocr_text", ln["text"]))
+        box = marks["weak"]["box"] if marks.get("weak") and "low_confidence" in ln["flags"] else marks.get("box")
+        if box is None:
+            raise MatterError(404, "this line could not be found on the page")
+        return ocr.snippet(image, box)
+    except (ocr.OCRError, ImportError) as exc:
+        raise MatterError(404, f"the page could not be shown: {exc}") from None
+
+
+def _replace_text_line(text: str, sidecar: dict, page_texts: list[str], page: int, line: int, new: str) -> str:
+    """The file's text with one OCR line replaced ("" removes it; a removed line can be put back).
+
+    The text is every page's lines in order, cleaned up in ways that only touch blank lines and line ends. So
+    a line is found by counting the lines with text before it, never by searching for what it says."""
+    rows = text.split("\n")
+    filled = [i for i, r in enumerate(rows) if r.strip()]
+    before, old, total = None, "", 0
+    for p in sidecar["pages"]:
+        if p["method"] == "ocr":
+            for ln in p["lines"]:
+                if (p["page_index"] + 1, ln["line_index"] + 1) == (page, line):
+                    before, old = total, ln["text"]
+                total += bool(ln["text"])
+        else:
+            i = p["page_index"]
+            layer = _normalise_text(page_texts[i]) if i < len(page_texts) else ""
+            total += sum(1 for r in layer.split("\n") if r.strip())
+    if before is None or total != len(filled) or (old and rows[filled[before]].strip() != old):
+        raise MatterError(409, "This line could not be found in the file's text. Remove the file and add it again.")
+    if old:
+        rows[filled[before]:filled[before] + 1] = [new] if new else []
+    elif new:
+        rows.insert(filled[before] if before < len(filled) else len(rows), new)
+    return _normalise_text("\n".join(rows))
+
+
+def review_ocr_line(mid: str, fid: str, page: int, line: int, text) -> dict:
+    """The user checked a flagged line: text as it is confirms it, other text corrects it, "" removes it.
+    A correction changes the file's text, so the matter needs mapping again."""
+    if not isinstance(fid, str) or not FILE_ID.match(fid):
+        raise MatterError(404, "not found")
+    if not isinstance(text, str):
+        raise MatterError(400, "text must be a string")
+    text = " ".join(text.replace("\x00", "").split())
+    if len(text) > MAX_OCR_LINE:
+        raise MatterError(400, f"a line can have at most {MAX_OCR_LINE} characters")
+    with lock(mid):
+        m = _load(mid)
+        f = _entry(m, fid)
+        if f is None or text_status(f) != "ready":
+            raise MatterError(404, "not found")
+        sidecar = _sidecar_or_404(mid, fid)
+        ln = _flagged_line(sidecar, page, line)
+        changed = text != ln["text"]
+        if changed:
+            _refuse_if_active(mid)              # confirming changes no text, so it is always allowed
+            folder = _folder(mid)
+            page_texts = []
+            if any(p["method"] != "ocr" for p in sidecar["pages"]):
+                page_texts = _pdf_pages(_inside(folder, f"files/{fid}{f['ext']}").read_bytes())[0]
+            full = _replace_text_line(_inside(folder, f"text/{fid}.txt").read_text(encoding="utf-8"),
+                                      sidecar, page_texts, page, line, text)
+            if not full:
+                raise MatterError(400, "This is the only text in the file. Remove the file instead.")
+            full += "\n"
+            original = ln.pop("ocr_text", ln["text"])
+            if text != original:
+                ln["ocr_text"] = original
+            ln["text"] = text
+            _write_inside(mid, "text", f"{fid}.txt", full)
+            f["chars"] = len(full)
+            f["text_sha256"] = hashlib.sha256(full.encode("utf-8")).hexdigest()
+            _drop_review(mid, m)
+            m["updated_at"] = _now()
+        ln["reviewed"] = True
+        _write_inside(mid, "ocr", f"{fid}.json", json.dumps(sidecar, indent=1, ensure_ascii=False))
+        flagged = [x for p in sidecar["pages"] for x in p["lines"] if x.get("flags")]
+        done = sum(1 for x in flagged if x.get("reviewed"))
+        f["ocr"].update({"flagged": len(flagged) - done, "reviewed": done})
+        _save(m)
+        return m
 
 
 RAW_TYPES = {".pdf": "application/pdf", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
@@ -1178,6 +1333,9 @@ def matter_hash(m: dict, names_model: str) -> str:
     never = sorted({_norm_term(t) for t in (m.get("never_redact") or [])})
     if never:
         body["never"] = never
+    edited = {f["id"]: f["text_sha256"] for f in m["files"] if f.get("text_sha256")}    # corrected OCR text
+    if edited:
+        body["edited"] = edited
     canon = json.dumps(body, sort_keys=True)
     return hashlib.sha256(canon.encode("utf-8")).hexdigest()
 
@@ -1308,6 +1466,75 @@ def gate(m: dict, r: redact.Redactor, prompt: str, title: str, headers: list[str
         if skip and (w := _as_is_warning(m, f["name"], body)):
             warnings.append(w)
     return problems, warnings
+
+
+class LeakBlocked(RuntimeError):
+    """The leak check refused the text. `items` say where, for the user (they hold private text)."""
+
+    def __init__(self, message: str, items: list[dict]):
+        super().__init__(message)
+        self.items = items
+
+
+MAX_LEAK_ITEMS = 50
+
+
+def _leak_reason(problem: str) -> str:
+    if problem.startswith("original value still present"):
+        return "This was redacted elsewhere, but is still readable here."
+    if problem.startswith("part of an email or web address"):
+        return "Only part of an email or web address was redacted; the rest is still readable."
+    kind = problem.split(" ")[0].lower()
+    return f"This still looks like {'an' if kind[0] in 'aeiou' else 'a'} {kind} after redaction." \
+        if "pattern still matches" in problem else problem
+
+
+def leak_items(r: redact.Redactor, files: list[dict], bodies: list[str], red_bodies: list[str],
+               spans: list[list], skipped: list[bool]) -> list[dict]:
+    """Every place the leak check objects to, file by file: the original line, the same line as it would
+    have been sent, why, and the whole word in the original to add to the Redaction list."""
+    items = []
+    for f, body, red, sp, skip in zip(files, bodies, red_bodies, spans, skipped):
+        if skip:
+            continue
+        for problem, where in r.leaks(red):
+            item = {"fileId": f["id"], "file": f["name"], "reason": _leak_reason(problem)}
+            if where:
+                start, end = _original_range(sp, *where)
+                item["line"] = body.count("\n", 0, start) + 1
+                item["original"] = _line_at(body, start)
+                item["redacted"] = _line_at(red, where[0])
+                while start > 0 and not body[start - 1].isspace():
+                    start -= 1
+                while end < len(body) and not body[end].isspace():
+                    end += 1
+                term = " ".join(body[start:end].split()).strip(".,;:!?()[]<>{}\"'“”‘’")
+                if 2 <= len(term) <= 200:
+                    item["term"] = term
+            if item not in items:
+                items.append(item)
+    return items[:MAX_LEAK_ITEMS]
+
+
+def _original_range(spans: list, start: int, end: int) -> tuple[int, int]:
+    """A range of the redacted text as a range of the original, taking in every placeholder it touches."""
+    a, b, shift = None, None, 0                  # shift: original position minus redacted position
+    for o0, o1, r0, r1, _ in spans:
+        if a is None and start < r1:
+            a = o0 if start >= r0 else start + shift
+        if b is None and end <= r1:
+            b = o1 if end > r0 else end + shift
+        shift = o1 - r1
+    return (start + shift if a is None else a), (end + shift if b is None else b)
+
+
+def _line_at(text: str, pos: int, width: int = 240) -> str:
+    """The line at pos, cut to about width characters around it."""
+    a = text.rfind("\n", 0, pos) + 1
+    b = text.find("\n", pos)
+    b = len(text) if b < 0 else b
+    lo, hi = max(a, pos - width // 2), min(b, pos + width // 2)
+    return ("…" if lo > a else "") + text[lo:hi].strip() + ("…" if hi < b else "")
 
 
 def restore_tree(obj, r: redact.Redactor):
@@ -1581,8 +1808,9 @@ def run_prepare(mid: str, emit: Callable[..., None], names_model_factory: Callab
                 k = p.split(":")[0]
                 kinds[k] = kinds.get(k, 0) + 1
             summary = "; ".join(f"{v} × {k}" for k, v in kinds.items())
-            raise RuntimeError(f"Blocked before sending: the leak check found {len(problems)} problem(s) "
-                               f"({summary}). Nothing was sent.")
+            raise LeakBlocked(f"Blocked before sending: the leak check found {len(problems)} problem(s) "
+                              f"({summary}). Nothing was sent.",
+                              leak_items(r, m["files"], bodies, red_bodies, spans, skipped))
         est = math.ceil(len(prompt) / CHARS_PER_TOKEN)
         if est > MAX_PROMPT_TOKENS:
             raise RuntimeError(f"The redacted matter is about {est:,} tokens; the limit is "
@@ -1610,6 +1838,7 @@ def run_prepare(mid: str, emit: Callable[..., None], names_model_factory: Callab
                 m = _load(mid)
                 _drop_review(mid, m)
                 m["map_status"], m["map_error"] = "failed", msg
+                m["map_problems"] = {"error": msg, "items": getattr(exc, "items", [])}
                 _save(m)
         except Exception:  # noqa: BLE001 - the matter may have vanished
             pass

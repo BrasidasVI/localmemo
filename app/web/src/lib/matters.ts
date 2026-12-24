@@ -45,8 +45,10 @@ export interface FileOcr {
   pagesTotal: number | null;
   done: number;
   lowConfidence: number;
-  /** Lines to check: low confidence, or flagged by the local model. */
+  /** Lines still to check: low confidence, or flagged by the local model. */
   flagged: number;
+  /** Flagged lines the user has confirmed or corrected. */
+  reviewed?: number;
   check: "pending" | "done" | "skipped" | null;
   checkReason?: string | null;
 }
@@ -132,6 +134,20 @@ export interface ReviewSearch {
   partialWord: boolean;
 }
 
+/** One place where the leak check stopped a redaction. */
+export interface MapProblem {
+  fileId: string;
+  file: string;
+  reason: string;
+  /** Line number in the file's extracted text. */
+  line?: number;
+  original?: string;
+  /** The same line as it would have been sent. */
+  redacted?: string;
+  /** The whole word in the original: adding it to the Redaction list redacts it. */
+  term?: string;
+}
+
 export interface Matter {
   id: string;
   name: string;
@@ -142,6 +158,7 @@ export interface Matter {
   description: string;
   mapStatus: MapStatus;
   mapError?: string | null;
+  mapProblems?: MapProblem[];
   mappedAt?: string | null;
   estimatedTokens?: number;
   outboundChars?: number | null;

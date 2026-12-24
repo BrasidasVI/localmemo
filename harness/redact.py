@@ -63,6 +63,10 @@ PATTERNS: list[tuple[str, re.Pattern]] = [
 ]
 
 
+# A web address written without "www." whose site name was redacted ("Visit Docusign.com"): the parts
+# around the name. See Redactor._join_domains.
+_DOMAIN_HEAD = re.compile(r"(?<![\w@.-])(?:\w+[.-])+\Z")
+_DOMAIN_TAIL = re.compile(r"\.(?:com|net|org|gov)\b(?:\.[a-z]{2}\b)?(?:/[^\s<>()\"']*)?")
 PLACEHOLDER = re.compile(r"\[([A-Z][A-Z_]*?)_(\d+)\]")
 
 ANY_CASE = "any_case"          # matter-list names and people: every occurrence, in any case
@@ -375,6 +379,7 @@ class Redactor:
         for kind, pat in PATTERNS:
             apply(pat.finditer, lambda m, kind=kind: self._placeholder(kind, " ".join(m.group(0).split())))
 
+        segs = self._join_domains(segs)
         parts, spans, red_pos = [], [], 0
         for seg, ph, start in segs:
             if ph is None:
@@ -385,6 +390,27 @@ class Redactor:
                 spans.append((start, start + len(seg), red_pos, red_pos + len(ph), ph))
                 red_pos += len(ph)
         return "".join(parts), spans
+
+    def _join_domains(self, segs: list[tuple[str, str | None, int]]) -> list[tuple[str, str | None, int]]:
+        """Give a web address whose site name was redacted one URL placeholder for all of it, instead of
+        leaving "[PARTY_1].com"."""
+        out: list[tuple[str, str | None, int]] = []
+        for seg, ph, start in segs:
+            tail = _DOMAIN_TAIL.match(seg) if ph is None and out and out[-1][1] is not None else None
+            if tail is None:
+                out.append((seg, ph, start))
+                continue
+            name, _, at = out.pop()
+            if out and out[-1][1] is None and (head := _DOMAIN_HEAD.search(out[-1][0])):
+                before, _, before_at = out.pop()
+                if head.start():
+                    out.append((before[:head.start()], None, before_at))
+                name, at = head.group(0) + name, before_at + head.start()
+            address = name + tail.group(0)
+            out.append((address, self._placeholder("URL", " ".join(address.split())), at))
+            if tail.end() < len(seg):
+                out.append((seg[tail.end():], None, start + tail.end()))
+        return out
 
     @classmethod
     def from_saved(cls, table: dict, names: list) -> "Redactor":
@@ -412,23 +438,36 @@ class Redactor:
         """Problems that must block sending: original values still present, or pattern matches left.
         Names are looked for exactly as redaction looks for them (name_matches), in the text as sent
         and in its composed (NFC) form, with placeholders blanked out first."""
-        problems = []
-        texts = [PLACEHOLDER.sub("\x00", t) for t in dict.fromkeys(
+        return [problem for problem, _ in self.leaks(outgoing)]
+
+    def leaks(self, outgoing: str) -> list[tuple[str, tuple[int, int] | None]]:
+        """check()'s problems, each with where it (first) is in the text: (start, end), or None when it
+        is only found in the composed form."""
+        problems: list[tuple[str, tuple[int, int] | None]] = []
+        texts = [PLACEHOLDER.sub(lambda m: "\x00" * len(m.group(0)), t) for t in dict.fromkeys(
             [outgoing, unicodedata.normalize("NFC", outgoing)])]
+
+        def first(find) -> list:
+            """[where] for the first match in either form of the text, or []."""
+            for n, t in enumerate(texts):
+                if (m := find(t)) is not None:
+                    return [(m.start(), m.end()) if n == 0 else None]
+            return []
+
         for entry in self.names:
-            if any(next(name_matches(t, entry[0], _mode(entry)), None) for t in texts):
-                problems.append(f"original value still present: {entry[0]!r}")
+            for where in first(lambda t, e=entry: next(iter(name_matches(t, e[0], _mode(e))), None)):
+                problems.append((f"original value still present: {entry[0]!r}", where))
         pattern_kinds = {k for k, _ in PATTERNS}
         for ph, value in self.table.items():                # names are covered above, with their mode
             m = PLACEHOLDER.fullmatch(ph)
-            if m and m.group(1) in pattern_kinds and len(value) >= 4 \
-                    and any(name_regex(value).search(t) for t in texts):
-                problems.append(f"original value still present: {value!r}")
+            if m and m.group(1) in pattern_kinds and len(value) >= 4:
+                for where in first(name_regex(value).search):
+                    problems.append((f"original value still present: {value!r}", where))
         for kind, pat in PATTERNS:
             for m in pat.finditer(outgoing):
-                problems.append(f"{kind} pattern still matches: {m.group(0)!r}")
+                problems.append((f"{kind} pattern still matches: {m.group(0)!r}", m.span()))
         for m in re.finditer(r"[\w.+-]+@\[|\]\.(?:com|net|org|gov)\b|@[\w-]+\.", outgoing):
-            problems.append(f"part of an email or web address left: {m.group(0)!r}")
+            problems.append((f"part of an email or web address left: {m.group(0)!r}", m.span()))
         return problems
 
 

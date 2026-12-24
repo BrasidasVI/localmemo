@@ -95,5 +95,34 @@ class ModelIdentifiersTest(unittest.TestCase):
         self.assertTrue(any("Priya Raman" in p for p in r.check("Call Priya Raman.")))
 
 
+class BareDomainTest(unittest.TestCase):
+    """A web address without "www." whose site name is a redacted name: one placeholder for all of it."""
+
+    def test_whole_address_is_replaced(self):
+        for text, address in (("Visit Docusign.com, click", "Docusign.com"),
+                              ("See eu.docusign.com/a/b now", "eu.docusign.com/a/b"),
+                              ("At my-Docusign.com.au.", "my-Docusign.com.au"),
+                              ("Docusign.com", "Docusign.com")):
+            r = redact.Redactor()
+            r.add_names([("Docusign", "PERSON")])
+            out, spans = r.redact_spans(text)
+            self.assertEqual(out, text.replace(address, "[URL_1]"))
+            self.assertEqual((r.check(out), r.restore(out)), ([], text))
+            (a, b, c, d, ph), = spans
+            self.assertEqual((text[a:b], out[c:d]), (address, ph))
+
+    def test_name_of_several_words_and_other_uses(self):
+        r = redact.Redactor()
+        r.add_names([("Acme Robotics", "PARTY")])
+        out = r.redact("Acme Robotics.com is run by Acme Robotics. Communications go there.")
+        self.assertEqual(out, "[URL_1] is run by [PARTY_1]. Communications go there.")
+        self.assertEqual(r.check(out), [])
+
+    def test_long_rules_are_not_slow(self):
+        r = redact.Redactor()
+        r.add_names([("Docusign", "PARTY")])
+        self.assertEqual(r.redact("a-" * 20000 + "- Docusign.com"), "a-" * 20000 + "- [URL_1]")
+
+
 if __name__ == "__main__":
     unittest.main()

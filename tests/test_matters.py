@@ -370,6 +370,24 @@ class PipelineTest(Base):
         self.assertEqual(m["map_status"], "failed")
         self.assertFalse((matters.MATTERS_DIR / self.mid / "redacted" / "prompt.txt").exists())
 
+    def test_a_block_says_where_and_what_to_add(self):
+        self.add("ok.txt", "Nothing here.\n")
+        # an address ending the redactor does not join: only the check knows it
+        self.add("mail.txt", "Dear [x] Harriet Quill,\nWrite to kay@Orlanda today.\n")
+        names = FakeNames({"Harriet Quill": "PERSON", "Orlanda": "ORGANISATION"})
+        client = FakeSavant(ANSWER)
+        ev = self.run_job(self.mid, client, names)
+        self.assertEqual((ev[-1]["kind"], client.prompts), ("error", []))
+        self.assertNotIn("Orlanda", ev[-1]["text"])
+        item, = matters.to_wire(matters.get(self.mid))["mapProblems"]
+        self.assertEqual((item["file"], item["line"], item["original"], item["term"]),
+                         ("mail.txt", 2, "Write to kay@Orlanda today.", "kay@Orlanda"))
+        self.assertRegex(item["redacted"], r"^Write to kay@\[PARTY_\d\] today\.$")
+        # the suggested fix works, and the old problem is no longer shown
+        matters.update(self.mid, {"entities": [{"name": item["term"], "kind": "OTHER", "aliases": []}]})
+        self.assertEqual(self.run_job(self.mid, client, names, approve=False)[-1]["kind"], "review_ready")
+        self.assertEqual(matters.to_wire(matters.get(self.mid))["mapProblems"], [])
+
     def test_name_model_unavailable_fails_closed(self):
         self.add("a.txt", CONTRACT)
         client = FakeSavant(ANSWER)

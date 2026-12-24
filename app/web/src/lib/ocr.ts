@@ -18,6 +18,15 @@ export interface OcrLine {
   flags: ("low_confidence" | "model_check")[];
   /** The word the local model thinks OCR misread, when it flagged the line. */
   suspect?: string;
+  /** The part OCR was least sure of, when it read the line in several parts. */
+  weak?: string;
+  /** The lines around it on the page, as read. */
+  before?: string | null;
+  after?: string | null;
+  /** The user confirmed or corrected it. */
+  reviewed?: boolean;
+  /** What OCR read, when the user changed it. `text` is then the correction ("" when removed). */
+  ocrText?: string;
 }
 
 export const fetchOcrStatus = () => api<OcrStatus>("/api/setup/ocr");
@@ -29,6 +38,21 @@ export const fetchOcrLines = (matterId: string, fileId: string) =>
   api<{ lines: OcrLine[] }>(
     `/api/matters/${encodeURIComponent(matterId)}/files/${encodeURIComponent(fileId)}/ocr`
   );
+
+const ocrLineUrl = (matterId: string, fileId: string, ln: OcrLine) =>
+  `/api/matters/${encodeURIComponent(matterId)}/files/${encodeURIComponent(fileId)}/ocr/${ln.page}/${ln.line}`;
+
+/** A picture of the line on its page, with the unclear part outlined. */
+export const ocrLineImageUrl = (matterId: string, fileId: string, ln: OcrLine) =>
+  `${ocrLineUrl(matterId, fileId, ln)}/image`;
+
+/** The same text confirms the line, other text corrects it, and "" removes it from the file's text. */
+export const reviewOcrLine = (matterId: string, fileId: string, ln: OcrLine, text: string) =>
+  api<{ lines: OcrLine[] }>(ocrLineUrl(matterId, fileId, ln), {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text }),
+  });
 
 export const rawFileUrl = (matterId: string, fileId: string) =>
   `/api/matters/${encodeURIComponent(matterId)}/files/${encodeURIComponent(fileId)}/raw`;

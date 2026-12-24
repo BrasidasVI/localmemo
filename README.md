@@ -162,7 +162,7 @@ Some PDFs hold only pictures of pages: scans, and files made with "Microsoft: Pr
 - Turn it on when `install.py` asks (about 400 MB of Python packages, models included), or later in **Settings → OCR**. Turning it on from Settings needs a server restart, which the card tells you.
 - Everything runs on your computer. Nothing is downloaded while a file is read.
 - A scanned file is read in the background, at about 5 seconds a page. The matter shows its progress and cannot be mapped until every file is ready. Up to 300 pages per file.
-- Afterwards the local model checks the OCR text and marks lines that look misread. It never changes them. **OCR · n lines to check** on a file lists those lines and opens the original.
+- Afterwards the local model checks the OCR text and marks lines that look misread. It never changes them. **OCR · n lines to check** on a file shows each line on its page, with the unclear part outlined, so you can confirm it, correct it, or remove it when it is an icon or logo and not text. After a correction, map the matter again.
 - OCR works on Windows (not on ARM), Linux and Apple Silicon Macs (not Intel Macs). It is not offered where its packages have no build; the installer and Settings say so.
 
 ---

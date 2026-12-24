@@ -499,6 +499,7 @@ export function MatterDetailView({
               onOverrides={() => setExplorer(true)}
               onApprove={() => review && handleApprove(review.reviewId).catch(() => {})}
               onDiscard={handleDiscard}
+              onAddTerm={(term) => handleAddTerm(term, "OTHER").catch(() => {})}
             />
           )}
         </section>
@@ -623,6 +624,7 @@ function MapPanel({
   onOverrides,
   onApprove,
   onDiscard,
+  onAddTerm,
 }: {
   matter: Matter;
   progress?: MapProgress;
@@ -636,12 +638,16 @@ function MapPanel({
   onOverrides: () => void;
   onApprove: () => void;
   onDiscard: () => void;
+  /** Add a term to the redaction list and redact again. */
+  onAddTerm: (term: string) => void;
 }) {
   const status = matter.mapStatus;
   const review = matter.review;
   const awaiting = status === "awaiting_review" && !mapping && Boolean(review);
   const failedWithReview = status === "failed" && !mapping && Boolean(review);
   const outbound = progress?.outboundChars ?? matter.outboundChars ?? null;
+  const problems = status === "failed" && !mapping ? matter.mapProblems ?? [] : [];
+  const listed = new Set((matter.entities ?? []).flatMap((e) => [e.name, ...e.aliases]).map((t) => t.toLowerCase()));
   const warnings = (awaiting || failedWithReview ? review?.warnings : progress?.warnings) ?? [];
   const tone =
     status === "failed" && !mapping
@@ -661,6 +667,14 @@ function MapPanel({
         Redaction ready: {formatNumber(review.replacements)} replacements across {review.files} file
         {review.files === 1 ? "" : "s"}, {formatNumber(review.outboundChars)} characters would be sent.{" "}
         <strong>Nothing has been sent yet.</strong> Review it, then approve.
+      </>
+    );
+  } else if (status === "failed" && problems.length > 0) {
+    message = (
+      <>
+        <strong>Nothing was sent.</strong> The final check found text that may still identify someone in{" "}
+        {problems.length === 1 ? "1 place" : `${problems.length} places`}. Fix{" "}
+        {problems.length === 1 ? "it" : "them"} below; retrying without a change gives the same result.
       </>
     );
   } else if (status === "failed") {
@@ -737,6 +751,44 @@ function MapPanel({
           </div>
         )}
       </div>
+      {problems.length > 0 && (
+        <ul className="flex flex-col divide-y divide-border/60 border-t border-border/60">
+          {problems.map((p, i) => (
+            <li key={i} className="flex flex-col gap-1.5 py-2">
+              <p className="text-foreground">
+                <strong>{p.file}</strong>
+                {p.line != null && <span className="text-muted-foreground"> · line {p.line} of its text</span>}
+              </p>
+              <p className="text-muted-foreground">{p.reason}</p>
+              {p.original && (
+                <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[11px]">
+                  <dt className="text-muted-foreground">Original</dt>
+                  <dd className="font-mono break-words text-foreground">{p.original}</dd>
+                  <dt className="text-muted-foreground">Redacted</dt>
+                  <dd className="font-mono break-words text-foreground">{p.redacted}</dd>
+                </dl>
+              )}
+              {p.term && !listed.has(p.term.toLowerCase()) ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="xs"
+                  className="h-auto min-h-6 w-fit max-w-full whitespace-normal break-all"
+                  disabled={disabled || Boolean(blocked)}
+                  onClick={() => onAddTerm(p.term!)}
+                >
+                  Redact “{p.term}” everywhere and retry
+                </Button>
+              ) : (
+                <p className="text-muted-foreground">
+                  Add the exact text to the Redaction list below, then retry. If nothing in this file is private,
+                  you can set the file to “Send as is” instead.
+                </p>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
       {(awaiting || failedWithReview) && (review?.skippedFileNames?.length ?? 0) > 0 && (
         <p className="border-t border-border/60 pt-2 text-[11px] text-egress">
           <strong>Sent without redaction:</strong> {review?.skippedFileNames?.join(", ")}

@@ -243,7 +243,8 @@ class WorkerTest(OCRBase):
         self.assertEqual((e["ocr"]["low_confidence"], e["ocr"]["flagged"]), (1, 1))
         got = matters.ocr_lines(m["id"], f["id"])
         self.assertEqual(got, [{"page": 1, "line": 2, "text": "Sm|udged lme", "score": 0.6,
-                                "flags": ["low_confidence"]}])
+                                "flags": ["low_confidence"], "reviewed": False,
+                                "before": "Clear line", "after": None}])
 
     def test_empty_and_failed_ocr(self):
         m = self.new()
@@ -403,7 +404,7 @@ class CheckTest(OCRBase):
         self.assertEqual(call["user"], "1: Fine line\n2: G4rbl3d l1ne\n3: Another fine line")
         self.assertEqual(matters.ocr_lines(mid, fid),
                          [{"page": 1, "line": 2, "text": "G4rbl3d l1ne", "score": 0.97, "flags": ["model_check"],
-                           "suspect": "G4rbl3d"}])
+                           "reviewed": False, "before": "Fine line", "after": None, "suspect": "G4rbl3d"}])
         self.assertEqual(self.text_of(mid, fid), b"Fine line\nG4rbl3d l1ne\nAnother fine line\n")
 
     def test_text_is_never_changed(self):
@@ -473,6 +474,85 @@ class CheckTest(OCRBase):
         m2 = self.settle(m["id"])
         self.assertEqual(order, ["ocr.pdf", "ocr.png", "check", "check"])
         self.assertEqual([f["ocr"]["check"] for f in m2["files"]], ["done", "done"])
+
+
+class OCRReviewTest(OCRBase):
+    """The user confirms, corrects or removes a flagged line."""
+
+    def read(self, pages, name="scan.pdf", data=IMAGE_PDF):
+        self.reader.pages = pages
+        mid = self.new()["id"]
+        fid = self.add(mid, name, data)["id"]
+        self.settle(mid)
+        return mid, fid
+
+    def unsure(self, *texts, at):
+        out = lines(*texts)
+        for i in at:
+            out[i].score = 0.6
+        return out
+
+    def text_of(self, mid, fid):
+        return (self.folder(mid) / "text" / f"{fid}.txt").read_text(encoding="utf-8")
+
+    def counts(self, mid, fid):
+        o = self.entry(mid, fid)["ocr"]
+        return o["flagged"], o["reviewed"]
+
+    def test_confirm_changes_no_text_and_keeps_the_map(self):
+        mid, fid = self.read({0: self.unsure("Same", "Same", at=[1]), 1: []})
+        m = matters._load(mid)
+        m["map_status"] = "mapped"
+        matters._save(m)
+        before, h = self.text_of(mid, fid), matters.matter_hash(m, "x")
+        matters.ACTIVE[mid] = "job"                    # confirming is allowed while mapping
+        try:
+            m = matters.review_ocr_line(mid, fid, 1, 2, "Same")
+            with self.assertRaises(matters.MatterError) as e:
+                matters.review_ocr_line(mid, fid, 1, 2, "Other")
+            self.assertEqual(e.exception.status, 409)
+        finally:
+            matters.ACTIVE.pop(mid)
+        self.assertEqual((m["map_status"], matters.matter_hash(m, "x"), self.text_of(mid, fid)),
+                         ("mapped", h, before))
+        self.assertEqual(self.counts(mid, fid), (0, 1))
+        self.assertTrue(matters.ocr_lines(mid, fid)[0]["reviewed"])
+
+    def test_correct_the_right_one_of_equal_lines_then_remove_and_restore(self):
+        mid, fid = self.read({0: self.unsure("Total", "0", "0", at=[2]), 1: lines("0", "End")})
+        h = matters.matter_hash(matters._load(mid), "x")
+        m = matters.review_ocr_line(mid, fid, 1, 3, "  O \n K ")
+        self.assertEqual(self.text_of(mid, fid), "Total\n0\nO K\n0\nEnd\n")
+        self.assertEqual(m["map_status"], "needs_remap")
+        self.assertNotEqual(matters.matter_hash(m, "x"), h)       # or a map would be skipped as unchanged
+        self.assertEqual(self.entry(mid, fid)["chars"], len(self.text_of(mid, fid)))
+        self.assertEqual(matters.ocr_lines(mid, fid)[0]["ocrText"], "0")
+        matters.review_ocr_line(mid, fid, 1, 3, "")
+        self.assertEqual(self.text_of(mid, fid), "Total\n0\n0\nEnd\n")
+        matters.review_ocr_line(mid, fid, 1, 3, "0!")
+        self.assertEqual(self.text_of(mid, fid), "Total\n0\n0!\n0\nEnd\n")
+        matters.review_ocr_line(mid, fid, 1, 3, "0")
+        self.assertNotIn("ocrText", matters.ocr_lines(mid, fid)[0])
+        self.assertEqual(self.counts(mid, fid), (0, 1))
+
+    def test_line_after_a_text_layer_page(self):
+        mid, fid = self.read({1: self.unsure("Read", "Lne", at=[1])}, "mixed.pdf", MIXED_PDF)
+        before = self.text_of(mid, fid)
+        matters.review_ocr_line(mid, fid, 2, 2, "Line")
+        self.assertEqual(self.text_of(mid, fid), before[:-len("Lne\n")] + "Line\n")
+
+    def test_refusals(self):
+        mid, fid = self.read({0: self.unsure("Only", at=[0]), 1: []})
+        for args, status in (((1, 1, ""), 400), ((1, 1, None), 400), ((1, 1, "x" * 2001), 400),
+                             ((1, 2, "x"), 404), ((9, 1, "x"), 404)):
+            with self.assertRaises(matters.MatterError) as e:
+                matters.review_ocr_line(mid, fid, *args)
+            self.assertEqual(e.exception.status, status, args)
+        (self.folder(mid) / "text" / f"{fid}.txt").write_text("Something else\n")
+        with self.assertRaises(matters.MatterError) as e:
+            matters.review_ocr_line(mid, fid, 1, 1, "x")
+        self.assertEqual(e.exception.status, 409)
+        self.assertEqual(self.text_of(mid, fid), "Something else\n")
 
 
 class OCRHTTPTest(OCRBase):
@@ -582,6 +662,25 @@ class OCRHTTPTest(OCRBase):
                                   headers={"Origin": "https://evil.example"})[0], 403)
         self.assertEqual(self.req("GET", f"/api/matters/{mid}/files/{fid}/raw",
                                   headers={"Host": "evil.example"})[0], 403)
+
+    def test_review_a_line_and_its_picture(self):
+        self.reader.pages = {0: lines("Blurry", score=0.5), 1: lines("Sharp")}
+        mid = self.new()["id"]
+        fid = self.upload(mid, "scan.pdf", IMAGE_PDF)[1]["file"]["id"]
+        self.settle(mid)
+        base = f"/api/matters/{mid}/files/{fid}/ocr"
+        with mock.patch.object(matters, "ocr_line_image", lambda *a: b"PNG" if a == (mid, fid, 1, 1) else None):
+            st, body, r = self.req("GET", f"{base}/1/1/image")
+        self.assertEqual((st, body, r.getheader("Content-Type"), r.getheader("Cache-Control")),
+                         (200, b"PNG", "image/png", "no-store"))
+        for bad in ("2/1", "x/1", "1/-1"):
+            self.assertEqual(self.req("GET", f"{base}/{bad}/image")[0], 404)
+        self.assertEqual(self.req("PATCH", f"{base}/1/1", {"text": "a", "b": 1})[0], 400)
+        self.assertEqual(self.req("PATCH", f"{base}/1/1", {"text": "a"},
+                                  headers={"Origin": "https://evil.example"})[0], 403)
+        st, out, _ = self.req("PATCH", f"{base}/1/1", {"text": "Clear"})
+        self.assertEqual((st, out["lines"][0]["text"], out["lines"][0]["reviewed"]), (200, "Clear", True))
+        self.assertEqual(out["matter"]["files"][0]["ocr"]["flagged"], 0)
 
     def test_setup_status_and_install_job(self):
         st, out, _ = self.req("GET", "/api/setup/ocr")

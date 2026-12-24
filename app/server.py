@@ -813,6 +813,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"lines": matters.ocr_lines(parts[2], parts[4])})
             if parts[1] == "matters" and len(parts) == 6 and parts[3] == "files" and parts[5] == "raw":
                 return self._raw_file(parts[2], parts[4])
+            if parts[1] == "matters" and len(parts) == 9 and parts[3] == "files" and parts[5] == "ocr" \
+                    and parts[8] == "image":
+                return self._png(matters.ocr_line_image(parts[2], parts[4], *self._ocr_position(parts[6:8])))
             if parts[1:] == ["setup", "ocr"]:
                 return self._json(ocr_setup_status())
             if parts[1:2] == ["explorer"] and len(parts) in (3, 4) and (len(parts) == 3 or parts[3] == "context"):
@@ -838,6 +841,22 @@ class Handler(BaseHTTPRequestHandler):
         except explorer.ExplorerError as e:
             return self._json({"error": e.message}, e.status)
         return self._json({"error": "not found"}, HTTPStatus.NOT_FOUND)
+
+    @staticmethod
+    def _ocr_position(parts: list[str]) -> tuple[int, int]:
+        """The 1-based page and line in an OCR line's URL."""
+        if not all(re.fullmatch(r"[0-9]{1,6}", p) for p in parts):
+            raise matters.MatterError(HTTPStatus.NOT_FOUND, "not found")
+        return int(parts[0]), int(parts[1])
+
+    def _png(self, body: bytes):
+        self.send_response(HTTPStatus.OK)
+        self.send_header("Content-Type", "image/png")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
 
     def _raw_file(self, mid: str, fid: str):
         """The original of a PDF or image file, to this computer only. Fixed types, never sniffed; PDFs
@@ -954,6 +973,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._matter_call(lambda: self._patch_matter(parts[2]))
         if len(parts) == 5 and parts[:2] == ["api", "matters"] and parts[3] == "files":
             return self._matter_call(lambda: self._patch_file(parts[2], parts[4]))
+        if len(parts) == 8 and parts[:2] == ["api", "matters"] and parts[3] == "files" and parts[5] == "ocr":
+            return self._matter_call(lambda: self._patch_ocr_line(parts[2], parts[4], parts[6:8]))
         return self._reject(HTTPStatus.NOT_FOUND, "not found")
 
     def do_DELETE(self):
@@ -1018,6 +1039,13 @@ class Handler(BaseHTTPRequestHandler):
         if set(body) != {"skipRedaction"}:
             raise matters.MatterError(HTTPStatus.BAD_REQUEST, "expected only skipRedaction")
         return self._json({"matter": matters.to_wire(matters.set_file_redaction(mid, fid, body["skipRedaction"]))})
+
+    def _patch_ocr_line(self, mid: str, fid: str, position: list[str]):
+        body = self._read_json_body()
+        if set(body) != {"text"}:
+            raise matters.MatterError(HTTPStatus.BAD_REQUEST, "expected only text")
+        m = matters.review_ocr_line(mid, fid, *self._ocr_position(position), body["text"])
+        return self._json({"matter": matters.to_wire(m), "lines": matters.ocr_lines(mid, fid)})
 
     def _post_review_edit(self, mid: str):
         body = self._read_json_body()
