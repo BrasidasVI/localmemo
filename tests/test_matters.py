@@ -52,13 +52,15 @@ class FakeSavant:
     """client.responses.create(..., stream=True) -> events; records every prompt it was sent."""
 
     def __init__(self, answer=None, raw=None, delay=0.0):
-        self.prompts = []
+        self.prompts, self.inputs = [], []
         self.raw = raw if raw is not None else json.dumps(answer or {"entries": []})
         self.delay = delay
         self.responses = SimpleNamespace(create=self._create)
 
-    def _create(self, model, input, reasoning, stream):
-        self.prompts.append(input)
+    def _create(self, model, input, reasoning, stream, store, prompt_cache_key=None):
+        assert store is False                   # nothing of a matter may be stored at the service
+        self.inputs.append(input)
+        self.prompts.append(input if isinstance(input, str) else input[-1]["content"])
         if self.delay:
             time.sleep(self.delay)
         done = SimpleNamespace(type="response.completed",

@@ -37,7 +37,9 @@ function StatusDot({ matter }: { matter: Matter }) {
   const s = matter.mapStatus;
   const asks = matter.questions?.length ?? 0;
   const [title, look] =
-    s === "needs_remap"
+    s === "needs_remap" && matter.paused && asks > 0
+      ? ["Savant is waiting for your answers", "size-2 border-2 border-egress bg-egress-subtle"]
+      : s === "needs_remap"
       ? ["Changed — ready to re-map with Savant", "size-1.5 bg-egress"]
       : s === "mapping"
         ? ["Redacting on this machine…", "size-1.5 animate-pulse bg-egress"]

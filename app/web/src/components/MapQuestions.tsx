@@ -23,10 +23,13 @@ import type { MapQuestion } from "@/lib/matters";
 /** Questions Savant's map raised: facts the law depends on that the documents do not settle. One at a time. */
 export function MapQuestions({
   questions,
+  paused,
   disabled,
   onSubmit,
 }: {
   questions: MapQuestion[];
+  /** Savant stopped to ask before it wrote the map. */
+  paused: boolean;
   disabled: boolean;
   onSubmit: (answers: Record<string, string>, skipped: string[]) => Promise<void>;
 }) {
@@ -69,9 +72,12 @@ export function MapQuestions({
           Savant has {questions.length} question{questions.length === 1 ? "" : "s"}
         </CardTitle>
         <CardDescription>
-          The law may depend on these facts, and your documents don&apos;t settle them. Your answers are added to this
-          matter&apos;s answers file and redacted. After you review them, Savant reads the whole matter again, which
-          uses credits. Until you add answers, the current map stays usable.
+          The law may depend on these facts, and your documents don&apos;t settle them.{" "}
+          {paused
+            ? "Savant has read the matter and stopped here, before writing the map. "
+            : "The map is ready to use without them. "}
+          The questions and your answers are added to this matter&apos;s answers file and redacted on this computer.
+          After you review them, Savant goes on from where it stopped{paused ? "" : " and updates the map"}.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -106,7 +112,7 @@ export function MapQuestions({
       </CardContent>
       <CardFooter>
         <Button type="button" variant="ghost" size="sm" disabled={saving || disabled} onClick={() => void send({})}>
-          Skip all and keep the current map
+          {paused ? "Skip all and let Savant continue" : "Skip all and keep the current map"}
         </Button>
       </CardFooter>
     </Card>

@@ -94,6 +94,8 @@ export interface ReviewSummary {
   problems?: number;
   /** How many places the final check redacted by itself. */
   repaired?: number;
+  /** Set when Savant goes on from where it stopped: how much of the text it has not read yet. */
+  newChars?: number | null;
 }
 
 export interface ReviewFileMeta {
@@ -237,6 +239,8 @@ export interface Matter {
   exactRedactions?: string[];
   intake?: Intake;
   questions?: MapQuestion[];
+  /** Savant stopped to ask before writing the map; it goes on once every question is answered or skipped. */
+  paused?: boolean;
   pinned?: boolean;
   archived?: boolean;
   files: CaseFileItem[];
@@ -454,7 +458,7 @@ export function useMattersStore(enabled = true) {
         void queryClient.invalidateQueries({ queryKey: ["env"] });       // is the server out of date?
       };
       es.onmessage = (msg) => {
-        let ev: { kind: string; text?: string; chars?: number; skipped?: boolean; canRetry?: boolean; blocked?: boolean; problems?: number };
+        let ev: { kind: string; text?: string; chars?: number; skipped?: boolean; canRetry?: boolean; blocked?: boolean; problems?: number; questions?: number };
         try {
           ev = JSON.parse(msg.data);
         } catch {
@@ -482,7 +486,8 @@ export function useMattersStore(enabled = true) {
           return { ...p, [matterId]: next };
         });
         if (ev.kind === "done") {
-          toast.success(ev.text ?? "Matter mapped.");
+          if (ev.questions) toast.info(ev.text ?? "Savant has questions for you.");
+          else toast.success(ev.text ?? "Matter mapped.");
           finish();
         } else if (ev.kind === "error") {
           toast.error(ev.text ?? "Mapping failed.");

@@ -60,6 +60,12 @@ _NOT_BEFORE_LETTER = rf"(?![^\W\d_])(?![{MARKS}])"
 _LETTERS = rf"(?:[^\W\d_][{MARKS}]*)+"
 _WORD = re.compile(rf"(?<!\w)(?<![{MARKS}]){_LETTERS}(?:['’-]{_LETTERS})*(?!\w)(?![{MARKS}])")
 _POSSESSIVE = re.compile(r"['’][sS]$")
+# How questions and answers start: "Did Mireille Dupont sign it?" "Only Mireille Dupont signed it." Never a word
+# that is also a name: "Will", "May" and "Can" stay part of the phrase, so that all of it is redacted.
+_FUNCTION |= {"Only", "Both", "Because", "But", "So", "Then", "Also", "Yes", "Not", "Just", "Maybe", "Actually",
+              "My", "Our", "Your", "His", "Her", "Their", "When", "While", "After", "Before", "Since", "Later",
+              "Did", "Does", "Do", "Was", "Were", "Is", "Are", "Has", "Have", "Had", "Who", "What", "Which", "Where",
+              "Why", "How", "Could", "Would", "Should"}
 CONNECTORS = {"of", "and", "for", "the", "de", "van", "von", "du", "da", "di", "del", "la", "le", "&"}
 # Text just before a sentence start: end punctuation, or a line break and an optional list marker
 # ("2.2", "(a)", "iv)"), then optional opening quotes or brackets.

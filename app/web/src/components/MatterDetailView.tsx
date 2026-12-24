@@ -176,12 +176,15 @@ export function MatterDetailView({
 
   const handleAnswers = async (answers: Record<string, string>, skipped: string[]) => {
     await onAnswerQuestions(matter.id, answers, skipped);
-    if (Object.keys(answers).length === 0) {
+    const none = Object.keys(answers).length === 0;
+    if (none && !matter.paused) {
       toast.success("Questions skipped. The current map is unchanged.");
     } else if (mapBlocked) {
-      toast.info(`Answers added. ${mapBlocked}`);
+      toast.info(`${none ? "Questions skipped" : "Answers added"}. ${mapBlocked}`);
     } else {
-      toast.success("Answers added. Redacting them on this computer for your review…");
+      toast.success(
+        none ? "Questions skipped. Preparing to continue…" : "Answers added. Redacting them on this computer for your review…"
+      );
       await handleRemap();
     }
   };
@@ -268,7 +271,11 @@ export function MatterDetailView({
                   className="gap-1 border-egress-border bg-egress-subtle text-[11px] text-egress"
                 >
                   <RefreshCwIcon className="size-3" />
-                  Changed — needs re-map
+                  {matter.paused
+                    ? (matter.questions?.length ?? 0) > 0
+                      ? "Savant is waiting for your answers"
+                      : "Ready to continue mapping"
+                    : "Changed — needs re-map"}
                 </Badge>
               )}
 
@@ -360,6 +367,7 @@ export function MatterDetailView({
           <MapQuestions
             key={matter.questions!.map((q) => q.id).join()}
             questions={matter.questions!}
+            paused={Boolean(matter.paused)}
             disabled={busy}
             onSubmit={handleAnswers}
           />
@@ -702,6 +710,12 @@ function MapPanel({
       <>
         Redaction ready: {formatNumber(review.replacements)} replacements across {review.files} file
         {review.files === 1 ? "" : "s"}, {formatNumber(review.outboundChars)} characters would be sent.{" "}
+        {review.newChars != null && (
+          <>
+            Savant goes on from where it stopped: it has read all but your answers (
+            {formatNumber(review.newChars)} characters).{" "}
+          </>
+        )}
         <strong>Nothing has been sent yet.</strong> Review it, then approve.
       </>
     );
@@ -716,6 +730,8 @@ function MapPanel({
         . Re-mapping an unchanged matter is skipped.
       </>
     );
+  } else if (matter.paused && (matter.questions?.length ?? 0) > 0) {
+    message = "Savant has read the matter and is waiting. Answer or skip its questions above to continue.";
   } else {
     message =
       "Case files or the redaction list changed. The matter is redacted on this machine first, and you review and approve the redacted text before anything is sent.";
@@ -772,7 +788,7 @@ function MapPanel({
               variant="outline"
               size="xs"
               onClick={onRemap}
-              disabled={disabled || Boolean(blocked)}
+              disabled={disabled || Boolean(blocked) || (matter.paused && (matter.questions?.length ?? 0) > 0)}
               title={blocked ?? undefined}
             >
               <RefreshCwIcon data-icon="inline-start" />
