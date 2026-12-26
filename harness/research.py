@@ -75,7 +75,7 @@ def quotes(doc, search: str) -> tuple[str, dict]:
     def quote(row: dict, notes: list[str], text: str) -> None:
         used.add(_base(doc, row["node"]))
         shown.append(row["node"])
-        out.extend([mp.section_line(doc, row["node"]), ""])
+        out.extend([mp.section_line(doc, row["node"], text), ""])
         for n in notes:
             out.extend([n, ""])
         out.extend([mp.quote_block(text), ""])
@@ -111,17 +111,9 @@ def quotes(doc, search: str) -> tuple[str, dict]:
         quote(r, [], _words(doc, r))
     if not rest:
         out += ["No section matches the words of this question.", ""]
-    beside = [by_node[x["node"]] for x in wide if _base(doc, x["node"]) not in used]
-    if beside:
-        out += ["## Other rules in the same part of that law", "", "Name one in a follow-up to get its text.", ""]
-        out += [f"- {mp.section_line(doc, r['node'])}" for r in beside] + [""]
-        used |= {_base(doc, r["node"]) for r in beside}
-    listed = {x["node"] for x in loose}
-    more = [by_node[i] for i in listed if _base(doc, i) not in used]
-    more += [r for r in rest[:MOST] if _base(doc, r["node"]) not in used and r["node"] not in listed]
-    if more:
-        out += ["## Next closest sections, not quoted", "", "Name one in a follow-up to get its text.", ""]
-        out += [f"- {mp.section_line(doc, r['node'])}" for r in more] + [""]
+    # Law the map links to these documents, then the next best matches, then rules for the same part of a law.
+    more = [x["node"] for x in loose] + [r["node"] for r in rest[:MOST]] + [x["node"] for x in wide]
+    out += mp.related(doc, more, used | {_base(doc, i) for i in shown}, search, sel)
     out += chains.render_facts(chains.open_facts(doc, search))
     forms = [{"ref": doc.nodes[i]["key"], "node": i, "part": 0, "relevant": True, "findings": [], "items": [],
               "pointers": []} for i in dict.fromkeys(shown)]

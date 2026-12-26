@@ -4,13 +4,16 @@ import rehypeSanitize from "rehype-sanitize";
 import remarkGfm from "remark-gfm";
 import type { Components } from "react-markdown";
 import { enhanceChildrenWithCitations } from "@/lib/citations";
-import type { DocId } from "@/lib/types";
+import { parseSrcLink } from "@/lib/hash-route";
+import type { DocId, OpenSource } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 interface LegalMarkdownProps {
   content: string;
   doc?: DocId;
-  onOpenSource: (key: string) => void;
+  onOpenSource: OpenSource;
+  /** The map this text's line numbers belong to (client matters). */
+  mapHash?: string;
   className?: string;
 }
 
@@ -31,6 +34,7 @@ export function LegalMarkdown({
   content,
   doc,
   onOpenSource,
+  mapHash,
   className,
 }: LegalMarkdownProps) {
   const components = React.useMemo<Components>(() => {
@@ -49,6 +53,21 @@ export function LegalMarkdown({
     return {
       a: ({ href, children, node: _node, ...props }) => {
         const provision = href?.match(/^#provision=(\d+)$/)?.[1];
+        const source = href?.startsWith("#src=") ? parseSrcLink(href) : null;
+        if (source) {
+          return (
+            <a
+              {...props}
+              href={href}
+              onClick={(e) => {
+                e.preventDefault();                 // the page address is the app's route
+                onOpenSource(source.src, source.lines, mapHash, source.cols);
+              }}
+            >
+              {children}
+            </a>
+          );
+        }
         return (
           <a
             {...props}
@@ -78,7 +97,7 @@ export function LegalMarkdown({
       h5: wrap("h5", "h5"),
       h6: wrap("h6", "h6"),
     };
-  }, [doc, onOpenSource]);
+  }, [doc, onOpenSource, mapHash]);
 
   return (
     <div className={cn("chat-prose", className)}>

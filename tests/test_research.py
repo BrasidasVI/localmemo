@@ -45,7 +45,7 @@ class Research(Store):
         self.assertEqual(st["sections"][0]["build"]["routes"][0]["route"], "code")
         self.assertNotIn(q, memo)                                  # the chat already shows the question
         self.assertNotIn("Yes-or-no", memo)
-        self.assertIn("[D1:9.1]", memo)
+        self.assertIn("(#src=D1%3A9.1&lines=119-119)", memo)
         text = mp.bm.normalize_text(self.doc.text)
         quoted = [ln[2:] for ln in memo.splitlines() if ln.startswith("> ")]
         self.assertTrue(quoted)
@@ -64,7 +64,7 @@ class Research(Store):
             self.doc.ranker = Fixed(scores)
             memo, state = research.quotes(self.doc, "zzz")
             self.assertEqual(len(state["forms"]), want)
-            self.assertEqual(memo.split("## Next closest")[1].count("\n- "), n - want)
+            self.assertEqual(memo.split("## Related Provisions")[1].count("\n- "), n - want)
 
     def test_list_question_is_read_by_the_model(self):
         q = "List the supplier's duties."
@@ -81,7 +81,7 @@ class Research(Store):
         q = "Is the total liability capped?"
         entry = chat.followup(self.model({q: "yes_no"}), self.doc, self.folder_, q)
         self.assertEqual(entry["kind"], "research")
-        self.assertIn("[D1:9.1]", entry["section_md"])
+        self.assertIn("(#src=D1%3A9.1&lines=119-119)", entry["section_md"])
 
     def test_two_questions_get_a_part_each_and_the_model_sees_the_message(self):
         a, b = "Is the total liability capped?", "Which notices must we send?"

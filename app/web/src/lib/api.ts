@@ -3,6 +3,7 @@ import type {
   AskJobPayload,
   DemoAnswers,
   DocId,
+  DocumentWindow,
   EnvironmentInfo,
   ItemDetail,
   ReaderId,
@@ -76,17 +77,26 @@ export function formatDuration(seconds: number | undefined): string {
   return `${mins}m ${secs}s`;
 }
 
+/** A refused request: `error` is the server's own word for it. */
+export class RequestError extends Error {
+  constructor(message: string, readonly status: number, readonly error?: string) {
+    super(message);
+  }
+}
+
 async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init);
   if (!res.ok) {
     let message = res.statusText;
+    let error: string | undefined;
     try {
       const data = (await res.json()) as { error?: string };
-      if (data.error) message = data.error;
+      error = data.error;
+      if (error) message = error;
     } catch {
       // ignore non-json error body
     }
-    throw new Error(message || `Request failed (${res.status})`);
+    throw new RequestError(message || `Request failed (${res.status})`, res.status, error);
   }
   return res.json() as Promise<T>;
 }
@@ -126,6 +136,16 @@ export function fetchSource(
 ): Promise<SourceText> {
   return fetchJson<SourceText>(
     `${base(scope)}/source/${encodeURIComponent(doc)}/${encodeURIComponent(key)}`
+  );
+}
+
+/** Lines of the file a section is in. Without `from`, a window that opens just before the section. */
+export function fetchDocument(doc: DocId, key: string, from?: number, count?: number): Promise<DocumentWindow> {
+  const query = new URLSearchParams();
+  if (from !== undefined) query.set("from", String(from));
+  if (count !== undefined) query.set("count", String(count));
+  return fetchJson<DocumentWindow>(
+    `/api/document/${encodeURIComponent(doc)}/${encodeURIComponent(key)}${query.size ? `?${query}` : ""}`
   );
 }
 

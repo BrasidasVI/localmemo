@@ -30,7 +30,7 @@ import {
 import { pinnedFirst, reportUploads, useMattersStore, type Matter } from "@/lib/matters";
 import { matterHandle } from "@/lib/askTarget";
 import { useLocalSettings } from "@/lib/settings";
-import type { ReaderId, RunItemSummary } from "@/lib/types";
+import type { OpenSource, ReaderId, RunItemSummary } from "@/lib/types";
 
 const LAUNCH_SEEN_KEY = "localmemo-launch-seen";
 
@@ -243,20 +243,6 @@ export function App() {
     }
   }, [route.src, route.tab]);
 
-  React.useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && route.src) {
-        setRoute((prev) => {
-          const next = { ...prev, src: null };
-          replaceHash(next);
-          return next;
-        });
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [route.src]);
-
   const updateRoute = React.useCallback(
     (updater: (prev: HashState) => HashState) => {
       setRoute((prev) => {
@@ -453,17 +439,47 @@ export function App() {
     [activeReader, updateRoute]
   );
 
-  const handleOpenSource = React.useCallback(
-    (key: string) => {
+  // The last citation clicked: `n` goes up on every click, so the same one scrolls again.
+  const [sourceClick, setSourceClick] = React.useState<{ n: number; key: string | null; mapHash?: string }>({ n: 0, key: null });
+  const sourceOpener = React.useRef<Element | null>(null);
+
+  const handleOpenSource = React.useCallback<OpenSource>(
+    (key, lines, mapHash, cols) => {
+      sourceOpener.current = document.activeElement;
       setInspectorOpen(true);
-      updateRoute((prev) => ({ ...prev, src: key }));
+      setSourceClick((prev) => ({ n: prev.n + 1, key, mapHash }));
+      updateRoute(({ lines: _lines, cols: _cols, ...prev }) => ({
+        ...prev,
+        src: key,
+        ...(lines ? { lines } : {}),
+        ...(lines && cols ? { cols } : {}),
+      }));
     },
     [updateRoute]
   );
 
   const handleCloseSource = React.useCallback(() => {
-    updateRoute((prev) => ({ ...prev, src: null }));
+    updateRoute(({ lines: _lines, cols: _cols, ...prev }) => ({ ...prev, src: null }));
+    const opener = sourceOpener.current;
+    sourceOpener.current = null;
+    requestAnimationFrame(() => {
+      if (!opener) return;
+      // A link in the inspector's own memo view was replaced by the source: find it again.
+      const href = opener.getAttribute("href");
+      const link = opener.isConnected ? opener
+        : [...document.querySelectorAll("aside a")].find((a) => href && a.getAttribute("href") === href);
+      (link as HTMLElement | undefined)?.focus({ preventScroll: opener.isConnected });
+    });
   }, [updateRoute]);
+
+  React.useEffect(() => {
+    if (!route.src) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") handleCloseSource();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [route.src, handleCloseSource]);
 
   const handleJobDone = React.useCallback(
     async (run: string, model: string, id: string) => {
@@ -721,6 +737,10 @@ export function App() {
             view={inspectorView}
             onViewChange={handleInspectorViewChange}
             sourceKey={route.src}
+            sourceLines={route.lines}
+            sourceCols={route.cols}
+            sourceMapHash={sourceClick.key === route.src ? sourceClick.mapHash : item.map_hash}
+            sourceClick={sourceClick.n}
             onOpenSource={handleOpenSource}
             onCloseSource={handleCloseSource}
             sentTotal={sentTotal}

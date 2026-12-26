@@ -12,9 +12,9 @@ export interface CopySource {
   followups?: { section_md: string }[];
 }
 
-/** Links between provisions only work inside the app: keep their text. */
+/** Links to provisions and to source lines only work inside the app: keep their text. */
 export function plainLinks(md: string): string {
-  return md.replace(/\[((?:\\.|[^\]\\])*)\]\(#[^)\s]*\)/g, (_, text: string) => text.replace(/\\([\[\]])/g, "$1"));
+  return md.replace(/\[((?:\\.|[^\]\\])*)\]\(#[^)\s]*\)/g, (_, text: string) => text.replace(/\\([\\`*_[\]<>])/g, "$1"));
 }
 
 export function buildCopyText(src: CopySource): string {

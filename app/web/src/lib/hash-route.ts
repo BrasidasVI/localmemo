@@ -3,6 +3,7 @@
 //   #                                                    workspace home
 //   #ask   #settings                                     workspace Ask / Settings
 //   #item=<run>/<model>/<id>&tab=<tab>&src=<key>         a past-research view
+//   ...&src=<key>&lines=<a>-<b>                          the same, at the lines a citation names
 //   #scope=demo                                          demo examples
 //   #scope=demo&item=...&tab=...&src=...                 a demo view
 //   #matter=<id>   #matter=<id>&overrides               a matter / its Override Explorer
@@ -26,6 +27,10 @@ export interface HashState {
   item: SelectedItemRef | null;
   tab: string | null;
   src: string | null;
+  /** The cited lines of the open source, counted in its file. Only with `src`. */
+  lines?: [number, number];
+  /** Where the quote starts in the first of those lines and ends in the last. Only with `lines`. */
+  cols?: [number, number];
   matter?: string | null;
   /** The matter's Override Explorer is open. */
   overrides?: boolean;
@@ -37,6 +42,24 @@ function decode(s: string): string {
   } catch {
     return s;
   }
+}
+
+/** "src=<key>&lines=<a>-<b>&cols=<c>-<d>", in a page address or a memo's link. Malformed numbers are ignored. */
+export function parseSrcLink(s: string): { src: string; lines?: [number, number]; cols?: [number, number] } | null {
+  const params = new Map(s.replace(/^#/, "").split("&").map((t) => {
+    const eq = t.indexOf("=");
+    return eq < 0 ? [t, ""] : [t.slice(0, eq), t.slice(eq + 1)];
+  }) as [string, string][]);
+  const src = params.get("src");
+  if (!src) return null;
+  const m = params.get("lines")?.match(/^(\d{1,9})(?:-(\d{1,9}))?$/);
+  const a = m ? Number(m[1]) : 0;
+  const b = m ? Number(m[2] ?? m[1]) : 0;
+  if (a < 1 || a > b) return { src: decode(src) };
+  const c = params.get("cols")?.match(/^(\d{1,9})-(\d{1,9})$/);
+  const cols: [number, number] | null = c ? [Number(c[1]), Number(c[2])] : null;
+  const good = cols !== null && cols[1] > 0 && (a < b || cols[0] < cols[1]);
+  return { src: decode(src), lines: [a, b], ...(good ? { cols } : {}) };
 }
 
 export function parseHash(rawHash: string): HashState {
@@ -79,7 +102,8 @@ export function parseHash(rawHash: string): HashState {
           id: decode(parts.slice(2).join("/")),
         },
         tab: params.has("tab") ? decode(params.get("tab")!) : null,
-        src: params.has("src") ? decode(params.get("src")!) : null,
+        src: null,
+        ...parseSrcLink(body),
       };
     }
   }
@@ -101,6 +125,8 @@ export function buildHash(state: HashState): string {
   }
   if (state.src) {
     out += `&src=${encodeURIComponent(state.src)}`;
+    if (state.lines) out += `&lines=${state.lines[0]}-${state.lines[1]}`;
+    if (state.lines && state.cols) out += `&cols=${state.cols[0]}-${state.cols[1]}`;
   }
   return out;
 }

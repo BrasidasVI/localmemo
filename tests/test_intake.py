@@ -136,8 +136,8 @@ class Answers(unittest.TestCase):
     def test_answers_never_crowd_out_the_documents(self):
         text = intake.document({"answers": {k: "Can the landlord keep the deposit? The deposit!" for k in intake.IDS}})
         memo = research.quotes(make(LEASE + NUMBERED + FACTS + text, {"entries": []}), "Can the landlord keep the deposit?")[0]
-        self.assertNotIn("[D3", memo)
-        self.assertIn("[D1:2]", memo)
+        self.assertNotIn("#src=D3", memo)
+        self.assertIn("(#src=D1%3A2&lines=2-2)", memo)
 
 
 class RecordedChains(unittest.TestCase):
@@ -162,7 +162,7 @@ class RecordedChains(unittest.TestCase):
         for memo in (research.quotes(doc, self.Q)[0], mp.render(doc, self.Q, mp.build(model("no"), doc, self.Q))):
             self.assertIn("### Keeping the deposit\n", memo)
             self.assertIn("#### 1. Lease, clause 2 `never signed`\n", memo)
-            self.assertIn("\nLease.pdf, 2. Deposit, line 2 · [D1:2]\n", memo)
+            self.assertIn("\n[Lease.pdf, 2. Deposit, line 2](#src=D1%3A2&lines=2-2&cols=12-88)\n", memo)
             self.assertIn("| 2 | [**Example Housing Act 1994 § 3**](#provision=2) | Void. |", memo)
             self.assertIn("#### 2. Example Housing Act 1994 § 3\n\n*Applies to [1. Lease, clause 2](#provision=1)*\n", memo)
             # Renumbered: one step was lost.

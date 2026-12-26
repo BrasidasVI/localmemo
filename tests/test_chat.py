@@ -117,7 +117,7 @@ class Conversation(unittest.TestCase):
         entry = chat.followup(fake_model(), far(), self.folder, "52.204-25(d)")
         self.assertEqual((entry["kind"], entry["requests"], entry["chars_sent"]), ("fetch", ["52.204-25(d)"], 0))
         self.assertIn("## Follow-up 1:", entry["section_md"])
-        self.assertIn("[52.204-25]", entry["section_md"])
+        self.assertIn("(#src=52.204-25&lines=", entry["section_md"])
         self.assertIn("(d)", entry["section_md"])
 
     def test_03_quoted_term_fetch(self):

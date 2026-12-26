@@ -284,6 +284,67 @@ def _words(doc, s: dict) -> list[str]:
     return out
 
 
+HEADING_WORDS = 7            # a clause heading is no longer than this, its number included
+ABOUT = 160                  # longest first sentence used as a summary
+# A full stop after one of these does not end a sentence. Single capital letters (U.S.C.) are handled beside it.
+_ABBREVIATION = re.compile(r"(?:(?:^|[\s(])(?:Secs?|Nos?|Inc|Co|Corp|Ltd|Art|e\.g|i\.e|v|et seq)|(?:^|[\s.(])[A-Z])$", re.I)
+
+
+def _first_sentence(doc, i: int) -> str:
+    """A section's first sentence in the document's own words, without its number and heading; "" if none."""
+    text = doc.text[slice(*mp._section(doc, i))]
+    if text.startswith("=== "):
+        text = text.partition("\n")[2]
+    text = rb.clean_law(text).strip()
+    head, _, rest = text.partition("\n")
+    label = mp.heading(doc.nodes[i].get("label", ""))
+    if not doc.nodes[i].get("label", "").startswith("=== "):
+        numbered = mp._file_root(doc, i) is not None and re.match(r"\d+(?:\.\d+)*\.?\s", label)
+        if numbered and len(label.split()) > HEADING_WORDS:      # a clause that opens with its text, not a heading
+            text = text[len(numbered.group()):]
+        elif rest.strip() and not re.match(r"SEC\.", head) and (             # "SEC. 5. The Secretary ..." is its text
+                rb.bi.CON_STATUTE.match(head.strip()) or head.strip().startswith(label.rstrip(". …"))):
+            text = rest.lstrip()
+            if not head.rstrip().endswith("."):              # a heading that runs on to the next lines
+                text = re.sub(r"\A(?:[a-z][^\n]{0,70}\n){1,2}", "", text)
+        elif numbered and text.startswith(label + "."):
+            text = text[len(label) + 1:].lstrip() or text
+        text = re.sub(r"\A(?:(?:Section|Sec\.|SEC\.|§)\s*[\w.-]*\w\.?|\d+(?:\.\d+)*\.?)\s+", "", text)
+        text = re.sub(r"\A(?:[^a-z\n]{4,}\n)+", "", text)      # a heading in capitals
+    text = _text(re.sub(r"(?<=\w)-\n(?=\w)", "", text))
+    text = re.sub(r"\A(?:\(\w{1,4}\)\s*)+", "", text)
+    for m in re.finditer(r"[.;:](?=\s+[A-Z0-9(“\"]|$)", text):
+        if not (m.group() == "." and _ABBREVIATION.search(text[:m.start()])):
+            text = text[:m.end()]
+            break
+    if len(text.split()) < 3 or "....." in text:             # nothing left, or a line of a table of contents
+        return ""
+    return text if len(text) <= ABOUT else text[:text.rfind(" ", 0, ABOUT)].rstrip(" ,;:") + "…"
+
+
+def about(doc, i: int, question: str = "", sel: dict | None = None) -> str:
+    """One line on what a section is about: the map's summary of it, else the map's effect for a place that
+    points to it, else its own first sentence in quotation marks, else nothing. Never the local model's words."""
+    base = doc.nodes[doc.canonical(i)]["key"].split("~")[0]
+    contract = getattr(doc, "ruleset", doc.id) == "contract"
+    here = lambda n: n is not None and doc.nodes[n]["key"].split("~")[0] == base  # noqa: E731
+    located = doc.located if contract else []
+    rules = [(x["entry"], (x["entry"].get("rule") or {}).get("summary")) for x in located if here(x["node"])]
+    effects = [(x["entry"], m.get("effect")) for x in located for m, n in x["mods"] if here(n)]
+    effects += [(x["chain"], s.get("effect")) for x in (doc.map_chains if contract else []) for s, n in x["steps"] if here(n)]
+    for rows in (rules, effects):
+        rows = [(e, _text(t)) for e, t in rows if _text(t)]
+        if not rows:
+            continue
+        scores = _match(doc, [" ".join([_text(e.get("topic")), *map(_text, e.get("keywords") or []), t]) for e, t in rows],
+                        question, sel or {})
+        k = max(range(len(rows)), key=lambda k: (scores[k], -k))
+        if scores[k] > 0 or ":" in base:                      # a whole file has many entries: only one that fits
+            return mp.md_inline(rows[k][1])
+    words = _first_sentence(doc, i)
+    return f"“{mp.md_inline(words)}”" if words else ""
+
+
 RELATION = {"change": "Changes", "override": "Changes", "condition": "Adds a condition to", "exception": "Exception to",
             "position": "Responds to", "remedy": "Remedy for", "fact": "Bears on", "definition": "Defines words in"}
 
@@ -318,9 +379,9 @@ def render(doc, chains: list[dict]) -> list[str]:
                 out += [f"*{how} [{of}. {_cell(labels[of - 1])}](#provision={of})*", ""]
             quotes = _words(doc, s)
             for q in quotes:
-                out += ["*Quoted above.*" if q in said else mp.quote_block(q), ""]
+                out += ["*Quoted above.*" if q in said else mp.quote_block(q), "", mp.cite(doc, s["node"], q), ""]
             if not quotes:
-                out += ["*Exact wording not found here. Open the section to check it.*", ""]
+                out += ["*Exact wording not found here. Open the section to check it.*", "", mp.cite(doc, s["node"]), ""]
             said.update(quotes)
             shown = " ".join(" ".join(q.split()) for q in quotes)
             text = rb.clean_law(mp.whole_text(doc, s["node"])) if s.get("exceptions") else ""
@@ -328,6 +389,6 @@ def render(doc, chains: list[dict]) -> list[str]:
                 if e["quote"] and mp.verify_exact(text, e["quote"]):
                     out += [f"Exception: {e['note']}", ""]
                     if e["quote"] not in shown:
-                        out += [mp.quote_block(rb.law_passage(text, e["quote"])), ""]
-            out += [mp.place(doc, s["node"], quotes[0] if quotes else ""), ""]
+                        words = rb.law_passage(text, e["quote"])
+                        out += [mp.quote_block(words), "", mp.cite(doc, s["node"], words), ""]
     return out

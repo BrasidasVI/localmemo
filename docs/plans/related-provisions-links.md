@@ -120,6 +120,7 @@ First, canonicalise `node` with `doc.canonical(node)` and drop its `~N` suffix, 
 - In the label, `\`, `[` and `]` are escaped.
 - For a quote, the lines are the quoted passage's own, not the whole section's. This includes "Related Passages", which today shows the range of the whole file or section. An excerpt with "…" cites the first to the last quoted line. A provision marked "Quoted above" still gets its own link.
 - Lines come from `lines_of`. A single line is written `line 12`, with `lines=12-12` in the address.
+- When those lines hold other words too (a line of a statute can be a whole paragraph), the address also gets `&cols=<c>-<d>`: where the quote starts in its first line and ends in its last, in JavaScript characters. Only the quoted words are then highlighted.
 - The address holds the key and lines counted inside the file, never a file path.
 
 **Places that switch to `cite()`.** The `[key]` buttons stop being printed here:

@@ -18,6 +18,7 @@ Usage: python harness/run_branches.py --questions eval/local_questions.json --mo
 
 from __future__ import annotations
 
+import bisect
 import argparse
 import hashlib
 import inspect
@@ -180,6 +181,9 @@ class Doc:
         self.map_chains = bi.locate_chains(self.resolver, v1.get("chains")) if ruleset == "contract" else []
         self.open_facts = [f for f in v1.get("open_facts") or [] if isinstance(f, dict) and f.get("question")]
         self.title = title
+        self.map_hash: str | None = None
+        self.line_starts = [0] + [m.end() for m in re.finditer("\n", text)]
+        self.files = self._file_lines()
         self.group_titles = group_titles(self.text)
         self.definitions = find_definitions(self.text, self.starts, [n.get("label", "") for n in self.nodes])
 
@@ -206,7 +210,38 @@ class Doc:
         names = {str(i): f.get("name", "") for i, f in enumerate(manifest.get("files") or [], 1)}
         doc = cls.__new__(cls)
         doc._populate(folder.name, text, index, v1, ruleset="contract", title=title, file_names=names)
+        doc.map_hash = manifest.get("map_hash")
         return doc
+
+    def _file_lines(self) -> dict[str, tuple[int, int]]:
+        """The first and last line of each file's own text, as lines of the whole text: {"3": (120, 480)} in a
+        client matter, {"": (1, n)} in a public document. The header lines between a matter's files
+        (matters.join_corpus) and the blank line before each belong to no file."""
+        n = len(self.line_starts)
+        if self.ruleset == "contract":
+            heads = [(x["key"][1:], x["lines"][0]) for x in self.nodes if x.get("lines") and re.fullmatch(r"D\d+", x["key"])]
+            spans = {d: (a + 1, (heads[k + 1][1] if k + 1 < len(heads) else n + 1) - 1) for k, (d, a) in enumerate(heads)}
+        else:
+            spans = {"": (1, n)}
+        return {d: (a, self._last_filled(a, b)) for d, (a, b) in spans.items()}
+
+    def _last_filled(self, a: int, b: int) -> int:
+        while b > a and not self.line(b).strip():
+            b -= 1
+        return b
+
+    def line(self, n: int) -> str:
+        """Line n (from 1) of the whole text, as stored, without its newline."""
+        end = self.line_starts[n] - 1 if n < len(self.line_starts) else len(self.text)
+        return self.text[self.line_starts[n - 1]:end]
+
+    def line_at(self, char: int) -> int:
+        return bisect.bisect_right(self.line_starts, char)
+
+    def file_of(self, i: int) -> str:
+        """The key in `files` of the file a section is in."""
+        d = str((self.nodes[i].get("ctx") or {}).get("doc") or "") if self.ruleset == "contract" else ""
+        return d if d in self.files else ""
 
     def where(self, i: int) -> str:
         """Plain location of a section, with the names of its division/chapter/part (or, in a client

@@ -362,7 +362,9 @@ def _matter_detail(q: dict) -> dict:
         return v if v is not None else q.get(k)
     return {"doc_title": pick("matter_title") or "Client matter", "doc_chars": pick("matter_chars"),
             "egress": {"kind": "matter", "outbound_chars": pick("matter_outbound_chars"),
-                       "mapped_at": pick("matter_mapped_at")}}
+                       "mapped_at": pick("matter_mapped_at")},
+            # The map the first memo's line numbers belong to, not the matter's present one.
+            **({"map_hash": q["map_hash"]} if q.get("map_hash") else {})}
 
 
 def _count_forms(folder: Path) -> dict:
@@ -382,18 +384,42 @@ def demo_source(doc_id: str, key: str) -> dict:
     return sources[doc_id][normalize_ref_key(key.split("~")[0])]
 
 
-def source(doc_id: str, key: str) -> dict:
+def _section(doc_id: str, key: str) -> tuple[rb.Doc, int]:
+    """The document and the section a citation's key names. KeyError when it names none."""
     try:
         doc = get_doc(doc_id)
     except FileNotFoundError:
         raise SourceUnavailable("source text not extracted; see README setup") from None
-    base = key.split("~")[0]
-    j = doc.by_key.get(base)
+    j = doc.by_key.get(key.split("~")[0])
     if j is None:
         hits = mp.references_in(doc, key, None)
         if not hits:
             raise KeyError(key)
         j = hits[0]
+    return doc, j
+
+
+WINDOW, MAX_WINDOW, LINES_BEFORE = 400, 1000, 40
+
+
+def document(doc_id: str, key: str, start: int | None = None, count: int = WINDOW) -> dict:
+    """Lines of the file a section is in, as stored, numbered from 1 in that file (memo_pipeline.lines_of).
+    Never a line of another file in the matter."""
+    doc, j = _section(doc_id, key)
+    first, last = doc.files[doc.file_of(j)]
+    total = last - first + 1
+    section = mp.lines_of(doc, j) or (1, 1)
+    count = min(count, MAX_WINDOW)
+    a = max(1, min(section[0] - LINES_BEFORE if start is None else start, total - count + 1))
+    b = min(total, a + count - 1)
+    d = doc.file_of(j)
+    return {"key": doc.nodes[j]["key"].split("~")[0], "title": doc.file_names.get(d) or doc.title,
+            "section_label": mp.section_label(doc, j), "first": a, "last": b, "total": total, "section": list(section),
+            "map_hash": doc.map_hash, "lines": [doc.line(first + n - 1) for n in range(a, b + 1)]}
+
+
+def source(doc_id: str, key: str) -> dict:
+    doc, j = _section(doc_id, key)
     text = rb.clean_law(mp.whole_text(doc, j))
     return {"key": doc.nodes[j]["key"].split("~")[0], "label": doc.nodes[j].get("label", ""),
             "where": doc.where(j), "text": text[:60000], "truncated": len(text) > 60000}
@@ -852,6 +878,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(source(parts[2], parts[3]))
                 except ChatError as e:
                     return self._json({"error": e.message, **e.extra}, e.status)
+            if parts[1] == "document":
+                return self._get_document()
             if parts[1] == "jobs" and len(parts) == 4 and parts[3] == "events":
                 return self._stream(parts[2])
         except SourceUnavailable as e:
@@ -922,6 +950,29 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(explorer.load(parts[2]))
         q = parse_qs(urlparse(self.path).query)
         return self._json(explorer.context(parts[2], (q.get("pair") or [None])[0], (q.get("side") or [None])[0]))
+
+    def _get_document(self):
+        """/api/document/<handle>/<key>?from=&count= . The key may hold an encoded slash, so the path is split
+        before it is decoded."""
+        url = urlparse(self.path)
+        parts = [unquote(p) for p in url.path.split("/") if p]
+        if len(parts) != 4 or not is_doc_handle(parts[2]):
+            raise KeyError(url.path)
+        asked = parse_qs(url.query, keep_blank_values=True)
+        numbers = {}
+        for name in ("from", "count"):
+            if name in asked:
+                if not re.fullmatch(r"-?[0-9]{1,9}", asked[name][0]):
+                    return self._json({"error": f"{name} must be a whole number"}, HTTPStatus.BAD_REQUEST)
+                numbers[name] = int(asked[name][0])
+        if numbers.get("count", 1) < 1:
+            return self._json({"error": "count must be at least 1"}, HTTPStatus.BAD_REQUEST)
+        try:
+            return self._json(document(parts[2], parts[3], numbers.get("from"), numbers.get("count", WINDOW)))
+        except ChatError as e:
+            return self._json({"error": e.message, **e.extra}, e.status)
+        except KeyError:
+            return self._json({"error": "not_found"}, HTTPStatus.NOT_FOUND)
 
     def _get_demo(self, rest: list[str]):
         """Read-only demo routes. Registered for GET only: no POST/PATCH/DELETE branch exists for them,
