@@ -15,6 +15,8 @@ import {
   XIcon,
 } from "lucide-react";
 import { toast } from "sonner";
+import { plainLinks } from "@/lib/copyText";
+import { DocumentView } from "@/components/DocumentView";
 import { LegalMarkdown } from "@/components/LegalMarkdown";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -39,7 +41,7 @@ import {
   formatRunStamp,
   readerName,
 } from "@/lib/api";
-import type { ItemDetail } from "@/lib/types";
+import type { ItemDetail, OpenSource } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export type InspectorView = "overview" | "memo" | "egress";
@@ -49,7 +51,12 @@ interface InspectorPanelProps {
   view: InspectorView;
   onViewChange: (view: InspectorView) => void;
   sourceKey: string | null;
-  onOpenSource: (key: string) => void;
+  /** The cited lines, the map they belong to, and a count of clicks on citations. */
+  sourceLines?: [number, number];
+  sourceCols?: [number, number];
+  sourceMapHash?: string;
+  sourceClick: number;
+  onOpenSource: OpenSource;
   onCloseSource: () => void;
   sentTotal: number;
   memoPct: string | null;
@@ -72,6 +79,10 @@ export function InspectorPanel({
   view,
   onViewChange,
   sourceKey,
+  sourceLines,
+  sourceCols,
+  sourceMapHash,
+  sourceClick,
   onOpenSource,
   onCloseSource,
   sentTotal,
@@ -84,7 +95,7 @@ export function InspectorPanel({
   const sourceQuery = useQuery({
     queryKey: ["source", scope, item.doc, sourceKey],
     queryFn: () => fetchSource(item.doc, sourceKey!, scope),
-    enabled: isSourceOpen,
+    enabled: isSourceOpen && scope === "demo",   // the demo holds single sections, not whole documents
     retry: false,
   });
 
@@ -135,14 +146,31 @@ export function InspectorPanel({
     }
   };
 
+  const panel = cn(
+    "flex h-full shrink-0 flex-col border-l border-border bg-sidebar",
+    // A document scrolls to its lines as it opens: a width still changing would wrap them anew.
+    !isSourceOpen && "transition-[width] duration-200",
+    wide ? "w-[440px] xl:w-[500px]" : "w-[300px] xl:w-[320px]"
+  );
+  if (sourceKey && scope !== "demo") {
+    return (
+      <aside aria-label="Research inspector" className={panel}>
+        <DocumentView
+          doc={item.doc}
+          docName={itemDocName(item)}
+          sourceKey={sourceKey}
+          lines={sourceLines}
+          cols={sourceCols}
+          memoHash={sourceMapHash}
+          click={sourceClick}
+          onClose={onCloseSource}
+        />
+      </aside>
+    );
+  }
+
   return (
-    <aside
-      aria-label="Research inspector"
-      className={cn(
-        "flex h-full shrink-0 flex-col border-l border-border bg-sidebar transition-[width] duration-200",
-        wide ? "w-[440px] xl:w-[500px]" : "w-[300px] xl:w-[320px]"
-      )}
-    >
+    <aside aria-label="Research inspector" className={panel}>
       {/* Inspector Header */}
       {isSourceOpen ? (
         <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border px-3">
@@ -229,7 +257,7 @@ export function InspectorPanel({
               type="button"
               variant="ghost"
               size="icon-xs"
-              onClick={() => handleCopy(item.memo, "Research memo")}
+              onClick={() => handleCopy(plainLinks(item.memo), "Research memo")}
               aria-label="Copy memo"
               className="text-muted-foreground hover:text-foreground"
             >
@@ -509,6 +537,7 @@ export function InspectorPanel({
             <LegalMarkdown
               content={item.memo}
               doc={item.doc}
+              mapHash={item.map_hash}
               onOpenSource={onOpenSource}
               className="text-[13.5px]"
             />

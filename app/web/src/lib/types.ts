@@ -60,6 +60,8 @@ export interface FollowUp {
   kind: "fetch" | "research" | "documents";
   requests: string[];
   section_md: string;
+  /** The map this follow-up's line numbers belong to (client matters). */
+  map_hash?: string;
   created: string;
   chars_sent: number;
 }
@@ -91,7 +93,26 @@ export interface ItemDetail {
   /** A chat over a client matter: the one approved redacted map that was sent to Savant. Fields are
    * null when not recorded (chats from before this was kept). */
   egress?: { kind: "matter"; outbound_chars: number | null; mapped_at: string | null };
+  /** The map the first memo's line numbers belong to (client matters). */
+  map_hash?: string;
 }
+
+/** Lines of one file, numbered from 1 in that file. */
+export interface DocumentWindow {
+  key: string;
+  title: string;
+  section_label: string;
+  first: number;
+  last: number;
+  total: number;
+  section: [number, number];
+  map_hash: string | null;
+  lines: string[];
+}
+
+/** Opens a citation: its section, the cited lines, the map the memo was written from, and where the quote starts
+ * in the first line and ends in the last. */
+export type OpenSource = (key: string, lines?: [number, number], mapHash?: string, cols?: [number, number]) => void;
 
 export interface SourceText {
   key: string;

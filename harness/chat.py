@@ -159,6 +159,12 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+def _map_hash(doc) -> dict:
+    """The map a memo's line numbers belong to: they are wrong once the matter is mapped again."""
+    h = getattr(doc, "map_hash", None)
+    return {"map_hash": h} if h else {}
+
+
 def start(model, doc, doc_handle: str, question: str, folder: Path, qid: str, model_name: str,
           log=lambda s: None, extra: dict | None = None) -> str:
     """Build the first memo and write the chat's files. Returns the memo. `extra` is kept in
@@ -166,7 +172,7 @@ def start(model, doc, doc_handle: str, question: str, folder: Path, qid: str, mo
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "question.json").write_text(json.dumps(
         {**(extra or {}), "id": qid, "doc": doc_handle, "question": question, "model": model_name,
-         "created": _now(), "set": "live"}), encoding="utf-8")
+         "created": _now(), "set": "live", **_map_hash(doc)}), encoding="utf-8")
     memo, state = research.answer(model, doc, question, log=log)
     (folder / "memo.md").write_text(memo, encoding="utf-8")
     nodes = sorted({f["node"] for f in state["forms"]})
@@ -222,7 +228,7 @@ def followup(model, doc, folder: Path, message: str, log=lambda s: None) -> dict
     with (folder / "memo.md").open("a", encoding="utf-8") as fh:
         fh.write("\n\n" + section_md)
     entry = {"n": n, "message": message, "kind": kind, "requests": requests or [],
-             "section_md": section_md, "created": _now(), "chars_sent": 0}
+             "section_md": section_md, "created": _now(), "chars_sent": 0, **_map_hash(doc)}
     with (folder / "followups.jsonl").open("a", encoding="utf-8") as fh:
         fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
     return entry

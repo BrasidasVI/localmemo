@@ -17,6 +17,7 @@ import math
 import re
 import sys
 from pathlib import Path
+from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "harness"), str(ROOT / "eval")]
@@ -25,8 +26,13 @@ import compare_research as cr  # noqa: E402
 import memo_pipeline as mp  # noqa: E402
 import run_branches as rb  # noqa: E402
 
-LISTS = re.compile(r"\n#{2,3} (?:Sections read and judged|Open pointers|Other sections marked|More sections that may matter|Other rules in the same part|Next closest sections)"
+LISTS = re.compile(r"\n#{2,3} (?:Sections read and judged|Open pointers|Other sections marked|More sections that may matter|Related Provisions|Nearby rules the local model|Other rules in the same part|Next closest sections)"
                    r".*?(?=\n#{2,3} |\Z)", re.S)
+
+
+# A linked citation by the key in its address (never the numbers in its label), an older memo's [key], or the
+# reference in a row of the table of instances.
+SHOWN = re.compile(r"\[(?:\\.|[^\]\\\n])*\]\(#src=([^&)\s]+)[^)\s]*\)|\[([^\]\n]+)\](?!\()|^\| \d+ \| ([^|\[]+?) \|", re.M)
 
 
 def quoted(memo: str) -> str:
@@ -52,7 +58,7 @@ def cited(doc: "rb.Doc", qid: str) -> set[str]:
 
 def score(memo: str, gold: list[str], phrases: list[str], weight: dict[str, int], key: set[str], real: set[str]) -> tuple:
     body = quoted(memo)
-    shown = [a or b for a, b in re.findall(r"\[([^\]\n]+)\]|^\| \d+ \| ([^|]+?) \|", body, re.M)]
+    shown = [unquote(a) or b or c for a, b, c in SHOWN.findall(body)]
     shown = [k for k in shown if re.search(r"\d", k)]
     if "icro-purchase threshold" in body:
         shown = ["2.101~7" if k == "2.101" else k for k in shown]

@@ -36,7 +36,7 @@ import {
 } from "@/lib/api";
 import { CitationButton, linkCitationsInText } from "@/lib/citations";
 import { buildCopyText } from "@/lib/copyText";
-import type { ItemDetail, JobEvent, ReaderId, ReaderRound } from "@/lib/types";
+import type { ItemDetail, JobEvent, OpenSource, ReaderId, ReaderRound } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 interface ChatThreadProps {
@@ -46,7 +46,7 @@ interface ChatThreadProps {
   activeReader: ReaderId | null;
   memoPct: string | null;
   sentTotal: number;
-  onOpenSource: (key: string) => void;
+  onOpenSource: OpenSource;
   onOpenMemo: () => void;
   onOpenEgress: () => void;
   /** Opens the full list of overrides recorded for this document or matter. */
@@ -397,7 +397,7 @@ export function ChatThread({
                   <span>· {formatModelName(item.model)} on this computer</span>
                 </div>
               </div>
-              <LegalMarkdown content={item.memo} doc={item.doc} onOpenSource={onOpenSource} />
+              <LegalMarkdown content={item.memo} doc={item.doc} mapHash={item.map_hash} onOpenSource={onOpenSource} />
               {isChat && onOpenOverrides && <OverridesButton onClick={onOpenOverrides} />}
             </article>
           )}
@@ -426,7 +426,7 @@ export function ChatThread({
                         ? "listed by Python"
                         : formatModelName(item.model)}
                   </div>
-                  <LegalMarkdown content={f.section_md} doc={item.doc} onOpenSource={onOpenSource} />
+                  <LegalMarkdown content={f.section_md} doc={item.doc} mapHash={f.map_hash} onOpenSource={onOpenSource} />
                   {f.kind === "research" && onOpenOverrides && <OverridesButton onClick={onOpenOverrides} />}
                 </article>
               </React.Fragment>

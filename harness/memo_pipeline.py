@@ -26,6 +26,7 @@ import json
 import re
 import sys
 import time
+import urllib.parse
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -564,7 +565,7 @@ def build(model: rb.Model, doc: rb.Doc, question: str, max_read_chars: int = 150
         log(f"pointer round {rnd + 1}: {len(new)} sections, {sum(f['relevant'] for f in more)} relevant units")
     seen = set()
     open_pointers = [p for p in open_pointers if not (p["pointer"] in seen or seen.add(p["pointer"]))]
-    return {"listing": listing, "selection": sel, "chain": chain, "forms": forms, "open_pointers": open_pointers,
+    return {"listing": listing, "question": question, "selection": sel, "chain": chain, "forms": forms, "open_pointers": open_pointers,
             "seconds": round(time.monotonic() - started, 1), "timed_out": timed_out,
             "calls": model.calls, "sections_read": len(done)}
 
@@ -580,10 +581,15 @@ CHAIN_LAW_CHARS = 1800
 _INLINE_MARK = re.compile(r"(?<=[.;:])\s+(?=\((?:[a-z]|\d{1,2})\)\s?[A-Z“\"])")
 
 
+# The line that opens each file in a matter's joined text (matters.join_corpus): not the file's own words.
+_FILE_HEADER = re.compile(r"^=== Document \d+ \([^)\n]*\) ===\s*")
+
+
 def quote_block(text: str) -> str:
     """Verbatim words as a blockquote, one paragraph per subdivision."""
     lines: list[str] = []
-    for ln in _INLINE_MARK.sub("\n", text.strip().strip('"')).split("\n"):
+    text = _FILE_HEADER.sub("", text.strip().strip('"'))
+    for ln in _INLINE_MARK.sub("\n", text).split("\n"):
         ln = " ".join(ln.split())
         if lines and ln and not lines[-1].endswith((".", ";", ":")) and not re.match(r"\(\w{1,4}\)", ln):
             lines[-1] += " " + ln                      # the source wrapped this line in mid-sentence
@@ -592,14 +598,137 @@ def quote_block(text: str) -> str:
     return "\n>\n".join(f"> {ln}" for ln in lines)
 
 
-def section_line(doc: rb.Doc, i: int) -> str:
-    """The section a quote comes from: its heading, its clickable key and its lines."""
-    n = doc.nodes[i]
-    key, label = n["key"].split("~")[0], n.get("label", "")[:100]
-    if label.startswith("=== "):                       # a document's opening part has no heading of its own
-        label = doc.where(i)
-    lines = f" · lines {n['lines'][0]}–{n['lines'][1]}" if n.get("lines") else ""
-    return f"**{label.replace('*', '')}** · [{key}]{lines}"
+def md_inline(s: str) -> str:
+    """Words of a document or the map as plain text inside a line of the memo. An underscore inside a word
+    (File_name.txt) means nothing in Markdown and stays as it is."""
+    return re.sub(r"^#", r"\\#", re.sub(r"[\\`*\[\]<>|]|(?<!\w)_|_(?!\w)", lambda m: "\\" + m.group(), s), flags=re.M)
+
+
+def _section(doc: rb.Doc, i: int) -> tuple[int, int]:
+    """Where a section starts and ends in the text, with all its parts, from any of them."""
+    base = doc.nodes[i]["key"].split("~")[0]
+    while (doc.nodes[i].get("part") or 1) > 1 and i and doc.nodes[i - 1]["key"].split("~")[0] == base:
+        i -= 1
+    a = doc.nodes[i]["chars"][0]
+    return a, a + len(whole_text(doc, i))
+
+
+def _find(text: str, quote: str) -> tuple[int, int] | None:
+    """The first and last character of a quote in text. An excerpt with "…", or one a page's running header was
+    taken out of, runs from its first piece to its last."""
+    flat, index = bm.normalize_with_map(text)
+    whole = bm.normalize_text(quote.strip("… \n")).strip()
+    if not whole:
+        return None
+    at = flat.find(whole)
+    if at >= 0:
+        return index[at], index[at + len(whole) - 1]
+    spans = []
+    for piece in re.split(r"…|\n\n", quote):
+        q = bm.normalize_text(piece).strip()
+        words = q.split()
+        if len(words) < 3:
+            continue
+        at = flat.find(q)
+        if at >= 0:
+            spans.append((at, at + len(q) - 1))
+        elif len(words) >= 12:
+            head, tail = " ".join(words[:6]), " ".join(words[-6:])
+            at = flat.find(head)
+            end = flat.find(tail, at) if at >= 0 else -1
+            if end >= 0:
+                spans.append((at, end + len(tail) - 1))
+    return (index[min(a for a, _ in spans)], index[max(b for _, b in spans)]) if spans else None
+
+
+def lines_of(doc: rb.Doc, i: int, quote: str = "") -> tuple[int, int] | None:
+    """The lines a quote is on, or the whole section's, all its parts together. In a client matter they are
+    counted in the file the section is in (its extracted text), not in the matter's joined text."""
+    if not doc.nodes[i].get("lines"):
+        return None
+    start, end = _section(doc, i)
+    at = _find(doc.text[start:end], quote) if quote.strip() else None
+    a, b = (doc.line_at(start + at[0]), doc.line_at(start + at[1])) if at else \
+        (doc.line_at(start), doc._last_filled(doc.line_at(start), doc.line_at(max(end - 1, start))))
+    first, last = doc.files.get(doc.file_of(i), (1, len(doc.line_starts)))
+    a, b = (min(max(x, first), last) - first + 1 for x in (a, b))      # never a header line between files
+    return a, b
+
+
+def _columns(doc: rb.Doc, i: int, quote: str) -> tuple[int, int] | None:
+    """Where a quote starts in its first line and ends in its last, when those lines hold other words too (a line
+    of a statute can be a whole paragraph). Counted as JavaScript counts characters."""
+    start, end = _section(doc, i)
+    at = _find(doc.text[start:end], quote) if quote.strip() else None
+    if not at:
+        return None
+    a, b = start + at[0], start + at[1] + 1
+    head = doc.text[doc.line_starts[doc.line_at(a) - 1]:a]
+    last = doc.line_at(b - 1)
+    line = doc.line(last)
+    until = b - doc.line_starts[last - 1]
+    if not head.strip() and not line[until:].strip():
+        return None
+    size = lambda s: len(s.encode("utf-16-le")) // 2  # noqa: E731
+    return size(head), size(line[:until])
+
+
+def _file_root(doc: rb.Doc, i: int) -> int | None:
+    d = (doc.nodes[i].get("ctx") or {}).get("doc") if getattr(doc, "ruleset", doc.id) == "contract" else None
+    return doc.resolver.by_key.get(f"D{d}") if d else None
+
+
+def heading(label: str) -> str:
+    """A section's own heading, without the clause text that runs on after it ("2. Deposit. The landlord ...")."""
+    label = label.replace("*", "").strip()
+    m = re.match(r"(\d+(?:\.\d+)*\.?\s+[^.]{2,80})\.(?:\s|$)", label)
+    return m.group(1) if m else label
+
+
+def section_label(doc: rb.Doc, i: int) -> str:
+    """A section's heading as the memo shows it; empty for a whole file."""
+    label = heading(doc.nodes[i].get("label", "")[:100])
+    clause = re.match(r"\d+(?:\.\d+)*", label)
+    if clause and len(label) > 60 and _file_root(doc, i) is not None:       # a clause with no heading of its own
+        return f"clause {clause.group(0)}"
+    return "" if label.startswith("=== ") else label
+
+
+def cite(doc: rb.Doc, i: int, quote: str = "", section: bool = True) -> str:
+    """Where a quote (or a whole section) is: file, section and lines, as a link the app opens at those lines
+    (LegalMarkdown.tsx). The address holds the section's key, never a file path."""
+    parts = [doc.where(i) if _file_root(doc, i) is not None else re.sub(r"(?<=\)), .*", "", doc.title)]
+    if section:
+        parts.append(section_label(doc, i))
+    href = "#src=" + urllib.parse.quote(doc.nodes[i]["key"].split("~")[0], safe="")
+    at = lines_of(doc, i, quote)
+    if at:
+        parts.append(f"line {at[0]}" if at[0] == at[1] else f"lines {at[0]}–{at[1]}")
+        href += f"&lines={at[0]}-{at[1]}"
+        columns = _columns(doc, i, quote)
+        if columns:
+            href += f"&cols={columns[0]}-{columns[1]}"
+    return f"[{md_inline(', '.join(p for p in parts if p))}]({href})"
+
+
+def section_line(doc: rb.Doc, i: int, quote: str = "") -> str:
+    """The section a quote comes from: its heading, then the link to where it is."""
+    label = section_label(doc, i)
+    return f"**{md_inline(label)}** · {cite(doc, i, quote, section=False)}" if label else cite(doc, i, quote)
+
+
+RELATED = 12                 # unquoted sections listed at the end of a memo
+
+
+def related(doc: rb.Doc, nodes: list[int], quoted: set[str], question: str = "", sel: dict | None = None) -> list[str]:
+    """Sections found but not quoted, each once: one line on what it is about, then the link to it."""
+    rows, seen = [], set(quoted)
+    for i in map(doc.canonical, nodes):
+        base = doc.nodes[i]["key"].split("~")[0]
+        if base not in seen and len(rows) < RELATED:
+            seen.add(base)
+            rows.append("- " + " ".join(x for x in (chains.about(doc, i, question, sel), cite(doc, i)) if x))
+    return ["## Related Provisions", ""] + rows + [""] if rows else []
 
 
 def _law_text(doc: rb.Doc, i: int, quote: str = "") -> str:
@@ -640,46 +769,34 @@ def render_chain(doc: rb.Doc, chain: dict, forms: list[dict]) -> list[str]:
     told = chains.laws_in(linked)
     laws = [x for x in chain.get("laws") or [] if x["node"] not in told]
     if laws:
-        out += ["## Law that may override these terms (from the matter map)", "",
-                "Savant linked these sections to the clauses below when it mapped the matter. "
-                "Check that each one applies.", ""]
+        out += ["## Related Statutory Provisions", ""]
         for x in sorted(laws, key=lambda x: (x["node"] not in yes, x["via"] is None)):
             i = x["node"]
-            out += [f"### {title(i)}", "", section_line(doc, i), ""]
+            text = _law_text(doc, i, x["quote"])
+            out += [f"### {title(i)}", "", section_line(doc, i, text), ""]
             if x["note"]:
-                out += [f"Map note: {x['note']}", ""]
-            if x["via"] is not None:
-                out += [f"Linked from: {section_line(doc, x['via'])}", ""]
+                out += [x["note"], ""]
             if i not in yes:
                 out += ["*The local model did not mark this one as relevant.*", ""]
-            out += [quote_block(_law_text(doc, i, x["quote"])), ""]
+            out += [quote_block(text), ""]
     wide = [x for x in chain.get("wide") or [] if x["defines"] or x["node"] in yes]
     if wide:
-        out += ["## Definitions and rules that go with that law", ""]
+        out += ["## Definitions and Related Rules", ""]
         for x in sorted(wide, key=lambda x: not x["defines"]):
             i = x["node"]
             name = topics.get(i) or ("Definition of " + ", ".join(x["defines"]) if x["defines"] else title(i))
-            out += [f"### {name}", "", section_line(doc, i), "", quote_block(_law_text(doc, i)), ""]
-    rest = [x for x in chain.get("wide") or [] if x not in wide]
-    if rest:
-        out += ["## Nearby rules the local model did not mark", "",
-                "These speak about the same part of the law. Open one to read it in full.", ""]
-        for x in rest:
-            i = x["node"]
-            words = " ".join(_law_text(doc, i).split())
-            words = words if len(words) <= 140 else words[:words.rfind(" ", 0, 140)] + " …"
-            out.append(f"- **{doc.nodes[i].get('label', '')[:60].replace('*', '')}** [{doc.nodes[i]['key']}]: {words}")
-        out.append("")
+            text = _law_text(doc, i)
+            out += [f"### {name}", "", section_line(doc, i, text), "", quote_block(text), ""]
     if chain.get("documents"):
-        out += ["## Terms in the documents that change each other (from the matter map)", ""]
+        out += ["## Related Contract Terms", ""]
         for x in chain["documents"]:
-            out += [f"### {x['note'] or x['topic']}", "", section_line(doc, x["node"]), "",
-                    quote_block(chain_quote(doc, x)), ""]
+            text = chain_quote(doc, x)
+            out += [f"### {x['note'] or x['topic']}", "", section_line(doc, x["node"], text), "", quote_block(text), ""]
     return out
 
 
-def memo_head(doc: rb.Doc, question: str, title_note: str = "") -> list[str]:
-    out = [f"# Research memo — {doc.title}{title_note}", "", "## Question", "", question, ""]
+def memo_head(doc: rb.Doc, title_note: str = "") -> list[str]:
+    out = [f"# Research memo — {doc.title}{title_note}", ""]
     if doc.global_lines:
         heading = ("## Rules that apply across the matter's documents (from the matter map)"
                    if getattr(doc, "ruleset", doc.id) == "contract"
@@ -689,7 +806,7 @@ def memo_head(doc: rb.Doc, question: str, title_note: str = "") -> list[str]:
 
 
 def render(doc: rb.Doc, question: str, state: dict, title_note: str = "") -> str:
-    return "\n".join(memo_head(doc, question, title_note) + render_body(doc, state))
+    return "\n".join(memo_head(doc, title_note) + render_body(doc, state))
 
 
 def render_body(doc: rb.Doc, state: dict) -> list[str]:
@@ -726,34 +843,40 @@ def render_body(doc: rb.Doc, state: dict) -> list[str]:
     said = " ".join(bm.normalize_text(chain_quote(doc, x)) for x in chain.get("documents", []))
     # A client matter's own documents come before any statute in it.
     law = {w: in_statute(doc, next(iter(refs.values()))[0]["node"]) for w, refs in groups.items()}
-    more: list[str] = []
+    more: list[int] = []
+    quoted: set[str] = set()
     for where in sorted(groups, key=lambda w: law[w]):
         start = len(out)
         out += [f"### {where}", ""]
         kept = [(ref, parts) for ref, parts in groups[where].items() if ref not in shown]
         for k, (ref, parts) in enumerate(kept):
-            head = section_line(doc, parts[0]["node"])
             if law[where] and k >= LAW_SECTIONS_SHOWN:
-                more.append(f"- {head}")
+                more.append(parts[0]["node"])
                 continue
+            quoted.add(ref)
             by_label: dict[str, list[str]] = {}
             for f in parts:
                 for x in f["findings"]:
                     quotes = by_label.setdefault(x.get("label") or "", [])
-                    if x["verified"] and bm.normalize_text(x["quote"]) not in said and not any(x["quote"] in q for qs in by_label.values() for q in qs):
+                    if x["verified"] and quote_block(x["quote"]) and bm.normalize_text(x["quote"]) not in said and not any(x["quote"] in q for qs in by_label.values() for q in qs):
                         quotes.append(x["quote"])
             for label, quotes in by_label.items():
                 if quotes:
-                    out += [f"#### {label or 'Quoted wording'}", "", head, ""]
+                    out += [f"#### {label or 'Quoted wording'}", ""]
                     for q in quotes:
-                        out += [quote_block(q), ""]
+                        out += [section_line(doc, parts[0]["node"], q), "", quote_block(q), ""]
         if len(out) == start + 2:                        # everything here was already quoted above
             del out[start:]
     if not groups:
         out += ["The local model found nothing on this question in the sections it read.", ""]
-    if more:
-        out += ["## Other sections marked relevant", "",
-                "The local model also marked these. Name one in a follow-up to get its text.", ""] + more + [""]
+    # Definitions, and law the model marked, are quoted above (render_chain); the rest of `wide` is only listed.
+    yes = {f["node"] for f in rel}
+    wide = chain.get("wide") or []
+    above = [x["node"] for x in (chain.get("laws") or []) + (chain.get("documents") or [])]
+    above += [x["node"] for x in wide if x["defines"] or x["node"] in yes]
+    above += [s["node"] for c in chain.get("chains") or [] for s in c["steps"]]
+    quoted |= {doc.nodes[i]["key"].split("~")[0] for i in above}
+    out += related(doc, more + [x["node"] for x in wide], quoted, state.get("question") or "", state.get("selection"))
     out += chains.render_facts(chain.get("facts") or [])
     if state.get("open_pointers"):
         out += ["## Open pointers (referred to but not retrieved)", ""]
@@ -894,19 +1017,16 @@ def supplement(model: rb.Model, doc: rb.Doc, question: str, requests: list[str],
         if not hits and not found:
             parts += ["Nothing in the document matches this request.", ""]
         for j in hits[:4]:
-            n = doc.nodes[j]
             body = requested_text(doc, j, req)
             forms = [fill_form(model, doc, question, j, k, t, listing) for k, t in enumerate(split_units(body))]
             state["forms"].extend(forms)
-            parts.append(f"**[{n['key'].split('~')[0]}]** {n.get('label', '')[:100]} — {doc.where(j)}")
-            parts += ["", "Text:", "", "> " + body.replace("\n", "\n> "), ""]
+            parts += [section_line(doc, j, body), "", "> " + body.replace("\n", "\n> "), ""]
         if found:
             parts.append(f"Sections not in the memo that contain the searched words ({len(found)}):")
             for j, snippet in found:
-                n = doc.nodes[j]
                 form = fill_form(model, doc, question, j, 0, snippet, listing)
                 state["forms"].append(form)
-                parts.append(f"- **[{n['key'].split('~')[0]}]** {n.get('label', '')[:90]}: \"{snippet[:900]}\"")
+                parts.append(f"- {section_line(doc, j, snippet[:900])}: \"{md_inline(snippet[:900])}\"")
             parts.append("")
         log(f"request {req[:70]!r} -> named {rec['resolved']} searched {rec['searched'][:6]}")
     return "\n".join(parts), record

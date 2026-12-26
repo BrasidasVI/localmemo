@@ -30,3 +30,12 @@ test("no follow-ups and empty sections are fine", () => {
   assert.equal(a, b);
   assert.ok(!a.includes("Follow-up"));
 });
+
+test("links inside the memo become plain text", () => {
+  const text = buildCopyText({
+    question: "q",
+    memo: "| 1 | [**Rent \\[2020\\]**](#provision=1) | x |\n\n[site](https://example.com) [D1:2]",
+  });
+  assert.ok(text.includes("| 1 | **Rent [2020]** | x |"));
+  assert.ok(text.includes("[site](https://example.com) [D1:2]"));
+});

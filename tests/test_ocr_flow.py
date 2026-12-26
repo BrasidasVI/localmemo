@@ -359,12 +359,12 @@ class WorkerTest(OCRBase):
 class PlausibleTest(unittest.TestCase):
     def test_only_likely_misreadings_are_kept(self):
         ok = matters.plausible_misread
-        line = "Tbe Supp1ier sent agreernent to jo@librar.com via www.example.com on 3/29/26 for $25,000 to Grant"
+        line = "Tbe Supp1ier sent agreernent to jo@example.com via www.example.com on 4/12/31 for $18,400 to Moira"
         for word in ("Supp1ier", "agreernent", "agreernent."):
             self.assertTrue(ok(line, word), word)
         self.assertTrue(ok("Any notlce must be in wrlting and s1gned by both part!es.", "part!es"))
         self.assertTrue(ok("The Purchaser must pay ment in full", "pay ment"))
-        for word in ("Grant", "jo@librar.com", "librar", "www.example.com", "3/29/26", "$25,000", "absent", "", None,
+        for word in ("Moira", "jo@example.com", "example", "www.example.com", "4/12/31", "$18,400", "absent", "", None,
                      "x", 7):
             self.assertFalse(ok(line, word), word)
 

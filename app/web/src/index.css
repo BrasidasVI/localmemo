@@ -215,6 +215,38 @@
 .chat-prose h5 {
   margin-top: 1.75em;
 }
+/* Governing provisions: status tags, and the line naming the provision this one acts on. */
+.chat-prose h4 code,
+.chat-prose h5 code,
+.chat-prose h6 code,
+.chat-prose td code {
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  white-space: nowrap;
+  background: none;
+  color: var(--muted-foreground);
+}
+.chat-prose :is(h4, h5, h6) + p > em:only-child {
+  font-style: normal;
+  font-size: 0.82rem;
+  color: var(--muted-foreground);
+}
+.chat-prose a[href^="#provision="] {
+  text-decoration: underline;
+  text-decoration-color: var(--border);
+  text-underline-offset: 3px;
+}
+.chat-prose a[href^="#src="] {
+  color: var(--citation);
+  text-decoration: underline;
+  text-decoration-color: var(--citation-border);
+  text-underline-offset: 3px;
+}
+.chat-prose a[href^="#src="]:hover {
+  text-decoration-color: currentColor;
+}
 .chat-prose p {
   margin: 0.65em 0;
 }
