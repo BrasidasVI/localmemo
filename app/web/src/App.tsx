@@ -440,20 +440,23 @@ export function App() {
   );
 
   // The last citation clicked: `n` goes up on every click, so the same one scrolls again.
-  const [sourceClick, setSourceClick] = React.useState<{ n: number; key: string | null; mapHash?: string }>({ n: 0, key: null });
+  const [sourceClick, setSourceClick] = React.useState<{ n: number; at: string | null; mapHash?: string }>({ n: 0, at: null });
+  // Read when a citation is clicked: a handler that changed with the address would redraw the whole memo.
+  const routeNow = React.useRef(route);
+  React.useLayoutEffect(() => {
+    routeNow.current = route;
+  }, [route]);
   const sourceOpener = React.useRef<Element | null>(null);
 
   const handleOpenSource = React.useCallback<OpenSource>(
     (key, lines, mapHash, cols) => {
       sourceOpener.current = document.activeElement;
       setInspectorOpen(true);
-      setSourceClick((prev) => ({ n: prev.n + 1, key, mapHash }));
-      updateRoute(({ lines: _lines, cols: _cols, ...prev }) => ({
-        ...prev,
-        src: key,
-        ...(lines ? { lines } : {}),
-        ...(lines && cols ? { cols } : {}),
-      }));
+      const { lines: _lines, cols: _cols, ...rest } = routeNow.current;
+      const next: HashState = { ...rest, src: key, ...(lines ? { lines } : {}), ...(lines && cols ? { cols } : {}) };
+      // Kept with its whole address: another chat may open the same section from another map.
+      setSourceClick((prev) => ({ n: prev.n + 1, at: buildHash(next), mapHash }));
+      updateRoute(() => next);
     },
     [updateRoute]
   );
@@ -739,7 +742,7 @@ export function App() {
             sourceKey={route.src}
             sourceLines={route.lines}
             sourceCols={route.cols}
-            sourceMapHash={sourceClick.key === route.src ? sourceClick.mapHash : item.map_hash}
+            sourceMapHash={sourceClick.at === buildHash(route) ? sourceClick.mapHash : item.map_hash}
             sourceClick={sourceClick.n}
             onOpenSource={handleOpenSource}
             onCloseSource={handleCloseSource}

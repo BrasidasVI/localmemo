@@ -858,7 +858,7 @@ def render_body(doc: rb.Doc, state: dict) -> list[str]:
             for f in parts:
                 for x in f["findings"]:
                     quotes = by_label.setdefault(x.get("label") or "", [])
-                    if x["verified"] and bm.normalize_text(x["quote"]) not in said and not any(x["quote"] in q for qs in by_label.values() for q in qs):
+                    if x["verified"] and quote_block(x["quote"]) and bm.normalize_text(x["quote"]) not in said and not any(x["quote"] in q for qs in by_label.values() for q in qs):
                         quotes.append(x["quote"])
             for label, quotes in by_label.items():
                 if quotes:

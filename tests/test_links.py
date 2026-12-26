@@ -117,6 +117,7 @@ class Summary(unittest.TestCase):
                 ("3 Cites\n(a) See Sec. 4 of 12 U.S.C. Chapter 2 and No. 7 first. Then stop.",
                  "“See Sec. 4 of 12 U.S.C. Chapter 2 and No. 7 first.”"),
                 ("3 Cites\n=x= *All* fees_ are [due] <now>. End.", r"“=x= \*All\* fees\_ are \[due\] \<now\>.”"),
+                ("3 Cites\nChoose option a. Next one.", "“Choose option a.”"),
                 ("3 Cites\nof tolls ..................... 12\n4 More ..... 13", ""),
                 ("3 Cites\n" + "word " * 60, "“" + ("word " * 32)[:159].strip() + "…”")):
             got = chains.about(plain([("3", None, "3 Cites", body)]), 0)
@@ -141,6 +142,8 @@ class Memo(Store):
         blocks = [b for b in memo.split("\n\n")]
         quotes = [k for k, b in enumerate(blocks) if b.startswith("> ")]
         self.assertTrue(quotes)
+        body = re.sub(r"## Related Provisions\n.*?(?=\n## |\Z)", "", memo, flags=re.S)
+        self.assertEqual(len(LINK.findall(body)), len(quotes))       # one link for each quote
         for k in quotes:
             near = [m for b in blocks[max(k - 1, 0):k + 2] if not b.startswith(">") for m in LINK.findall(b)]
             self.assertTrue(near, blocks[k])
@@ -164,6 +167,10 @@ class Memo(Store):
         self.check("\n".join(mp.render_body(self.doc, state)), self.handle)
         one = self.matter([("only.txt", CONTRACT)])
         self.check(research.quotes(server.get_doc(f"matter:{one}"), q)[0], f"matter:{one}")
+
+    def test_a_public_document_links_too(self):
+        doc = server.get_doc("far")
+        self.check(research.quotes(doc, "When must a contractor report a cyber incident?")[0], "far")
 
     def test_a_fetched_section_links_too(self):
         body, _ = mp.supplement(quoting_model(), self.doc, "q", ["clause 9.1"], {"listing": False, "forms": []})

@@ -48,4 +48,5 @@ test("the page address keeps the lines, only with a source", () => {
 
 test("copied text keeps a citation's words and drops its address", () => {
   assert.equal(plainLinks("“Pay.” [My\\_File \\[2\\] \\*x\\*.txt, lines 3–4](#src=D1%3A2&lines=3-4) end"), "“Pay.” [2]".replace("[2]", "My_File [2] *x*.txt, lines 3–4 end"));
+  assert.equal(plainLinks("[\\#a\\|b](#src=x) | [c\\|d](#provision=1)"), "#a|b | c\\|d");
 });

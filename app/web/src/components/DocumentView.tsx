@@ -75,7 +75,8 @@ export function DocumentView({ doc, docName, sourceKey, lines, cols, memoHash, c
       const want = cited && windowAround(cited);
       let got = await fetchDocument(doc, sourceKey, want?.from, want?.count);
       const state = checkLines({ isMatter: isMatterDoc(doc), lines: cited, memoHash, documentHash: got.map_hash });
-      const use = state === "use" && cited && cited[0] <= got.total ? cited : null;
+      const use = state === "use" && cited && cited[0] <= got.total
+        ? ([cited[0], Math.min(cited[1], got.total)] as Lines) : null;
       const at = use ? use[0] : got.section[0];
       if (at < got.first || at > got.last) got = await fetchDocument(doc, sourceKey);
       if (!live) return;
@@ -159,6 +160,7 @@ export function DocumentView({ doc, docName, sourceKey, lines, cols, memoHash, c
         if (got.first !== from + out.length) break;          // the file ends sooner
         out.push(...got.lines);
       }
+      if (!out.length) throw new Error("no lines");
       await navigator.clipboard.writeText(out.join("\n"));
       toast.success(`${target.title}, ${linesLabel([from, to])} copied`);
     } catch {

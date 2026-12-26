@@ -14,7 +14,9 @@ export interface CopySource {
 
 /** Links to provisions and to source lines only work inside the app: keep their text. */
 export function plainLinks(md: string): string {
-  return md.replace(/\[((?:\\.|[^\]\\])*)\]\(#[^)\s]*\)/g, (_, text: string) => text.replace(/\\([\\`*_[\]<>])/g, "$1"));
+  return md.replace(/\[((?:\\.|[^\]\\])*)\]\(#([^)\s]*)\)/g, (_, text: string, to: string) =>
+    // The names of provisions are in table cells, where an escaped "|" must stay escaped.
+    text.replace(to.startsWith("src=") ? /\\([\\`*_[\]<>|#])/g : /\\([\\`*_[\]<>])/g, "$1"));
 }
 
 export function buildCopyText(src: CopySource): string {

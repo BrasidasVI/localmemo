@@ -287,7 +287,7 @@ def _words(doc, s: dict) -> list[str]:
 HEADING_WORDS = 7            # a clause heading is no longer than this, its number included
 ABOUT = 160                  # longest first sentence used as a summary
 # A full stop after one of these does not end a sentence. Single capital letters (U.S.C.) are handled beside it.
-_ABBREVIATION = re.compile(r"(?:(?:^|[\s(])(?:Secs?|Nos?|Inc|Co|Corp|Ltd|Art|e\.g|i\.e|v|et seq)|(?:^|[\s.(])[A-Z])$", re.I)
+_ABBREVIATION = re.compile(r"(?:(?:^|[\s(])(?:Secs?|Nos?|Inc|Co|Corp|Ltd|Art|e\.g|i\.e|v|et seq)|(?:^|[\s.(])(?-i:[A-Z]))$", re.I)
 
 
 def _first_sentence(doc, i: int) -> str:
@@ -319,13 +319,17 @@ def _first_sentence(doc, i: int) -> str:
             break
     if len(text.split()) < 3 or "....." in text:             # nothing left, or a line of a table of contents
         return ""
-    return text if len(text) <= ABOUT else text[:text.rfind(" ", 0, ABOUT)].rstrip(" ,;:") + "…"
+    if len(text) <= ABOUT:
+        return text
+    cut = text.rfind(" ", 0, ABOUT)
+    return text[:cut if cut > 0 else ABOUT].rstrip(" ,;:") + "…"
 
 
 def about(doc, i: int, question: str = "", sel: dict | None = None) -> str:
     """One line on what a section is about: the map's summary of it, else the map's effect for a place that
     points to it, else its own first sentence in quotation marks, else nothing. Never the local model's words."""
-    base = doc.nodes[doc.canonical(i)]["key"].split("~")[0]
+    i = doc.canonical(i)
+    base = doc.nodes[i]["key"].split("~")[0]
     contract = getattr(doc, "ruleset", doc.id) == "contract"
     here = lambda n: n is not None and doc.nodes[n]["key"].split("~")[0] == base  # noqa: E731
     located = doc.located if contract else []
