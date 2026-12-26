@@ -140,7 +140,8 @@ export function enhanceChildrenWithCitations(
     if (typeof child === "string") {
       return linkCitationsInText(child, doc, onOpenSource, `${keyPrefix}-${idx}`);
     }
-    if (React.isValidElement<{ children?: React.ReactNode }>(child)) {
+    if (React.isValidElement<{ children?: React.ReactNode; href?: string }>(child)) {
+      if (child.props.href !== undefined) return child; // no button inside a link
       if (child.type === "code" || child.type === "pre" || child.type === "button") {
         return child;
       }

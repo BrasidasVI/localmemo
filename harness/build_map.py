@@ -395,11 +395,11 @@ Return ONLY a JSON object:
       "topic": "short plain-English name of what is at stake",
       "keywords": ["words a person would use to ask about it"],
       "steps": [
-        {{"ref": "provision reference", "document": 1, "role": "term", "changes_step": null, "status": "signed",
+        {{"name": "short name of the concept", "ref": "provision reference", "document": 1, "role": "term", "changes_step": null, "status": "signed",
           "effect": "what this step says", "silent": false, "quote": "short verbatim quote"}},
-        {{"ref": "provision reference", "document": 2, "role": "change", "changes_step": 1, "status": "never signed",
+        {{"name": "short name of the concept", "ref": "provision reference", "document": 2, "role": "change", "changes_step": 1, "status": "never signed",
           "effect": "how it changes that step", "silent": true, "quote": "short verbatim quote"}},
-        {{"ref": "provision reference", "document": 3, "role": "law", "changes_step": 2, "status": "law",
+        {{"name": "short name of the concept", "ref": "provision reference", "document": 3, "role": "law", "changes_step": 2, "status": "law",
           "effect": "how the law limits that step", "silent": true, "quote": "short verbatim quote"}}
       ]
     }}
@@ -437,6 +437,8 @@ Chain rules:
   (d) law that decides who is covered, who is excluded, and whether a person's status or location matters;
   (e) rules about whether that law can be waived, or changed by private agreement;
   (f) exceptions to any law already in the chain, and the deadlines and remedies that go with it.
+- name is what the step is about in 2 to 7 plain words, such as "Release of wage claims" or "Resignation before
+  30 days". Never use only a document's name or a section number.
 - role is one of: term, change, position (what a person says, not a rule), fact, law, definition, coverage,
   no_waiver, exception, remedy.
 - changes_step is the number of the earlier step this one acts on. Two steps may act on the same step.

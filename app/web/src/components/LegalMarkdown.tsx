@@ -14,6 +14,19 @@ interface LegalMarkdownProps {
   className?: string;
 }
 
+/** Scrolls to a numbered provision under the same chain heading as the link ("#provision=4"). */
+function goToProvision(link: HTMLElement, n: string) {
+  const headings = [...(link.closest(".chat-prose")?.querySelectorAll<HTMLElement>("h2,h3,h4,h5,h6") ?? [])];
+  const numbered = (h: HTMLElement) => /^\d+\. /.test(h.textContent ?? "");
+  const before = headings.filter((h) => h.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING);
+  const chain = before.findLastIndex((h) => !numbered(h));
+  const target = headings.slice(chain + 1).find((h) => h.textContent?.startsWith(`${n}. `));
+  if (!target) return;
+  target.tabIndex = -1;
+  target.focus({ preventScroll: true });
+  target.scrollIntoView({ block: "start", behavior: "smooth" });
+}
+
 export function LegalMarkdown({
   content,
   doc,
@@ -34,6 +47,25 @@ export function LegalMarkdown({
       };
 
     return {
+      a: ({ href, children, node: _node, ...props }) => {
+        const provision = href?.match(/^#provision=(\d+)$/)?.[1];
+        return (
+          <a
+            {...props}
+            href={href}
+            onClick={
+              provision
+                ? (e) => {
+                    e.preventDefault();             // the page address is the app's route
+                    goToProvision(e.currentTarget, provision);
+                  }
+                : undefined
+            }
+          >
+            {children}
+          </a>
+        );
+      },
       p: wrap("p", "p"),
       li: wrap("li", "li"),
       td: wrap("td", "td"),

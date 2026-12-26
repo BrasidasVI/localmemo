@@ -43,7 +43,8 @@ class Research(Store):
         memo, st = self.start(q, {q: "yes_no"})
         self.assertEqual(self.forms, [])
         self.assertEqual(st["sections"][0]["build"]["routes"][0]["route"], "code")
-        self.assertIn("the local model did not read the documents", memo)
+        self.assertNotIn(q, memo)                                  # the chat already shows the question
+        self.assertNotIn("Yes-or-no", memo)
         self.assertIn("[D1:9.1]", memo)
         text = mp.bm.normalize_text(self.doc.text)
         quoted = [ln[2:] for ln in memo.splitlines() if ln.startswith("> ")]

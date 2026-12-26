@@ -160,14 +160,18 @@ class RecordedChains(unittest.TestCase):
     def test_the_maps_own_chain_is_shown_whole(self):
         doc = make(LEASE + NUMBERED, self.MAP)
         for memo in (research.quotes(doc, self.Q)[0], mp.render(doc, self.Q, mp.build(model("no"), doc, self.Q))):
-            self.assertIn("### Keeping the deposit → ", memo)
-            self.assertIn("**Status, according to the map: never signed**", memo)
-            self.assertIn("Map note (law, on step 1; step 1 does not mention it): Void.", memo)
-            self.assertIn("Map note (no waiver, on step 2): Cannot be waived.", memo)      # renumbered: one step was lost
+            self.assertIn("### Keeping the deposit\n", memo)
+            self.assertIn("#### 1. Lease, clause 2 `never signed`\n", memo)
+            self.assertIn("\nLease.pdf, 2. Deposit, line 2 · [D1:2]\n", memo)
+            self.assertIn("| 2 | [**Example Housing Act 1994 § 3**](#provision=2) | Void. |", memo)
+            self.assertIn("#### 2. Example Housing Act 1994 § 3\n\n*Applies to [1. Lease, clause 2](#provision=1)*\n", memo)
+            # Renumbered: one step was lost.
+            self.assertIn("#### 3. Example Housing Act 1994 § 4\n\n*Applies to [2. Example Housing Act 1994 § 3](#provision=2)*\n", memo)
+            self.assertNotIn("Map note", memo)
             self.assertNotIn("### Garden", memo)
             self.assertIn("**Did the tenant sign the lease?**", memo)
             self.assertNotIn("roses are there", memo)
-            self.assertEqual(memo.count("> 3. A term that lets"), 1)
+            self.assertEqual(memo.count("> A term that lets"), 1)
 
     def test_a_cut_short_answer_keeps_its_complete_chains(self):
         whole = json.dumps({**self.MAP, "entries": [{"id": "a"}]})

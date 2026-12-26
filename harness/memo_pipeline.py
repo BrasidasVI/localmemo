@@ -592,14 +592,64 @@ def quote_block(text: str) -> str:
     return "\n>\n".join(f"> {ln}" for ln in lines)
 
 
-def section_line(doc: rb.Doc, i: int) -> str:
-    """The section a quote comes from: its heading, its clickable key and its lines."""
+def lines_of(doc: rb.Doc, i: int, quote: str = "") -> tuple[int, int] | None:
+    """The lines a quote is on, or the whole section's. In a client matter they are counted in the file the
+    section is in (its extracted text), not in the matter's joined text."""
     n = doc.nodes[i]
-    key, label = n["key"].split("~")[0], n.get("label", "")[:100]
-    if label.startswith("=== "):                       # a document's opening part has no heading of its own
-        label = doc.where(i)
-    lines = f" · lines {n['lines'][0]}–{n['lines'][1]}" if n.get("lines") else ""
-    return f"**{label.replace('*', '')}** · [{key}]{lines}"
+    if not n.get("lines"):
+        return None
+    a, b = n["lines"]
+    root = _file_root(doc, i)
+    first = doc.nodes[root]["lines"][0] if root is not None else 0     # the header line before the file's line 1
+    base = n["key"].split("~")[0]
+    for m in doc.nodes[i:] if quote.strip() else []:       # the section, then its continuation parts
+        if m["key"].split("~")[0] != base:
+            break
+        start = m["chars"][0]
+        flat, index = bm.normalize_with_map(doc.text[start:m["chars"][1]])
+        q = bm.normalize_text(quote.strip("… "))
+        at = flat.find(q)
+        if at >= 0:
+            line = lambda k: m["lines"][0] + doc.text.count("\n", start, start + index[k])  # noqa: E731, B023
+            a, b = line(at), line(at + len(q) - 1)
+            break
+    return max(a - first, 1), max(b - first, 1)
+
+
+def _file_root(doc: rb.Doc, i: int) -> int | None:
+    d = (doc.nodes[i].get("ctx") or {}).get("doc") if getattr(doc, "ruleset", doc.id) == "contract" else None
+    return doc.resolver.by_key.get(f"D{d}") if d else None
+
+
+def heading(label: str) -> str:
+    """A section's own heading, without the clause text that runs on after it ("2. Deposit. The landlord ...")."""
+    label = label.replace("*", "").strip()
+    m = re.match(r"(\d+(?:\.\d+)*\.?\s+[^.]{2,80})\.(?:\s|$)", label)
+    return m.group(1) if m else label
+
+
+def place(doc: rb.Doc, i: int, quote: str = "", section: bool = True) -> str:
+    """Where a quote is: file, section, lines and the clickable key."""
+    n = doc.nodes[i]
+    label = heading(n.get("label", "")[:100])
+    clause = re.match(r"\d+(?:\.\d+)*", label)
+    if clause and len(label) > 60:                     # a clause with no heading of its own
+        label = f"clause {clause.group(0)}"
+    parts = [doc.where(i)] if _file_root(doc, i) is not None else []
+    if section and label and not label.startswith("=== "):
+        parts.append(label)
+    at = lines_of(doc, i, quote)
+    if at:
+        parts.append(f"line {at[0]}" if at[0] == at[1] else f"lines {at[0]}–{at[1]}")
+    return f"{', '.join(p for p in parts if p)} · [{n['key'].split('~')[0]}]"
+
+
+def section_line(doc: rb.Doc, i: int) -> str:
+    """The section a quote comes from: its heading, then where it is."""
+    label = doc.nodes[i].get("label", "")[:100]
+    if label.startswith("=== ") or not label:          # a document's opening part has no heading of its own
+        return f"**{doc.where(i)}** · " + place(doc, i).removeprefix(doc.where(i)).lstrip(", ")
+    return f"**{heading(label)}** · {place(doc, i, section=False)}"
 
 
 def _law_text(doc: rb.Doc, i: int, quote: str = "") -> str:
@@ -640,22 +690,18 @@ def render_chain(doc: rb.Doc, chain: dict, forms: list[dict]) -> list[str]:
     told = chains.laws_in(linked)
     laws = [x for x in chain.get("laws") or [] if x["node"] not in told]
     if laws:
-        out += ["## Law that may override these terms (from the matter map)", "",
-                "Savant linked these sections to the clauses below when it mapped the matter. "
-                "Check that each one applies.", ""]
+        out += ["## Related Statutory Provisions", ""]
         for x in sorted(laws, key=lambda x: (x["node"] not in yes, x["via"] is None)):
             i = x["node"]
             out += [f"### {title(i)}", "", section_line(doc, i), ""]
             if x["note"]:
-                out += [f"Map note: {x['note']}", ""]
-            if x["via"] is not None:
-                out += [f"Linked from: {section_line(doc, x['via'])}", ""]
+                out += [x["note"], ""]
             if i not in yes:
                 out += ["*The local model did not mark this one as relevant.*", ""]
             out += [quote_block(_law_text(doc, i, x["quote"])), ""]
     wide = [x for x in chain.get("wide") or [] if x["defines"] or x["node"] in yes]
     if wide:
-        out += ["## Definitions and rules that go with that law", ""]
+        out += ["## Definitions and Related Rules", ""]
         for x in sorted(wide, key=lambda x: not x["defines"]):
             i = x["node"]
             name = topics.get(i) or ("Definition of " + ", ".join(x["defines"]) if x["defines"] else title(i))
@@ -671,15 +717,15 @@ def render_chain(doc: rb.Doc, chain: dict, forms: list[dict]) -> list[str]:
             out.append(f"- **{doc.nodes[i].get('label', '')[:60].replace('*', '')}** [{doc.nodes[i]['key']}]: {words}")
         out.append("")
     if chain.get("documents"):
-        out += ["## Terms in the documents that change each other (from the matter map)", ""]
+        out += ["## Related Contract Terms", ""]
         for x in chain["documents"]:
             out += [f"### {x['note'] or x['topic']}", "", section_line(doc, x["node"]), "",
                     quote_block(chain_quote(doc, x)), ""]
     return out
 
 
-def memo_head(doc: rb.Doc, question: str, title_note: str = "") -> list[str]:
-    out = [f"# Research memo — {doc.title}{title_note}", "", "## Question", "", question, ""]
+def memo_head(doc: rb.Doc, title_note: str = "") -> list[str]:
+    out = [f"# Research memo — {doc.title}{title_note}", ""]
     if doc.global_lines:
         heading = ("## Rules that apply across the matter's documents (from the matter map)"
                    if getattr(doc, "ruleset", doc.id) == "contract"
@@ -689,7 +735,7 @@ def memo_head(doc: rb.Doc, question: str, title_note: str = "") -> list[str]:
 
 
 def render(doc: rb.Doc, question: str, state: dict, title_note: str = "") -> str:
-    return "\n".join(memo_head(doc, question, title_note) + render_body(doc, state))
+    return "\n".join(memo_head(doc, title_note) + render_body(doc, state))
 
 
 def render_body(doc: rb.Doc, state: dict) -> list[str]:

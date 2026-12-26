@@ -12,6 +12,11 @@ export interface CopySource {
   followups?: { section_md: string }[];
 }
 
+/** Links between provisions only work inside the app: keep their text. */
+export function plainLinks(md: string): string {
+  return md.replace(/\[((?:\\.|[^\]\\])*)\]\(#[^)\s]*\)/g, (_, text: string) => text.replace(/\\([\[\]])/g, "$1"));
+}
+
 export function buildCopyText(src: CopySource): string {
   const parts = [
     COPY_INSTRUCTION,
@@ -20,10 +25,10 @@ export function buildCopyText(src: CopySource): string {
     "",
     src.question.trim(),
     "",
-    src.memo.trim(),
+    plainLinks(src.memo.trim()),
   ];
   for (const f of src.followups ?? []) {
-    if (f.section_md && f.section_md.trim()) parts.push("", f.section_md.trim());
+    if (f.section_md && f.section_md.trim()) parts.push("", plainLinks(f.section_md.trim()));
   }
   return parts.join("\n") + "\n";
 }

@@ -8,6 +8,8 @@ text, and the notes between steps are the map's own. A chain is never ranked aga
 statute that shares no words with the question cannot be pushed out by one that does."""
 from __future__ import annotations
 
+import re
+
 import memo_pipeline as mp
 import run_branches as rb
 
@@ -54,7 +56,7 @@ def _steps(path: list[tuple]) -> list[dict]:
     for x, m in path:
         rule = x["entry"].get("rule") or {}
         m = m or {}
-        out.append(_step(x["node"], x["entry"].get("topic"), m.get("effect"), m.get("kind"), m.get("silent"),
+        out.append(_step(x["node"], x["entry"].get("topic"), m.get("effect") or rule.get("summary"), m.get("kind"), m.get("silent"),
                          [m.get("quote"), rule.get("quote")]))
     return out
 
@@ -106,6 +108,7 @@ def _recorded(doc, question: str, sel: dict) -> list[list[dict]]:
                 continue
             st = _step(n, "" if steps else rows[k]["chain"].get("topic"), s.get("effect"), s.get("role"), s.get("silent"),
                        [s.get("quote")])
+            st["name"], st["ref"] = _text(s.get("name")), _text(s.get("ref"))
             of = s.get("changes_step")
             if isinstance(of, int) and of in number:
                 st["of"] = number[of]
@@ -134,8 +137,7 @@ def open_facts(doc, question: str) -> list[dict]:
 def render_facts(facts: list[dict]) -> list[str]:
     if not facts:
         return []
-    out = ["## Facts that could change the answer", "",
-           "The documents do not settle these, according to the matter map.", ""]
+    out = ["## Unresolved Facts", ""]
     for f in facts:
         why = _text(f.get("why"))
         out.append(f"- **{_text(f['question'])}**{' ' + why if why else ''}")
@@ -200,13 +202,51 @@ def laws_in(chains: list[dict]) -> set[int]:
     return {s["node"] for c in chains for s in c["steps"] if s.get("law")}
 
 
+def _ref(ref) -> str:
+    """A reference as a name: "2. General Release of Claims, subd. a" -> "General Release of Claims"."""
+    return re.sub(r",? subd\..*$", "", re.sub(r"^\d+(?:\.\d+)*\.?\s+", "", _text(ref))).strip(" .")
+
+
 def _name(doc, s: dict) -> str:
+    """The concept a step is about, never just the document it is in: the map's own name for the step, else the
+    topic of the map entry for the same provision, else its reference."""
+    if s.get("name"):
+        return s["name"]
+    if mp.is_account(doc, s["node"]):
+        return "Client's statement"
+    here = [x["entry"] for x in getattr(doc, "located", None) or [] if x["node"] == s["node"]]
+    for e in here:
+        if s.get("ref") and _ref((e.get("rule") or {}).get("ref")).lower() == _ref(s["ref"]).lower() and _text(e.get("topic")):
+            return _text(e["topic"])
+    if s.get("ref"):
+        return _ref(s["ref"])
     if s["topic"]:
         return s["topic"]
+    if len(here) == 1 and _text(here[0].get("topic")):
+        return _text(here[0]["topic"])
     label = doc.nodes[s["node"]].get("label", "")
-    if label.startswith("=== ") or not label:
-        label = doc.where(s["node"])
-    return label.replace("*", "").strip()[:60]
+    return (doc.where(s["node"]) if label.startswith("=== ") or not label else _ref(label)).replace("*", "")[:80]
+
+
+def _title(law: str) -> str:
+    """A law's name, which the resolver keeps in lower case."""
+    return re.sub(r"(?<=\s)(Of|And|The|For|In|On|To)\b", lambda m: m.group().lower(),
+                  re.sub(r"\b[a-z]", lambda m: m.group().upper(), law))
+
+
+def _label(doc, s: dict) -> str:
+    """The name the memo prints. A law always leads with its section number, the user's own answers with theirs."""
+    i = s["node"]
+    name, key = _name(doc, s), doc.nodes[i]["key"].split("~")[0]
+    if mp.in_statute(doc, i):
+        num, label = key.split("§", 1)[1], doc.nodes[i].get("label", "")
+        law = re.match(rf"(.+?),? Section {re.escape(num)}\b", label)
+        title = law.group(1) if law else _title(doc.resolver.laws.get(key[1:].split(":")[0]) or doc.where(i))
+        same = re.search(rf"(?:section|sec\.|§|^)\s*{re.escape(num)}\b", name, re.I)
+        return f"{title} § {num}" + ("" if same or name in label else f": {name}")
+    if mp.is_account(doc, i) and ":" in key:
+        return f"Client's statement, item {key.split(':')[1]}" + (f": {s['name']}" if s.get("name") else "")
+    return name
 
 
 def _nearest(text: str, quote: str) -> str:
@@ -223,6 +263,12 @@ def _nearest(text: str, quote: str) -> str:
 
 def _words(doc, s: dict) -> list[str]:
     if s.get("law"):
+        # Only the sentence the map points to; the citation leads to the rest of the section.
+        text = rb.clean_law(mp.whole_text(doc, s["node"]))
+        for q in s["quotes"]:
+            if mp.verify_exact(text, q):
+                label = doc.nodes[s["node"]].get("label", "")
+                return [mp.full_sentence(text, q).removeprefix(label).strip()]
         return [mp._law_text(doc, s["node"], (s["quotes"] or [""])[0])]
     text = doc.node_text(s["node"])
     out: list[str] = []
@@ -230,40 +276,58 @@ def _words(doc, s: dict) -> list[str]:
         q = _nearest(text, q)                                 # what is printed is always the text's own sentence
         if q:
             full = mp.full_sentence(text, q)
+            if mp.is_account(doc, s["node"]):                 # its heading is not part of the answer
+                head = re.sub(r"^\d+\.\s*", "", doc.nodes[s["node"]].get("label", ""))
+                full = full.removeprefix(head).strip() or full
             if not any(full in o or o in full for o in out):
                 out.append(full)
     return out
 
 
+RELATION = {"change": "Changes", "override": "Changes", "condition": "Adds a condition to", "exception": "Exception to",
+            "position": "Responds to", "remedy": "Remedy for", "fact": "Bears on", "definition": "Defines words in"}
+
+
+def _cell(text: str) -> str:
+    return mp._md(text).replace("[", "\\[").replace("]", "\\]")
+
+
 def render(doc, chains: list[dict]) -> list[str]:
+    """The provisions that govern the question: for each chain a summary table, then every provision under the
+    same number with the one it acts on, its quote and where it is. The order and the summaries are the map's;
+    the quotes are the documents' own words. "#provision=n" links are followed by the app (LegalMarkdown.tsx)."""
     if not chains:
         return []
-    out = ["## How the documents and the law connect (from the matter map)", "",
-           "Each note says which step it changes. The notes are Savant's and can be wrong; the quotes "
-           "are the documents' own words. Check that each connection applies.", ""]
+    out = ["## Governing Provisions", ""]
+    said: set[str] = set()
     for c in chains:
         steps = c["steps"]
-        names = list(dict.fromkeys(_name(doc, s) for s in steps))
-        out += [f"### {' → '.join(names)}", ""]
-        for k, s in enumerate(steps, 1):
-            out += [f"{k}. {mp.section_line(doc, s['node'])}", ""]
-            if s.get("status"):
-                out += [f"**Status, according to the map: {s['status']}**", ""]
-            if s["note"]:
-                of = s.get("of", k - 1)
-                kind = s["kind"] or "link"
-                on = f", on step {of}" + (f"; step {of} does not mention it" if s["silent"] else "") if of else ""
-                out += [f"Map note ({kind}{on}): {s['note']}", ""]
+        labels = [_label(doc, s) for s in steps]
+        status = [f" `{s['status']}`" if s.get("status") else "" for s in steps]
+        out += [f"### {steps[0]['topic'] or _name(doc, steps[0])}", "",
+                "| # | Provision | Effect |", "|---|---|---|"]
+        out += [f"| {n} | [**{_cell(name)}**](#provision={n}){st} | {_cell(s['note'])} |"
+                for n, (s, name, st) in enumerate(zip(steps, labels, status), 1)] + [""]
+        for n, (s, name, st) in enumerate(zip(steps, labels, status), 1):
+            out += [f"#### {n}. {name}{st}", ""]
+            of = s.get("of", n - 1)                           # joined pairs: each step acts on the one before
+            if of:
+                how = RELATION.get(s["kind"], "Applies to")
+                if s.get("law") and s["kind"] not in ("remedy", "exception", "definition"):
+                    how = "Applies to"
+                out += [f"*{how} [{of}. {_cell(labels[of - 1])}](#provision={of})*", ""]
             quotes = _words(doc, s)
             for q in quotes:
-                out += [mp.quote_block(q), ""]
+                out += ["*Quoted above.*" if q in said else mp.quote_block(q), ""]
             if not quotes:
-                out += ["*The map's quote was not found word for word here. Open the section to check it.*", ""]
+                out += ["*Exact wording not found here. Open the section to check it.*", ""]
+            said.update(quotes)
             shown = " ".join(" ".join(q.split()) for q in quotes)
             text = rb.clean_law(mp.whole_text(doc, s["node"])) if s.get("exceptions") else ""
             for e in s.get("exceptions") or []:
                 if e["quote"] and mp.verify_exact(text, e["quote"]):
-                    out += [f"Exception (map note): {e['note']}", ""]
+                    out += [f"Exception: {e['note']}", ""]
                     if e["quote"] not in shown:
                         out += [mp.quote_block(rb.law_passage(text, e["quote"])), ""]
+            out += [mp.place(doc, s["node"], quotes[0] if quotes else ""), ""]
     return out

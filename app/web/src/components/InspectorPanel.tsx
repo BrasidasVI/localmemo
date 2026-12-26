@@ -15,6 +15,7 @@ import {
   XIcon,
 } from "lucide-react";
 import { toast } from "sonner";
+import { plainLinks } from "@/lib/copyText";
 import { LegalMarkdown } from "@/components/LegalMarkdown";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -229,7 +230,7 @@ export function InspectorPanel({
               type="button"
               variant="ghost"
               size="icon-xs"
-              onClick={() => handleCopy(item.memo, "Research memo")}
+              onClick={() => handleCopy(plainLinks(item.memo), "Research memo")}
               aria-label="Copy memo"
               className="text-muted-foreground hover:text-foreground"
             >

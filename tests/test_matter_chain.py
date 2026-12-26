@@ -100,8 +100,8 @@ class Chain(unittest.TestCase):
     def test_linked_law_survives_a_no_from_the_local_model(self):
         doc = make(LEASE + NUMBERED, entries("Example Housing Act 1994, section 3"))
         memo = mp.render(doc, self.Q, mp.build(model("no"), doc, self.Q))
-        self.assertIn("> 3. A term that lets a landlord keep a deposit without proof of loss is of no effect.", memo)
-        self.assertLess(memo.index("## How the documents and the law connect"), memo.index("## Provisions found"))
+        self.assertIn("> A term that lets a landlord keep a deposit without proof of loss is of no effect.", memo)
+        self.assertLess(memo.index("## Governing Provisions"), memo.index("## Provisions found"))
 
     def test_search_terms_find_a_chain_the_question_does_not_name(self):
         doc = make(LEASE + NUMBERED, entries("Example Housing Act 1994, section 3"))
@@ -124,7 +124,7 @@ class Chain(unittest.TestCase):
         self.assertEqual((c["laws"], c["wide"]), ([], []))
         self.assertEqual([x["quote"] for x in c["documents"]], ["each month in advance"])
         memo = mp.render(doc, self.Q, mp.build(model("no"), doc, self.Q))
-        self.assertNotIn("Law that may override", memo)
+        self.assertNotIn("Related Statutory Provisions", memo)
         self.assertIn("### Rent is paid in advance.", memo)
 
     def test_finding_layout_label_section_quote(self):
@@ -134,9 +134,9 @@ class Chain(unittest.TestCase):
                  "pointers": [], "findings": [{"quote": "The landlord may keep the deposit", "verified": True,
                                                "label": "Keeping the deposit"}]}]}
         memo = mp.render(doc, self.Q, state)
-        at = [memo.index(x) for x in ("### Lease.pdf", "#### Keeping the deposit", "**2. Deposit.", "> The landlord may")]
+        at = [memo.index(x) for x in ("### Lease.pdf", "#### Keeping the deposit", "**2. Deposit**", "> The landlord may")]
         self.assertEqual(at, sorted(at))
-        self.assertIn("#### Keeping the deposit\n\n**2. Deposit.", memo)
+        self.assertIn("#### Keeping the deposit\n\n**2. Deposit**", memo)
 
 
 class WholeChains(unittest.TestCase):
@@ -165,32 +165,52 @@ class WholeChains(unittest.TestCase):
         found = chains.find(doc, self.Q)
         self.assertEqual([[doc.nodes[s["node"]]["key"] for s in c["steps"]] for c in found], [["D1:1", "D2:1", "D2:2", "D3:§3"]])
         memo = "\n".join(chains.render(doc, found))
-        self.assertIn("### Leaving bonus → Signing payment → Release → ", memo)
-        at = [memo.index(x) for x in ("will pay 500 pounds", "once the tenant signs", "every claim to the deposit", "is of no effect")]
+        at = [memo.index(x) for x in ("#### 1. Leaving bonus", "#### 2. Signing payment", "#### 3. Release", "#### 4. Example Housing Act 1994 § 3")]
         self.assertEqual(at, sorted(at))
-        self.assertIn("Map note (limit, on step 3; step 3 does not mention it): Void without proof.", memo)
+        at = [memo.index(x) for x in ("#### 1. Leaving bonus", "> The landlord pays 500 pounds once the tenant signs this deed.", "> The tenant gives up every claim to the deposit", "> A term that lets")]
+        self.assertEqual(at, sorted(at))
+        self.assertIn("| Void without proof. |\n", memo)
         self.assertNotIn("Homes, Ltd.", memo)                    # the text's words, not the restored name
         text = mp.bm.normalize_text(doc.text)
         for ln in memo.splitlines():
-            if ln.startswith("> "):
-                self.assertIn(mp.bm.normalize_text(ln[2:]), text)
+            if ln.strip().startswith("> "):
+                self.assertIn(mp.bm.normalize_text(ln.strip()[2:]), text)
 
     def test_both_kinds_of_memo_show_it_and_quote_the_law_once(self):
         doc = self.build()
         for memo in (research.quotes(doc, self.Q)[0], mp.render(doc, self.Q, mp.build(model("no"), doc, self.Q))):
-            self.assertIn("## How the documents and the law connect", memo)
-            self.assertEqual(memo.count("> 3. A term that lets"), 1)
-            self.assertNotIn("## Law that may override", memo)
+            self.assertIn("## Governing Provisions", memo)
+            self.assertEqual(memo.count("> A term that lets"), 1)
+            self.assertNotIn("## Related Statutory Provisions", memo)
 
     def test_the_laws_own_exception_is_shown(self):
         doc = self.build([{"topic": "Void deposit terms", "keywords": [], "rule": {
             "ref": "Example Housing Act 1994, section 3", "quote": "A term that lets a landlord keep a deposit"}, "modifiers": [
             {"ref": "Example Housing Act 1994, section 3", "kind": "exception", "effect": "Needs proof of loss.",
              "quote": "without proof of loss"}]}])
-        self.assertIn("Exception (map note): Needs proof of loss.", "\n".join(chains.render(doc, chains.find(doc, self.Q))))
+        self.assertIn("Exception: Needs proof of loss.", "\n".join(chains.render(doc, chains.find(doc, self.Q))))
 
     def test_unrelated_question_has_no_chain(self):
         self.assertEqual(chains.find(self.build(), "Are pets allowed?"), [])
+
+
+class Labels(unittest.TestCase):
+    def test_a_law_leads_with_its_section_and_its_reference_is_not_repeated(self):
+        doc = make(LEASE + NAMED, {"entries": []})
+        step = lambda **k: {"node": doc.resolver.by_key["D2:§3"], "topic": "", "law": True, **k}  # noqa: E731
+        self.assertEqual(chains._label(doc, step(ref="Example Housing Act 1994, section 3")), "Example Housing Act 1994 § 3")
+        self.assertEqual(chains._label(doc, step(name="Keeping a deposit")), "Example Housing Act 1994 § 3: Keeping a deposit")
+
+
+class Lines(unittest.TestCase):
+    def test_lines_are_counted_in_the_file_and_narrowed_to_the_quote(self):
+        doc = make(LEASE + NUMBERED, {"entries": []})
+        i = doc.resolver.by_key["D2:§3"]
+        body = NUMBERED.split("\n", 1)[1].split("\n")
+        a, b = mp.lines_of(doc, i, "without proof of loss is of no effect")
+        self.assertEqual(a, b)
+        self.assertIn("without proof of loss", body[a - 1])
+        self.assertEqual(mp.lines_of(doc, i, "words that are not there"), mp.lines_of(doc, i))
 
 
 class DocumentsAsked(unittest.TestCase):
